@@ -78,6 +78,7 @@ class _DosenRiwayatPageState extends State<DosenRiwayatPage> {
                     gap: 12,
                     children: [
                       LabListItem(
+                        flat: true,
                         leading: LabIconTile(
                             shown.first.spreadsheet ? 'table' : 'file'),
                         title: shown.first.name,

@@ -277,6 +277,7 @@ class _PraktikanBerandaPageState extends State<PraktikanBerandaPage> {
               ),
               if (session.isActive && alreadyPresent && myDesk != null)
                 LabListItem(
+                  flat: true,
                   leading: const LabIconTile('desktop_device'),
                   title: 'Meja Aktif: Meja ${myDesk.toString().padLeft(2, '0')} • $deskPc',
                   subtitle:
@@ -345,8 +346,7 @@ class _PraktikanBerandaPageState extends State<PraktikanBerandaPage> {
       gap: 12,
       children: [
         PrakSpaceRow(
-          left: const LabHeading(
-              icon: 'bullhorn_outline', text: 'Pengumuman Terbaru'),
+          left: const LabHeading(text: 'Pengumuman Terbaru'),
           right: PrakSideLink('Lihat Semua', onTap: _openPengumuman),
         ),
         GestureDetector(
@@ -411,8 +411,7 @@ class _PraktikanBerandaPageState extends State<PraktikanBerandaPage> {
       gap: 8,
       children: [
         PrakSpaceRow(
-          left: const LabHeading(
-              icon: 'calendar_date_range_20_solid', text: 'Jadwal Praktikum'),
+          left: const LabHeading(text: 'Jadwal Praktikum'),
           right: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: _manualSyncDeviceCalendar,

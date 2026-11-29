@@ -555,7 +555,7 @@ class PrakBigScore extends StatelessWidget {
   }
 }
 
-/// Kotak ikon cekung dengan ikon.
+/// Kotak ikon flat dengan border halus di dalam kartu.
 class PrakIconWell extends StatelessWidget {
   final String icon;
   final Color color;
@@ -564,12 +564,16 @@ class PrakIconWell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: InnerShadowBox(
+      child: Container(
         width: 80,
         height: 80,
-        radius: 20,
-        shadows: ItlgShadows.innerLarge,
-        child: Center(child: LabIcon(icon, size: 38, color: color)),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: LabColors.nestedBg,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: LabColors.nestedBorder, width: 1),
+        ),
+        child: LabIcon(icon, size: 38, color: color),
       ),
     );
   }
@@ -1072,10 +1076,14 @@ class PrakUploadBox extends StatelessWidget {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: InnerShadowBox(
-        radius: 12,
-        color: Colors.white,
+      child: Container(
+        width: double.infinity,
         padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: LabColors.nestedBg,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: LabColors.nestedBorder, width: 1),
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -1087,9 +1095,9 @@ class PrakUploadBox extends StatelessWidget {
                 height: 60,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: ItlgColors.surfaceDark,
+                  color: Colors.white,
                   borderRadius: BorderRadius.circular(12),
-                  boxShadow: ItlgShadows.outline,
+                  border: Border.all(color: LabColors.nestedBorder, width: 1),
                 ),
                 child: const LabIcon('cloud_upload_outlined',
                     size: 36, color: ItlgColors.primary),
@@ -1108,7 +1116,7 @@ class PrakUploadBox extends StatelessWidget {
   }
 }
 
-/// Baris berkas putih: ikon tugas, nama, keterangan, aksi.
+/// Baris berkas di dalam kartu: ikon tugas, nama, keterangan, aksi.
 class PrakFileItem extends StatelessWidget {
   final String name;
   final String meta;
@@ -1129,9 +1137,9 @@ class PrakFileItem extends StatelessWidget {
       constraints: const BoxConstraints(minHeight: 56),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: LabColors.nestedBg,
         borderRadius: BorderRadius.circular(12),
-        boxShadow: ItlgShadows.outline,
+        border: Border.all(color: LabColors.nestedBorder, width: 1),
       ),
       child: Row(
         children: [
@@ -1289,22 +1297,18 @@ class PrakCheckOption extends StatelessWidget {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: checked
-          ? Container(
-              padding: pad,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: ItlgShadows.outline,
-              ),
-              child: content,
-            )
-          : InnerShadowBox(
-              radius: 12,
-              color: Colors.white,
-              padding: pad,
-              child: content,
-            ),
+      child: Container(
+        padding: pad,
+        decoration: BoxDecoration(
+          color: checked ? Colors.white : LabColors.nestedBg,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: checked ? ItlgColors.primary : LabColors.nestedBorder,
+            width: checked ? 1.2 : 1,
+          ),
+        ),
+        child: content,
+      ),
     );
   }
 }

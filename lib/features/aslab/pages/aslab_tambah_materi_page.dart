@@ -533,11 +533,12 @@ class _OptionRow extends StatelessWidget {
       padding: EdgeInsets.symmetric(
           horizontal: isKey ? 10.5 : 12, vertical: isKey ? 10 : 10),
       decoration: BoxDecoration(
-        color: isKey ? LabColors.tagRedBg : Colors.white,
+        color: isKey ? LabColors.tagRedBg : LabColors.nestedBg,
         borderRadius: BorderRadius.circular(12),
-        border:
-            isKey ? Border.all(color: ItlgColors.primary, width: 1.5) : null,
-        boxShadow: isKey ? const [] : ItlgShadows.outline,
+        border: Border.all(
+          color: isKey ? ItlgColors.primary : LabColors.nestedBorder,
+          width: isKey ? 1.5 : 1,
+        ),
       ),
       child: Row(
         children: [

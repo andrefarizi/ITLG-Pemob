@@ -117,6 +117,7 @@ class _DosenHubungiPageState extends State<DosenHubungiPage> {
                   child: LabSectionTitle(icon: 'chat_bubble', text: 'Penerima'),
                 ),
                 LabListItem(
+                  flat: true,
                   leading: LabAvatar(initials),
                   title: _selectedAssistant,
                   subtitle: 'Asisten Lab • ${s.kelas} (ketuk untuk ganti)',
@@ -175,6 +176,7 @@ class _DosenHubungiPageState extends State<DosenHubungiPage> {
                   ),
                   for (final f in history)
                     LabListItem(
+                      flat: true,
                       leading: const LabIconTile('chat_bubble'),
                       title: '${f.followUpType} • ${f.formattedClock}',
                       subtitle: 'Ke ${f.assistantName} • ${f.message}',

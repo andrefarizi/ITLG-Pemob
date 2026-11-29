@@ -42,7 +42,7 @@ class LaboranBerandaPage extends StatelessWidget {
           children: [
             Row(
               children: const [
-                LabHeading(icon: 'desktop_device', text: 'Status Laboratorium'),
+                LabHeading(text: 'Status Laboratorium'),
                 Spacer(),
                 LabPill(icon: 'arrow_cycle', text: 'Real-time'),
               ],
@@ -153,7 +153,7 @@ class LaboranBerandaPage extends StatelessWidget {
           children: [
             const Align(
               alignment: Alignment.centerLeft,
-              child: LabHeading(icon: 'grid', text: 'Menu Laboran'),
+              child: LabHeading(text: 'Menu Laboran'),
             ),
             _MenuRow(
               children: [

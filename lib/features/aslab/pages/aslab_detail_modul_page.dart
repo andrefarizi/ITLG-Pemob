@@ -70,10 +70,14 @@ class AslabDetailModulPage extends StatelessWidget {
                   child:
                       LabSectionTitle(icon: 'book_open', text: 'Berkas Modul'),
                 ),
-                InnerShadowBox(
-                  radius: 12,
-                  color: Colors.white,
+                Container(
+                  width: double.infinity,
                   padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    color: LabColors.nestedBg,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: LabColors.nestedBorder, width: 1),
+                  ),
                   child: Column(
                     children: [
                       Container(
@@ -81,9 +85,10 @@ class AslabDetailModulPage extends StatelessWidget {
                         height: 60,
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: ItlgColors.surfaceDark,
+                          color: Colors.white,
                           borderRadius: BorderRadius.circular(12),
-                          boxShadow: ItlgShadows.outline,
+                          border: Border.all(
+                              color: LabColors.nestedBorder, width: 1),
                         ),
                         child: const LabIcon('file',
                             size: 32, color: ItlgColors.primary),

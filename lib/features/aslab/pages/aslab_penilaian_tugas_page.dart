@@ -397,6 +397,7 @@ class _FileRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return LabListItem(
+      flat: true,
       leading: LabIconTile(icon),
       title: title,
       subtitle: meta,

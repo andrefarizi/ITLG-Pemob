@@ -400,6 +400,7 @@ class DosenDownloadItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return LabListItem(
+      flat: true,
       leading: LabIconTile(download.spreadsheet ? 'table' : 'file'),
       title: download.name,
       subtitle: download.meta,

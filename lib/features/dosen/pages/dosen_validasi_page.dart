@@ -275,9 +275,10 @@ class _DosenValidasiPageState extends State<DosenValidasiPage> {
                       height: 36,
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: LabColors.nestedBg,
                         borderRadius: BorderRadius.circular(12),
-                        boxShadow: ItlgShadows.outline,
+                        border: Border.all(
+                            color: LabColors.nestedBorder, width: 1),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,

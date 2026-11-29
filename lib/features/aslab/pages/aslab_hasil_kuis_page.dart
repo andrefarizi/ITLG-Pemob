@@ -152,6 +152,7 @@ class _AslabHasilKuisPageState extends State<AslabHasilKuisPage> {
                     : 'Jawaban $fallbackWrong • Kunci $keyLetter';
               }
               return LabListItem(
+                flat: true,
                 leading: LabIconTile(isOk ? 'circle_check' : 'cross'),
                 title: 'Soal ${idx + 1} • ${q.text}',
                 subtitle: ansText,

@@ -78,10 +78,14 @@ class PraktikanDetailMateriPage extends StatelessWidget {
               alignment: Alignment.centerLeft,
               child: LabSectionTitle(icon: 'book_open', text: 'Berkas Materi'),
             ),
-            InnerShadowBox(
-              radius: 12,
-              color: Colors.white,
+            Container(
+              width: double.infinity,
               padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: LabColors.nestedBg,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: LabColors.nestedBorder, width: 1),
+              ),
               child: Column(
                 children: [
                   Container(
@@ -89,9 +93,10 @@ class PraktikanDetailMateriPage extends StatelessWidget {
                     height: 60,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: ItlgColors.surfaceDark,
+                      color: Colors.white,
                       borderRadius: BorderRadius.circular(12),
-                      boxShadow: ItlgShadows.outline,
+                      border: Border.all(
+                          color: LabColors.nestedBorder, width: 1),
                     ),
                     child: const LabIcon('file',
                         size: 32, color: ItlgColors.primary),
@@ -226,6 +231,7 @@ class PraktikanDetailMateriPage extends StatelessWidget {
               child: LabSectionTitle(icon: 'clipboard', text: 'Tugas Terkait'),
             ),
             LabListItem(
+              flat: true,
               leading: const LabIconTile('clipboard'),
               title: tugasTitle,
               subtitle: deadline,

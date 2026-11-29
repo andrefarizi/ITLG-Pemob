@@ -302,11 +302,12 @@ class _TopBar extends StatelessWidget {
           const Spacer(),
           DecoratedBox(
             decoration: BoxDecoration(
+              color: Colors.white,
               borderRadius: BorderRadius.circular(24),
-              boxShadow: ItlgShadows.outline,
+              border: Border.all(color: const Color(0xFFE5E7EB), width: 1),
             ),
             child: Material(
-              color: Colors.white,
+              color: Colors.transparent,
               borderRadius: BorderRadius.circular(24),
               child: InkWell(
                 borderRadius: BorderRadius.circular(24),
@@ -321,9 +322,9 @@ class _TopBar extends StatelessWidget {
                     children: [
                       Image.asset(
                         'assets/gyro/gyro_avatar.png',
-                        width: 38.12,
-                        height: 38.12,
-                        fit: BoxFit.cover,
+                        width: 34,
+                        height: 34,
+                        fit: BoxFit.contain,
                         filterQuality: FilterQuality.medium,
                         errorBuilder: (_, __, ___) => const Icon(
                           Icons.smart_toy_rounded,
@@ -331,7 +332,7 @@ class _TopBar extends StatelessWidget {
                           color: ItlgColors.secondary,
                         ),
                       ),
-                      const SizedBox(width: 3.55),
+                      const SizedBox(width: 5),
                       Text(
                         'Tanya Gyro',
                         style: ItlgText.style(

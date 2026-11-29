@@ -34,6 +34,8 @@ class LabColors {
   static const Color gyroText = Color(0xFF2F0303);
   static const Color filterIcon = Color(0xFF202124);
   static const Color toggleOff = Color(0xFFC9CDD2);
+  static const Color nestedBg = Color(0xFFF6F7F9);
+  static const Color nestedBorder = Color(0xFFE5E7EB);
 }
 
 class LabShadows {
@@ -327,19 +329,19 @@ class LabTopBar extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(24),
-                boxShadow: ItlgShadows.outline,
+                border: Border.all(color: LabColors.nestedBorder, width: 1),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Image.asset(
                     'assets/gyro/gyro_avatar.png',
-                    width: 38.12,
-                    height: 38.12,
-                    fit: BoxFit.cover,
+                    width: 34,
+                    height: 34,
+                    fit: BoxFit.contain,
                     filterQuality: FilterQuality.medium,
                   ),
-                  const SizedBox(width: 3.55),
+                  const SizedBox(width: 5),
                   Text('Tanya Gyro',
                       style: labText(14.18, w: kBold, c: LabColors.gyroText)),
                 ],
@@ -656,59 +658,36 @@ class LabIconTile extends StatelessWidget {
   }
 }
 
-/// Judul bagian di dalam kartu: kotak merah + teks.
+/// Judul bagian di dalam kartu (fokus tipografi tanpa ikon dekoratif).
 class LabSectionTitle extends StatelessWidget {
   final String icon;
   final String text;
-  const LabSectionTitle({super.key, required this.icon, required this.text});
+  const LabSectionTitle({super.key, this.icon = '', required this.text});
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 28,
-          height: 28,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: ItlgColors.primary,
-            borderRadius: BorderRadius.circular(7),
-          ),
-          child: LabIcon(icon, size: 15, color: Colors.white),
-        ),
-        const SizedBox(width: 9),
-        Flexible(
-          child: Text(text,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: labText(14, w: kSemiBold, c: Colors.black)),
-        ),
-      ],
+    return Text(
+      text,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: labText(14, w: kSemiBold, c: Colors.black),
     );
   }
 }
 
-/// Judul bagian di luar kartu: ikon biru + teks.
+/// Judul bagian di luar kartu (fokus tipografi tanpa ikon dekoratif).
 class LabHeading extends StatelessWidget {
   final String icon;
   final String text;
-  const LabHeading({super.key, required this.icon, required this.text});
+  const LabHeading({super.key, this.icon = '', required this.text});
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        LabIcon(icon, size: 20, color: LabColors.blueDark),
-        const SizedBox(width: 8),
-        Flexible(
-          child: Text(text,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: labText(16, w: kBold, c: Colors.black)),
-        ),
-      ],
+    return Text(
+      text,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: labText(16, w: kBold, c: Colors.black),
     );
   }
 }
@@ -1012,7 +991,7 @@ class LabMeta extends StatelessWidget {
   }
 }
 
-/// Kotak statistik: label kecil + nilai.
+/// Kotak statistik: label kecil + nilai (flat di dalam kartu).
 class LabStat extends StatelessWidget {
   final String icon;
   final String label;
@@ -1027,11 +1006,14 @@ class LabStat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InnerShadowBox(
-      radius: 12,
+    return Container(
       height: 60,
-      color: ItlgColors.surfaceDark,
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+      decoration: BoxDecoration(
+        color: LabColors.nestedBg,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: LabColors.nestedBorder, width: 1),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1119,7 +1101,7 @@ class LabProgress extends StatelessWidget {
   }
 }
 
-/// Kontainer kotak putih bagian dalam kartu.
+/// Kontainer kotak bagian dalam kartu (flat tanpa bayangan ganda).
 class LabInsetBox extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -1132,22 +1114,27 @@ class LabInsetBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InnerShadowBox(
-      radius: 12,
-      color: Colors.white,
+    return Container(
+      width: double.infinity,
       padding: padding,
+      decoration: BoxDecoration(
+        color: LabColors.nestedBg,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: LabColors.nestedBorder, width: 1),
+      ),
       child: child,
     );
   }
 }
 
-/// Baris daftar putih.
+/// Baris daftar. Set [flat] = true bila berada di dalam kartu utama.
 class LabListItem extends StatelessWidget {
   final Widget leading;
   final String title;
   final String subtitle;
   final Widget? trailing;
   final double titleSize;
+  final bool flat;
   final VoidCallback? onTap;
 
   const LabListItem({
@@ -1157,6 +1144,7 @@ class LabListItem extends StatelessWidget {
     required this.subtitle,
     this.trailing,
     this.titleSize = 14,
+    this.flat = false,
     this.onTap,
   });
 
@@ -1169,9 +1157,12 @@ class LabListItem extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 58),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: flat ? LabColors.nestedBg : Colors.white,
           borderRadius: BorderRadius.circular(12),
-          boxShadow: ItlgShadows.outline,
+          border: flat
+              ? Border.all(color: LabColors.nestedBorder, width: 1)
+              : null,
+          boxShadow: flat ? null : ItlgShadows.outline,
         ),
         child: Row(
           children: [
@@ -1222,7 +1213,7 @@ class LabListCard extends StatelessWidget {
   }
 }
 
-/// Baris putih timbul di dalam [LabListCard].
+/// Baris flat di dalam [LabListCard] tanpa bayangan ganda.
 class LabRowCard extends StatelessWidget {
   final List<Widget> children;
   final double gap;
@@ -1243,9 +1234,9 @@ class LabRowCard extends StatelessWidget {
     final card = Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: LabColors.nestedBg,
         borderRadius: BorderRadius.circular(radius),
-        boxShadow: ItlgShadows.outline,
+        border: Border.all(color: LabColors.nestedBorder, width: 1),
       ),
       child: LabColumn(gap: gap, children: children),
     );
@@ -1523,24 +1514,18 @@ class LabInitialAvatar extends StatelessWidget {
     Widget content = _initialsWidget(fs);
 
     if (src != null && src.isNotEmpty) {
+      ImageProvider? provider;
       if (src.startsWith('http://') || src.startsWith('https://')) {
-        content = ClipOval(
-          child: Image.network(
-            src,
-            width: size,
-            height: size,
-            fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => Center(child: _initialsWidget(fs)),
-          ),
-        );
+        provider = NetworkImage(src);
       } else if (!kIsWeb && File(src).existsSync()) {
+        provider = FileImage(File(src));
+      }
+      if (provider != null) {
         content = ClipOval(
-          child: Image.file(
-            File(src),
-            width: size,
-            height: size,
-            fit: BoxFit.cover,
-            errorBuilder: (_, __, ___) => Center(child: _initialsWidget(fs)),
+          child: _CleanAvatarPhoto(
+            provider: provider,
+            size: size,
+            fallback: Center(child: _initialsWidget(fs)),
           ),
         );
       }
@@ -1561,6 +1546,128 @@ class LabInitialAvatar extends StatelessWidget {
         ),
       ),
       child: content,
+    );
+  }
+}
+
+/// Menampilkan foto/ilustrasi avatar secara bersih; bila sumber berupa
+/// tangkapan layar vertikal penuh, otomatis memfokuskan area karakter tanpa teks mikro.
+class _CleanAvatarPhoto extends StatefulWidget {
+  final ImageProvider provider;
+  final double size;
+  final Widget fallback;
+
+  const _CleanAvatarPhoto({
+    required this.provider,
+    required this.size,
+    required this.fallback,
+  });
+
+  @override
+  State<_CleanAvatarPhoto> createState() => _CleanAvatarPhotoState();
+}
+
+class _CleanAvatarPhotoState extends State<_CleanAvatarPhoto> {
+  ImageStream? _stream;
+  ImageStreamListener? _listener;
+  Size? _imgSize;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _resolve();
+  }
+
+  @override
+  void didUpdateWidget(covariant _CleanAvatarPhoto oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.provider != widget.provider) {
+      _unlisten();
+      _imgSize = null;
+      _failed = false;
+      _resolve();
+    }
+  }
+
+  void _resolve() {
+    final stream = widget.provider.resolve(ImageConfiguration.empty);
+    _stream = stream;
+    _listener = ImageStreamListener(
+      (info, _) {
+        final s = Size(
+          info.image.width.toDouble(),
+          info.image.height.toDouble(),
+        );
+        if (mounted && _imgSize != s) {
+          setState(() => _imgSize = s);
+        }
+      },
+      onError: (_, __) {
+        if (mounted && !_failed) setState(() => _failed = true);
+      },
+    );
+    stream.addListener(_listener!);
+  }
+
+  void _unlisten() {
+    if (_stream != null && _listener != null) {
+      _stream!.removeListener(_listener!);
+    }
+    _stream = null;
+    _listener = null;
+  }
+
+  @override
+  void dispose() {
+    _unlisten();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_failed) return SizedBox(width: widget.size, height: widget.size, child: widget.fallback);
+    final s = _imgSize;
+    if (s == null || s.width <= 0 || s.height <= 0) {
+      return SizedBox(width: widget.size, height: widget.size, child: widget.fallback);
+    }
+    final isTallScreenshot = s.height > s.width * 1.55;
+    if (!isTallScreenshot) {
+      return Image(
+        image: widget.provider,
+        width: widget.size,
+        height: widget.size,
+        fit: BoxFit.cover,
+        filterQuality: FilterQuality.medium,
+        errorBuilder: (_, __, ___) => widget.fallback,
+      );
+    }
+    // Fokus pada potret karakter ilustrasi tanpa teks sambutan/mikro di bawahnya.
+    const fracW = 0.32;
+    const cx = 0.51;
+    const cy = 0.365;
+    final w = widget.size / fracW;
+    final h = (s.height / s.width) * w;
+    return SizedBox(
+      width: widget.size,
+      height: widget.size,
+      child: Stack(
+        clipBehavior: Clip.hardEdge,
+        children: [
+          Positioned(
+            left: widget.size / 2 - cx * w,
+            top: widget.size / 2 - cy * h,
+            width: w,
+            height: h,
+            child: Image(
+              image: widget.provider,
+              fit: BoxFit.fill,
+              filterQuality: FilterQuality.medium,
+              errorBuilder: (_, __, ___) => widget.fallback,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

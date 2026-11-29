@@ -62,6 +62,7 @@ class _PraktikanHasilKuisPageState extends State<PraktikanHasilKuisPage> {
                       ? 'Jawaban $keyLetter • Kunci $keyLetter'
                       : 'Jawaban ${_letters[(q.answer + 1) % _letters.length]} • Kunci $keyLetter');
               return LabListItem(
+                flat: true,
                 leading: Container(
                   width: 36,
                   height: 36,
@@ -204,6 +205,7 @@ class _PraktikanHasilKuisPageState extends State<PraktikanHasilKuisPage> {
               children: [
                 for (var i = 0; i < shown; i++)
                   LabListItem(
+                    flat: true,
                     leading: PrakNumberTile('${i + 1}'),
                     title: 'Soal ${i + 1}',
                     subtitle: review[i].$1,

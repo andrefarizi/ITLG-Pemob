@@ -370,6 +370,7 @@ class _AslabBuatSesiPageState extends State<AslabBuatSesiPage> {
               ),
             ),
             LabListItem(
+              flat: true,
               leading: const LabIconTile('signature_freehand'),
               title: 'Wajib Tanda Tangan',
               subtitle: 'Praktikan menandatangani sebelum presensi dikirim',

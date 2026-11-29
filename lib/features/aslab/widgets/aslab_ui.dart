@@ -165,21 +165,14 @@ class AslabFilePill extends StatelessWidget {
         ),
       ],
     );
-    if (raised) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: ItlgShadows.outline,
-        ),
-        child: row,
-      );
-    }
-    return InnerShadowBox(
-      radius: 12,
-      color: background,
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+    return Container(
+      padding: EdgeInsets.symmetric(
+          horizontal: 10, vertical: raised ? 6 : 8),
+      decoration: BoxDecoration(
+        color: LabColors.nestedBg,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: LabColors.nestedBorder, width: 1),
+      ),
       child: row,
     );
   }
@@ -199,11 +192,14 @@ class AslabRekap extends StatelessWidget {
   });
 
   Widget _box(String label, int value, Color color) => Expanded(
-        child: InnerShadowBox(
-          radius: 12,
+        child: Container(
           height: 33,
-          color: Colors.white,
           padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: BoxDecoration(
+            color: LabColors.nestedBg,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: LabColors.nestedBorder, width: 1),
+          ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [

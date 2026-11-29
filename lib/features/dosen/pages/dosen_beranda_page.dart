@@ -124,8 +124,7 @@ class DosenBerandaPage extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    const LabHeading(
-                        icon: 'people_group', text: 'Grup Praktikum Diampu'),
+                    const LabHeading(text: 'Grup Praktikum Diampu'),
                     const Spacer(),
                     Text('${courses.length} Grup',
                         style: labText(12, c: ItlgColors.primary)),
@@ -166,7 +165,7 @@ class DosenBerandaPage extends StatelessWidget {
               children: [
                 const Align(
                   alignment: Alignment.centerLeft,
-                  child: LabHeading(icon: 'grid', text: 'Menu Dosen'),
+                  child: LabHeading(text: 'Menu Dosen'),
                 ),
                 _EqualRow(
                   children: [
@@ -360,8 +359,9 @@ class _PerformaCard extends StatelessWidget {
     required this.weekLabel,
   });
 
-  // Area grafik batang maksimum.
-  static const double _maxBarHeight = 110.0;
+  // Skala tinggi batang maksimum (100%) dan ruang label angka di atas batang.
+  static const double _maxBarHeight = 104.0;
+  static const double _plotHeight = 126.0;
 
   @override
   Widget build(BuildContext context) {
@@ -369,46 +369,78 @@ class _PerformaCard extends StatelessWidget {
       children: [
         Row(
           children: [
-            const LabSectionTitle(icon: 'chart_bar', text: 'Performa per Grup'),
+            const LabSectionTitle(text: 'Performa per Grup'),
             const Spacer(),
             LabPill(icon: 'calendar', text: weekLabel),
           ],
         ),
         LabInsetBox(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+          padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
           child: Column(
             children: [
               SizedBox(
-                height: 129,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
+                height: _plotHeight,
+                child: Stack(
                   children: [
-                    for (var i = 0; i < points.length; i++) ...[
-                      if (i > 0) const SizedBox(width: 8),
-                      Expanded(
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () {
-                            final p = points[i];
-                            final avgStr = p.nilaiAvg
-                                .toStringAsFixed(1)
-                                .replaceAll('.', ',');
-                            labToast(
-                              context,
-                              '${p.fullName} • Hadir ${p.kehadiranPct.round()}% • Nilai $avgStr',
-                            );
-                          },
-                          child: _BarGroup(
-                            label: points[i].shortName,
-                            kehadiran: (points[i].kehadiranPct / 100.0) *
-                                _maxBarHeight,
-                            nilai: (points[i].nilaiAvg / 100.0) * _maxBarHeight,
-                          ),
+                    for (final step in const [0.0, 0.25, 0.5, 0.75, 1.0])
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: step * _maxBarHeight,
+                        child: Container(
+                          height: 1,
+                          color: const Color(0xFFE5E7EB),
                         ),
                       ),
-                    ],
+                    Positioned.fill(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          for (var i = 0; i < points.length; i++) ...[
+                            if (i > 0) const SizedBox(width: 8),
+                            Expanded(
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () {
+                                  final p = points[i];
+                                  final avgStr = p.nilaiAvg
+                                      .toStringAsFixed(1)
+                                      .replaceAll('.', ',');
+                                  labToast(
+                                    context,
+                                    '${p.fullName} • Hadir ${p.kehadiranPct.round()}% • Nilai $avgStr',
+                                  );
+                                },
+                                child: _BarGroup(
+                                  kehadiranPct: points[i].kehadiranPct,
+                                  nilaiAvg: points[i].nilaiAvg,
+                                  maxBarHeight: _maxBarHeight,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
                   ],
                 ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  for (var i = 0; i < points.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        points[i].shortName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: labText(11, w: kSemiBold, c: ItlgColors.textMuted),
+                      ),
+                    ),
+                  ],
+                ],
               ),
               const SizedBox(height: 12),
               Row(
@@ -428,43 +460,93 @@ class _PerformaCard extends StatelessWidget {
 }
 
 class _BarGroup extends StatelessWidget {
-  final String label;
-  final double kehadiran;
-  final double nilai;
+  final double kehadiranPct;
+  final double nilaiAvg;
+  final double maxBarHeight;
 
   const _BarGroup({
-    required this.label,
-    required this.kehadiran,
-    required this.nilai,
+    required this.kehadiranPct,
+    required this.nilaiAvg,
+    required this.maxBarHeight,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final hadirText = kehadiranPct > 0 ? '${kehadiranPct.round()}%' : '-';
+    final nilaiText = nilaiAvg > 0 ? '${nilaiAvg.round()}' : '-';
+    final hadirHeight =
+        kehadiranPct > 0 ? (kehadiranPct / 100.0) * maxBarHeight : 2.0;
+    final nilaiHeight =
+        nilaiAvg > 0 ? (nilaiAvg / 100.0) * maxBarHeight : 2.0;
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Flexible(
+          child: _BarWithValue(
+            valueText: hadirText,
+            height: hadirHeight,
+            active: kehadiranPct > 0,
+            color: ItlgColors.primary,
+          ),
+        ),
+        const SizedBox(width: 5),
+        Flexible(
+          child: _BarWithValue(
+            valueText: nilaiText,
+            height: nilaiHeight,
+            active: nilaiAvg > 0,
+            color: ItlgColors.secondary,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _BarWithValue extends StatelessWidget {
+  final String valueText;
+  final double height;
+  final bool active;
+  final Color color;
+
+  const _BarWithValue({
+    required this.valueText,
+    required this.height,
+    required this.active,
+    required this.color,
   });
 
   @override
   Widget build(BuildContext context) {
     return Column(
       mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.end,
       children: [
-        SizedBox(
-          height: 110,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              _Bar(height: kehadiran, color: ItlgColors.primary),
-              const SizedBox(width: 4),
-              _Bar(height: nilai, color: ItlgColors.secondary),
-            ],
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            valueText,
+            maxLines: 1,
+            style: labText(
+              10,
+              w: kBold,
+              c: active ? color : ItlgColors.textSubtle,
+            ),
           ),
         ),
-        const SizedBox(height: 6),
-        Text(label,
-            maxLines: 1,
-            style: labText(11, w: kMedium, c: ItlgColors.textSubtle)),
+        const SizedBox(height: 4),
+        _Bar(
+          height: height,
+          color: active ? color : const Color(0xFFD1D5DB),
+        ),
       ],
     );
   }
 }
 
-/// Batang yang tumbuh dari bawah saat halaman dibuka: jeda 100 ms lalu
+/// Batang grafik analitik dengan sudut atas membulat halus (radius 6).
 class _Bar extends StatelessWidget {
   final double height;
   final Color color;
@@ -477,11 +559,11 @@ class _Bar extends StatelessWidget {
       duration: const Duration(milliseconds: 700),
       curve: const Interval(1 / 7, 1, curve: Curves.easeOut),
       builder: (context, h, _) => Container(
-        width: 14,
+        width: 18,
         height: h,
         decoration: BoxDecoration(
           color: color,
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
         ),
       ),
     );

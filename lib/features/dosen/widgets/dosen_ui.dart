@@ -422,22 +422,18 @@ class DosenCheckOption extends StatelessWidget {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: checked
-          ? Container(
-              padding: pad,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: ItlgShadows.outline,
-              ),
-              child: content,
-            )
-          : InnerShadowBox(
-              radius: 12,
-              color: Colors.white,
-              padding: pad,
-              child: content,
-            ),
+      child: Container(
+        padding: pad,
+        decoration: BoxDecoration(
+          color: checked ? Colors.white : LabColors.nestedBg,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: checked ? ItlgColors.primary : LabColors.nestedBorder,
+            width: checked ? 1.2 : 1,
+          ),
+        ),
+        child: content,
+      ),
     );
   }
 }

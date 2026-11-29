@@ -269,12 +269,12 @@ class _AnswerOption extends StatelessWidget {
           vertical: selected ? 12 : 12,
         ),
         decoration: BoxDecoration(
-          color: selected ? LabColors.tagRedBg : Colors.white,
+          color: selected ? LabColors.tagRedBg : LabColors.nestedBg,
           borderRadius: BorderRadius.circular(12),
-          border: selected
-              ? Border.all(color: ItlgColors.primary, width: 1.5)
-              : null,
-          boxShadow: selected ? const [] : ItlgShadows.outline,
+          border: Border.all(
+            color: selected ? ItlgColors.primary : LabColors.nestedBorder,
+            width: selected ? 1.5 : 1,
+          ),
         ),
         child: Row(
           children: [

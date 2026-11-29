@@ -513,6 +513,7 @@ class _LaboranInventarisPageState extends State<LaboranInventarisPage> {
                 children: [
                   for (final d in desks)
                     LabListItem(
+                      flat: true,
                       leading: const LabIconTile('chip'),
                       title: d.displayName,
                       subtitle: d.spec,

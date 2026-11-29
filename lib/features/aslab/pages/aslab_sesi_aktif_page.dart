@@ -250,6 +250,7 @@ class _AslabSesiAktifPageState extends State<AslabSesiAktifPage> {
                       children: [
                         for (final rec in liveList.take(5))
                           LabListItem(
+                            flat: true,
                             leading: LabAvatar(rec.initials),
                             title: rec.userName,
                             subtitle: rec.userIdentifier,

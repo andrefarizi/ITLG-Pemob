@@ -162,9 +162,9 @@ class _NotifCard extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: LabColors.nestedBg,
           borderRadius: BorderRadius.circular(12),
-          boxShadow: ItlgShadows.outline,
+          border: Border.all(color: LabColors.nestedBorder, width: 1),
         ),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,

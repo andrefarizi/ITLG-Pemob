@@ -358,9 +358,9 @@ class HelpCenterCard extends StatelessWidget {
                 height: 32,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: ItlgColors.field,
+                  color: const Color(0xFFF6F7F9),
                   borderRadius: BorderRadius.circular(8),
-                  boxShadow: ItlgShadows.outline,
+                  border: Border.all(color: const Color(0xFFE5E7EB), width: 1),
                 ),
                 child: Image.asset('assets/ic_login_ask.png',
                     width: 21, height: 21),

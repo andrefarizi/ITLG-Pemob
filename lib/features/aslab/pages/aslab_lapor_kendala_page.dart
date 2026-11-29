@@ -271,6 +271,7 @@ class _AslabLaporKendalaPageState extends State<AslabLaporKendalaPage> {
               children: [
                 for (final r in reports.take(3))
                   LabListItem(
+                    flat: true,
                     leading: LabIconTile(r.icon),
                     title: r.title,
                     subtitle: r.meta,

@@ -187,6 +187,7 @@ class _LaboranPresensiAsistenPageState
                           style: labText(12, c: ItlgColors.textSubtle)),
                     for (final s in today)
                       LabListItem(
+                        flat: true,
                         leading: LabAvatar(s.asistenInitials),
                         title: s.asistenName,
                         subtitle: '${s.shiftLabel} • ${s.room}',
