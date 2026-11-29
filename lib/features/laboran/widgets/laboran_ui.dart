@@ -358,30 +358,7 @@ class LabBackButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap ?? () => Navigator.of(context).maybePop(),
-      child: Container(
-        // Sesuaikan lebar tombol kembali dengan ukuran teks
-        constraints: const BoxConstraints(minWidth: 116),
-        height: 40,
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        decoration: BoxDecoration(
-          color: ItlgColors.surfaceDark,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: ItlgShadows.outline,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const LabIcon('arrow_back', size: 24, color: ItlgColors.primary),
-            const SizedBox(width: 7),
-            Text('Kembali',
-                style: labText(16, w: kBold, c: ItlgColors.primary)),
-          ],
-        ),
-      ),
-    );
+    return ItlgBackButton(onTap: onTap);
   }
 }
 

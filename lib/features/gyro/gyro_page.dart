@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/widgets/itlg_ui.dart';
 import 'gyro_replies.dart';
 import 'widgets/gyro_mascot_view.dart';
 
@@ -333,7 +334,7 @@ class _GyroPageState extends State<GyroPage> with WidgetsBindingObserver {
         Positioned(
           top: topInset + 8,
           left: 16,
-          child: _BackButton(onTap: () => Navigator.of(context).maybePop()),
+          child: ItlgBackButton(onTap: () => Navigator.of(context).maybePop()),
         ),
         Positioned(
           top: topInset + 10,
@@ -614,53 +615,6 @@ class _GyroColors {
 }
 
 // Komponen
-
-class _BackButton extends StatelessWidget {
-  final VoidCallback onTap;
-  const _BackButton({required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: _GyroColors.outlineShadow,
-      ),
-      child: Material(
-        color: _GyroColors.surfaceDark,
-        borderRadius: BorderRadius.circular(12),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: onTap,
-          child: const SizedBox(
-            height: 40,
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(Icons.arrow_back_rounded,
-                      size: 24, color: _GyroColors.primary),
-                  SizedBox(width: 7),
-                  Text(
-                    'Kembali',
-                    style: TextStyle(
-                      fontFamily: _GyroColors.font,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      height: 1.2,
-                      color: _GyroColors.primary,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 class _StatusPill extends StatelessWidget {
   final GyroMood mood;

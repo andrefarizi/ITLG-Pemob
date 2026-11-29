@@ -178,44 +178,39 @@ class ItlgCard extends StatelessWidget {
   }
 }
 
-/// Tombol navigasi kembali.
+/// Tombol navigasi kembali berbentuk lingkaran.
 class ItlgBackButton extends StatelessWidget {
   final VoidCallback? onTap;
-  const ItlgBackButton({super.key, this.onTap});
+  final double size;
+
+  const ItlgBackButton({
+    super.key,
+    this.onTap,
+    this.size = 40,
+  });
 
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
+      decoration: const BoxDecoration(
+        shape: BoxShape.circle,
         boxShadow: ItlgShadows.outline,
       ),
       child: Material(
         color: ItlgColors.surfaceDark,
-        borderRadius: BorderRadius.circular(12),
+        shape: const CircleBorder(),
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
-          borderRadius: BorderRadius.circular(12),
+          customBorder: const CircleBorder(),
           onTap: onTap ?? () => Navigator.of(context).maybePop(),
           child: SizedBox(
-            height: 40,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.arrow_back_rounded,
-                      size: 24, color: ItlgColors.primary),
-                  const SizedBox(width: 7),
-                  Text(
-                    'Kembali',
-                    style: ItlgText.style(
-                      size: 16,
-                      weight: FontWeight.w700,
-                      color: ItlgColors.primary,
-                      height: 1.2,
-                    ),
-                  ),
-                ],
+            width: size,
+            height: size,
+            child: const Center(
+              child: Icon(
+                Icons.arrow_back_ios_new_rounded,
+                size: 18,
+                color: ItlgColors.primary,
               ),
             ),
           ),
