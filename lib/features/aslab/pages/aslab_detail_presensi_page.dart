@@ -172,10 +172,10 @@ class _AslabDetailPresensiPageState extends State<AslabDetailPresensiPage> {
                 _list[i].student.nim.contains(q)))
           i,
     ];
-    return LabSubPage(
+    return NeuSubPage(
       onLogoTap: widget.nav.home,
       children: [
-        LabCard(
+        NeuCard(
           children: [
             ListenableBuilder(
               listenable: PresensiSyncService.instance,
@@ -282,11 +282,7 @@ class _StudentCard extends StatelessWidget {
     final izin = p.izin;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        boxShadow: ItlgShadows.outline,
-      ),
+      decoration: PrakNeu.card(radius: 16),
       child: LabColumn(
         gap: 10,
         children: [
@@ -337,9 +333,7 @@ class _StudentCard extends StatelessWidget {
             ),
           AslabStatusPicker(value: p.status.index, onChanged: onStatus),
           if (izin != null)
-            InnerShadowBox(
-              radius: 12,
-              color: ItlgColors.surfaceDark,
+            NeuInsetBox(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               child: LabColumn(
                 gap: 6,

@@ -53,10 +53,10 @@ class AslabBuktiPresensiPage extends StatelessWidget {
         ? 'Diverifikasi dengan Pindai QR Presensi'
         : 'Diverifikasi dengan Tombol Hadir + Lokasi';
 
-    return LabSubPage(
+    return NeuSubPage(
       onLogoTap: nav.home,
       children: [
-        LabCard(
+        NeuCard(
           children: [
             PrakSpaceRow(
               left: const LabChip.live('Hadir'),
@@ -84,14 +84,14 @@ class AslabBuktiPresensiPage extends StatelessWidget {
             ),
           ],
         ),
-        LabCard(
+        NeuCard(
           children: [
             const PrakSpaceRow(
               left: LabSectionTitle(icon: 'location', text: 'Lokasi Presensi'),
               right: LabChip.live('Di Dalam Area'),
             ),
             const PrakGoogleMap(inside: true),
-            LabInsetBox(
+            NeuInsetBox(
               child: LabColumn(
                 gap: 10,
                 children: [
@@ -131,15 +131,15 @@ class AslabBuktiPresensiPage extends StatelessWidget {
                 ],
               ),
             ),
-            LabStatRow(
+            NeuStatRow(
               gap: 13,
               stats: [
-                LabStat(
+                NeuStat(
                   icon: 'map_marker_radius_outline',
                   label: 'Jarak dari Lab',
                   value: dist,
                 ),
-                const LabStat(
+                const NeuStat(
                   icon: 'crosshairs_gps',
                   label: 'Akurasi GPS',
                   value: '± 5 meter',
@@ -148,7 +148,7 @@ class AslabBuktiPresensiPage extends StatelessWidget {
             ),
           ],
         ),
-        LabCard(
+        NeuCard(
           children: [
             PrakSpaceRow(
               left: const LabSectionTitle(
@@ -160,7 +160,7 @@ class AslabBuktiPresensiPage extends StatelessWidget {
               child: LayoutBuilder(
                 builder: (context, box) => Stack(
                   children: [
-                    const Positioned.fill(child: LabInsetBox(child: SizedBox())),
+                    const Positioned.fill(child: NeuInsetBox(child: SizedBox())),
                     // Goresan asli praktikan dari Storage (ukuran kanvas sama).
                     Positioned.fill(
                       child: signatureUrl == null
@@ -209,7 +209,7 @@ class AslabBuktiPresensiPage extends StatelessWidget {
             ),
           ],
         ),
-        LabOutlineButton(
+        NeuOutlineButton(
           icon: 'pencil',
           label: 'Ubah Status Kehadiran',
           large: true,

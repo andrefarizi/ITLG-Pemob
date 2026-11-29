@@ -44,10 +44,10 @@ class AslabDetailModulPage extends StatelessWidget {
                 ? course.materiFile
                 : 'Modul_${meetingNumber}_Praktikum.pdf');
 
-        return LabSubPage(
+        return NeuSubPage(
           onLogoTap: nav.home,
           children: [
-            LabCard(
+            NeuCard(
               children: [
                 PrakSpaceRow(
                   left: const LabTag.blue('Modul'),
@@ -63,7 +63,7 @@ class AslabDetailModulPage extends StatelessWidget {
                 ),
               ],
             ),
-            LabCard(
+            NeuCard(
               children: [
                 const Align(
                   alignment: Alignment.centerLeft,
@@ -73,22 +73,16 @@ class AslabDetailModulPage extends StatelessWidget {
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(24),
-                  decoration: BoxDecoration(
-                    color: LabColors.nestedBg,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: LabColors.nestedBorder, width: 1),
-                  ),
+                  decoration: PrakNeu.recessedBox(radius: 12),
                   child: Column(
                     children: [
                       Container(
                         width: 60,
                         height: 60,
                         alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                              color: LabColors.nestedBorder, width: 1),
+                        decoration: PrakNeu.recessedBox(
+                          radius: 12,
+                          color: PrakNeu.canvas,
                         ),
                         child: const LabIcon('file',
                             size: 32, color: ItlgColors.primary),
@@ -106,7 +100,7 @@ class AslabDetailModulPage extends StatelessWidget {
                   ),
                 ),
                 LabButtonPair(
-                  left: LabOutlineButton(
+                  left: NeuOutlineButton(
                     icon: 'eye',
                     label: 'Lihat Modul',
                     onTap: () => labShowFilePreview(
@@ -163,7 +157,7 @@ class AslabDetailModulPage extends StatelessWidget {
                   onTap: () => nav.editModul(context,
                       courseId: courseId, meetingNumber: meetingNumber),
                 ),
-                LabOutlineButton(
+                NeuOutlineButton(
                   icon: 'delete_filled',
                   label: 'Hapus Modul',
                   large: true,

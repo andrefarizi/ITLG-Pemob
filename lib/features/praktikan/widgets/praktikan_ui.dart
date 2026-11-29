@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../core/services/praktikum_sync_service.dart';
 import '../../../core/services/presensi_sync_service.dart';
@@ -6,7 +7,740 @@ import '../../../core/widgets/itlg_ui.dart';
 import '../../laboran/widgets/laboran_ui.dart';
 import 'prak_google_map.dart';
 
-/// Komponen khusus halaman Praktikan.
+/// Komponen khusus halaman Praktikan & sistem Neumorphism bersama Aslab.
+
+// Token Neumorphism (Praktikan & Aslab)
+
+class PrakNeu {
+  PrakNeu._();
+
+  /// Warna dasar canvas halaman dan permukaan card utama (selaras).
+  static const Color canvas = Color(0xFFEEF0F4);
+
+  /// Permukaan cekung/flat untuk elemen di dalam card, input, dan track.
+  static const Color recessed = Color(0xFFE6E9EF);
+
+  /// Permukaan sedikit lebih redup untuk slot terisi/nonaktif.
+  static const Color recessedDeep = Color(0xFFDCE1EA);
+
+  /// Border dalam tipis 1px pada elemen recessed/flat.
+  static final Color innerBorder = Colors.white.withValues(alpha: 0.6);
+
+  /// Garis pemisah lembut di atas permukaan neumorphism.
+  static const Color divider = Color(0xFFDADFE8);
+
+  /// Kalibrasi dual shadow halus untuk outer card dan tombol interaktif.
+  static final List<BoxShadow> raised = [
+    BoxShadow(
+      offset: const Offset(-4, -4),
+      blurRadius: 11,
+      color: Colors.white.withValues(alpha: 0.85),
+    ),
+    BoxShadow(
+      offset: const Offset(4, 4),
+      blurRadius: 11,
+      color: const Color(0xFFD1D9E6).withValues(alpha: 0.75),
+    ),
+  ];
+
+  /// Dekorasi outer card utama (extruded).
+  static BoxDecoration card({double radius = 24, Color? color}) =>
+      BoxDecoration(
+        color: color ?? canvas,
+        borderRadius: BorderRadius.circular(radius),
+        boxShadow: raised,
+      );
+
+  /// Dekorasi tombol sekunder / kontrol interaktif (extruded).
+  static BoxDecoration button({double radius = 12, Color? color}) =>
+      BoxDecoration(
+        color: color ?? canvas,
+        borderRadius: BorderRadius.circular(radius),
+        boxShadow: raised,
+      );
+
+  /// Dekorasi elemen di dalam card, input field, atau track (recessed/flat).
+  static BoxDecoration recessedBox({
+    double radius = 12,
+    Color? color,
+    Color? borderColor,
+    double borderWidth = 1,
+  }) =>
+      BoxDecoration(
+        color: color ?? recessed,
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(
+          color: borderColor ?? innerBorder,
+          width: borderWidth,
+        ),
+      );
+}
+
+// Kerangka & Kartu Neumorphism Reusable (Praktikan & Aslab)
+
+class NeuTopBar extends StatelessWidget {
+  final VoidCallback? onLogoTap;
+  const NeuTopBar({super.key, this.onLogoTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final top = MediaQuery.of(context).padding.top;
+    return Container(
+      height: top + kLabTopBarBody,
+      padding: EdgeInsets.fromLTRB(19, top, 18, 14),
+      decoration: BoxDecoration(
+        color: PrakNeu.canvas,
+        border: const Border(
+          bottom: BorderSide(color: PrakNeu.divider, width: 1),
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: onLogoTap,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const ItlgLogoMark(size: 28.6),
+                const SizedBox(width: 6.5),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'ITLG',
+                      style: ItlgText.style(
+                        size: 14.82,
+                        weight: FontWeight.w800,
+                        fontStyle: FontStyle.italic,
+                        height: 1.2,
+                      ),
+                    ),
+                    Text('Mobile', style: labText(11.12)),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const Spacer(),
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () => labOpenGyro(context),
+            child: Container(
+              width: 146,
+              height: 38.12,
+              decoration: PrakNeu.button(radius: 24),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Image.asset(
+                    'assets/gyro/gyro_avatar.png',
+                    width: 34,
+                    height: 34,
+                    fit: BoxFit.contain,
+                    filterQuality: FilterQuality.medium,
+                  ),
+                  const SizedBox(width: 5),
+                  Text('Tanya Gyro',
+                      style: labText(14.18, w: kBold, c: LabColors.gyroText)),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class NeuBackButton extends StatelessWidget {
+  final VoidCallback? onTap;
+  final double size;
+  const NeuBackButton({super.key, this.onTap, this.size = 40});
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap ?? () => Navigator.of(context).maybePop(),
+      child: Container(
+        width: size,
+        height: size,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: PrakNeu.canvas,
+          shape: BoxShape.circle,
+          boxShadow: PrakNeu.raised,
+        ),
+        child: const Icon(
+          Icons.arrow_back_ios_new_rounded,
+          size: 18,
+          color: ItlgColors.primary,
+        ),
+      ),
+    );
+  }
+}
+
+class NeuSubPage extends StatelessWidget {
+  final List<Widget> children;
+  final VoidCallback? onLogoTap;
+  final double gap;
+  final VoidCallback? onBack;
+
+  const NeuSubPage({
+    super.key,
+    required this.children,
+    this.onLogoTap,
+    this.gap = kLabSectionGap,
+    this.onBack,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final bar = labTopBarHeight(context);
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark
+          .copyWith(statusBarColor: Colors.transparent),
+      child: Scaffold(
+        backgroundColor: PrakNeu.canvas,
+        body: Stack(
+          children: [
+            Positioned.fill(
+              child: SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  bar + 57,
+                  16,
+                  56 + MediaQuery.of(context).padding.bottom,
+                ),
+                child: LabColumn(gap: gap, children: children),
+              ),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              child: NeuTopBar(onLogoTap: onLogoTap),
+            ),
+            Positioned(
+              left: 16,
+              top: bar + 7,
+              child: NeuBackButton(onTap: onBack),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class NeuNavBar extends StatelessWidget {
+  final List<LabNavItem> items;
+  final int index;
+  final ValueChanged<int> onChanged;
+
+  const NeuNavBar({
+    super.key,
+    required this.items,
+    required this.index,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final inset = MediaQuery.of(context).padding.bottom;
+    return Container(
+      padding: EdgeInsets.fromLTRB(12, 10, 12, inset > 22 ? inset : 22),
+      decoration: BoxDecoration(
+        color: PrakNeu.canvas,
+        border: const Border(
+          top: BorderSide(color: PrakNeu.divider, width: 1),
+        ),
+        boxShadow: [
+          BoxShadow(
+            offset: const Offset(0, -3),
+            blurRadius: 10,
+            color: Colors.white.withValues(alpha: 0.7),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          for (var i = 0; i < items.length; i++)
+            Expanded(
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => onChanged(i),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      curve: Curves.easeOut,
+                      width: 52,
+                      height: 32,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: i == index
+                            ? ItlgColors.primary
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: LabIcon(
+                        'nav_${items[i].icon}',
+                        size: 20,
+                        color: i == index ? Colors.white : ItlgColors.textSubtle,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      items[i].label,
+                      maxLines: 1,
+                      overflow: TextOverflow.clip,
+                      softWrap: false,
+                      style: labText(
+                        11,
+                        w: i == index ? kBold : kMedium,
+                        c: i == index
+                            ? ItlgColors.primary
+                            : ItlgColors.textSubtle,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Outer card utama dengan dual shadow neumorphism halus.
+class NeuCard extends StatelessWidget {
+  final List<Widget> children;
+  final double gap;
+  final EdgeInsetsGeometry padding;
+  final double radius;
+  final VoidCallback? onTap;
+
+  const NeuCard({
+    super.key,
+    required this.children,
+    this.gap = 16,
+    this.padding = const EdgeInsets.all(16),
+    this.radius = 24,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final card = Container(
+      padding: padding,
+      decoration: PrakNeu.card(radius: radius),
+      child: LabColumn(gap: gap, children: children),
+    );
+    if (onTap == null) return card;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: card,
+    );
+  }
+}
+
+/// Kotak ikon recessed di dalam card neumorphism.
+class NeuIconTile extends StatelessWidget {
+  final String icon;
+  final Color color;
+  final double size;
+  final double iconSize;
+
+  const NeuIconTile(
+    this.icon, {
+    super.key,
+    this.color = ItlgColors.primary,
+    this.size = 36,
+    this.iconSize = 20,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: PrakNeu.recessedBox(radius: size / 4),
+      child: LabIcon(icon, size: iconSize, color: color),
+    );
+  }
+}
+
+/// Kontainer cekung/flat di dalam card (tanpa dual shadow).
+class NeuInsetBox extends StatelessWidget {
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+
+  const NeuInsetBox({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: padding,
+      decoration: PrakNeu.recessedBox(radius: 12),
+      child: child,
+    );
+  }
+}
+
+/// Sub-metrik statistik bergaya recessed/flat.
+class NeuStat extends StatelessWidget {
+  final String icon;
+  final String label;
+  final String value;
+
+  const NeuStat({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 60,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+      decoration: PrakNeu.recessedBox(radius: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          LabMeta(icon: icon, text: label, color: ItlgColors.textMuted),
+          const Spacer(),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: labText(14, w: kBold),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class NeuStatRow extends StatelessWidget {
+  final List<NeuStat> stats;
+  final double gap;
+  const NeuStatRow({super.key, required this.stats, this.gap = 10});
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        for (var i = 0; i < stats.length; i++) ...[
+          if (i > 0) SizedBox(width: gap),
+          Expanded(child: stats[i]),
+        ],
+      ],
+    );
+  }
+}
+
+/// Progress bar dengan track recessed (#E6E9EF + border putih tipis).
+class NeuProgress extends StatelessWidget {
+  final String label;
+  final String value;
+  final double fraction;
+  final Color color;
+
+  const NeuProgress({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.fraction,
+    this.color = LabColors.green,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return LabColumn(
+      gap: 4,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(label, style: labText(12, c: ItlgColors.textSubtle)),
+            ),
+            Text(value, style: labText(12, w: kBold)),
+          ],
+        ),
+        PrakTrack(fraction: fraction, color: color),
+      ],
+    );
+  }
+}
+
+/// Item daftar: extruded bila berdiri sendiri, recessed/flat bila [flat] = true.
+class NeuListItem extends StatelessWidget {
+  final Widget leading;
+  final String title;
+  final String subtitle;
+  final Widget? trailing;
+  final double titleSize;
+  final bool flat;
+  final VoidCallback? onTap;
+
+  const NeuListItem({
+    super.key,
+    required this.leading,
+    required this.title,
+    required this.subtitle,
+    this.trailing,
+    this.titleSize = 14,
+    this.flat = false,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 58),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+        decoration: flat
+            ? PrakNeu.recessedBox(radius: 12)
+            : PrakNeu.card(radius: 16),
+        child: Row(
+          children: [
+            leading,
+            const SizedBox(width: 10),
+            Expanded(
+              child: LabColumn(
+                gap: 2,
+                children: [
+                  Text(title, style: labText(titleSize, w: kBold)),
+                  Text(subtitle,
+                      style:
+                          labText(11, w: kMedium, c: ItlgColors.textSubtle)),
+                ],
+              ),
+            ),
+            if (trailing != null) ...[const SizedBox(width: 10), trailing!],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Outer list card (extruded) untuk membungkus [NeuRowCard].
+class NeuListCard extends StatelessWidget {
+  final List<Widget> children;
+  final double gap;
+  final EdgeInsetsGeometry padding;
+
+  const NeuListCard({
+    super.key,
+    required this.children,
+    this.gap = 10,
+    this.padding = const EdgeInsets.all(12),
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: padding,
+      decoration: PrakNeu.card(radius: 24),
+      child: LabColumn(gap: gap, children: children),
+    );
+  }
+}
+
+/// Inner row card (recessed/flat, tanpa dual shadow) di dalam [NeuListCard].
+class NeuRowCard extends StatelessWidget {
+  final List<Widget> children;
+  final double gap;
+  final EdgeInsetsGeometry padding;
+  final double radius;
+  final VoidCallback? onTap;
+
+  const NeuRowCard({
+    super.key,
+    required this.children,
+    this.gap = 12,
+    this.padding = const EdgeInsets.all(14),
+    this.radius = 16,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final card = Container(
+      padding: padding,
+      decoration: PrakNeu.recessedBox(radius: radius),
+      child: LabColumn(gap: gap, children: children),
+    );
+    if (onTap == null) return card;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: card,
+    );
+  }
+}
+
+/// Deret tab neumorphism: tab aktif solid merah marun, tab lain extruded halus.
+class NeuTabs extends StatelessWidget {
+  final List<String> labels;
+  final int index;
+  final ValueChanged<int> onChanged;
+  final double gap;
+  final double hPadding;
+
+  const NeuTabs({
+    super.key,
+    required this.labels,
+    required this.index,
+    required this.onChanged,
+    this.gap = 12,
+    this.hPadding = 14,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      clipBehavior: Clip.none,
+      child: Row(
+        children: [
+          for (var i = 0; i < labels.length; i++) ...[
+            if (i > 0) SizedBox(width: gap),
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => onChanged(i),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOut,
+                height: 39,
+                padding: EdgeInsets.symmetric(horizontal: hPadding),
+                alignment: Alignment.center,
+                decoration: i == index
+                    ? BoxDecoration(
+                        color: ItlgColors.primary,
+                        borderRadius: BorderRadius.circular(12),
+                      )
+                    : PrakNeu.button(radius: 12),
+                child: Text(
+                  labels[i],
+                  style: labText(
+                    12,
+                    w: kBold,
+                    c: i == index ? ItlgColors.surfaceWhite : ItlgColors.text,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Tombol sekunder neumorphism (#EEF0F4 + dual shadow halus, teks/ikon marun).
+class NeuOutlineButton extends StatelessWidget {
+  final String icon;
+  final String label;
+  final bool large;
+  final VoidCallback? onTap;
+
+  const NeuOutlineButton({
+    super.key,
+    required this.icon,
+    required this.label,
+    this.large = false,
+    this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Container(
+        height: large ? 50 : 41,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        decoration: PrakNeu.button(radius: 12),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            LabIcon(icon, size: large ? 22 : 16, color: ItlgColors.primary),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style:
+                    labText(large ? 16 : 12, w: kBold, c: ItlgColors.primary),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Pill informasi ringan di atas permukaan neumorphism (recessed halus).
+class NeuPill extends StatelessWidget {
+  final String icon;
+  final String text;
+  final Color color;
+
+  const NeuPill({
+    super.key,
+    required this.icon,
+    required this.text,
+    this.color = ItlgColors.textSubtle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: 24,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: PrakNeu.recessedBox(radius: 12),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          LabIcon(icon, size: 12, color: color),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              softWrap: false,
+              style: labText(12, c: color),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
 
 // Token
 
@@ -25,35 +759,18 @@ class PrakColors {
 class PrakShadows {
   PrakShadows._();
 
-  /// Efek bayangan untuk tombol hari yang tidak dipilih.
-  static const List<BoxShadow> neu5 = [
-    BoxShadow(offset: Offset(5, 5), blurRadius: 9.5, color: Color(0x73A3B1C6)),
-    BoxShadow(offset: Offset(-5, -5), blurRadius: 7.8, color: Color(0xE6FFFFFF)),
-  ];
+  /// Efek bayangan untuk tombol hari yang tidak dipilih (kalibrasi neumorphism).
+  static final List<BoxShadow> neu5 = PrakNeu.raised;
 
   /// Kotak ikon di kartu jadwal & Detail Praktikum.
-  static const List<BoxShadow> tile = [
-    BoxShadow(
-        offset: Offset(5.7, 5.7), blurRadius: 11.0, color: Color(0x73A3B1C6)),
-    BoxShadow(
-        offset: Offset(-5.7, -5.7), blurRadius: 9.0, color: Color(0xE6FFFFFF)),
-  ];
+  static final List<BoxShadow> tile = PrakNeu.raised;
 
   /// Efek bayangan ukuran kecil untuk kotak ikon.
-  static const List<BoxShadow> outlineSmall = [
-    BoxShadow(
-        offset: Offset(1.3, 1.3), blurRadius: 2.5, color: Color(0x0F000000)),
-    BoxShadow(
-        offset: Offset(5.2, 6.5), blurRadius: 5.9, color: Color(0x0D000000)),
-    BoxShadow(
-        offset: Offset(10.5, 15.7), blurRadius: 8.2, color: Color(0x08000000)),
-    BoxShadow(
-        offset: Offset(18.3, 27.5), blurRadius: 10.5, color: Color(0x03000000)),
-  ];
+  static final List<BoxShadow> outlineSmall = PrakNeu.raised;
 
-  /// Efek bayangan untuk tombol hari yang sedang aktif.
+  /// Efek bayangan lembut untuk tombol hari yang sedang aktif.
   static const List<BoxShadow> daySelected = [
-    BoxShadow(offset: Offset(0, 4), blurRadius: 7.8, color: Color(0x4D850909)),
+    BoxShadow(offset: Offset(0, 3), blurRadius: 8, color: Color(0x38850909)),
   ];
 }
 
@@ -145,7 +862,7 @@ class PrakDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(height: 1, color: const Color(0x66B5B9BC));
+    return Container(height: 1, color: PrakNeu.divider);
   }
 }
 
@@ -175,7 +892,7 @@ class PrakNumberTile extends StatelessWidget {
 class PrakBookTile extends StatelessWidget {
   final Color color;
   final Widget? child;
-  const PrakBookTile({super.key, this.color = LabColors.tile, this.child});
+  const PrakBookTile({super.key, this.color = PrakNeu.recessed, this.child});
 
   @override
   Widget build(BuildContext context) {
@@ -183,10 +900,7 @@ class PrakBookTile extends StatelessWidget {
       width: 36,
       height: 36.5,
       alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(9.1),
-      ),
+      decoration: PrakNeu.recessedBox(radius: 9.1, color: color),
       child: child ??
           const LabIcon('book_solid', size: 27.4, color: ItlgColors.primaryDark),
     );
@@ -216,11 +930,7 @@ class PrakFileIcon extends StatelessWidget {
       width: 34,
       height: 34,
       alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: ItlgColors.surfaceDark,
-        borderRadius: BorderRadius.circular(radius),
-        boxShadow: shadows,
-      ),
+      decoration: PrakNeu.recessedBox(radius: radius, color: PrakNeu.canvas),
       child: LabIcon(icon, size: iconSize, color: color),
     );
   }
@@ -345,7 +1055,7 @@ class PrakWarnChipWide extends StatelessWidget {
   }
 }
 
-/// Pill abu-abu datar untuk timer kuis (ikon & teks merah).
+/// Pill recessed untuk timer kuis (ikon & teks merah).
 class PrakTimerPill extends StatelessWidget {
   final String text;
   const PrakTimerPill(this.text, {super.key});
@@ -353,12 +1063,9 @@ class PrakTimerPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 22,
+      height: 24,
       padding: const EdgeInsets.symmetric(horizontal: 10),
-      decoration: BoxDecoration(
-        color: ItlgColors.surfaceDark,
-        borderRadius: BorderRadius.circular(11),
-      ),
+      decoration: PrakNeu.recessedBox(radius: 12),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -505,7 +1212,7 @@ class PrakSessionMeta extends StatelessWidget {
   }
 }
 
-/// Batang progress tanpa label.
+/// Batang progress recessed (#E6E9EF + border putih tipis) tanpa label.
 class PrakTrack extends StatelessWidget {
   final double fraction;
   final Color color;
@@ -513,18 +1220,17 @@ class PrakTrack extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InnerShadowBox(
-      radius: 3,
-      height: 6,
-      color: LabColors.tile,
-      shadows: LabShadows.track,
+    return Container(
+      height: 7,
+      decoration: PrakNeu.recessedBox(radius: 4),
+      clipBehavior: Clip.antiAlias,
       child: FractionallySizedBox(
         alignment: Alignment.centerLeft,
         widthFactor: fraction.clamp(0.0, 1.0),
         child: DecoratedBox(
           decoration: BoxDecoration(
             color: color,
-            borderRadius: BorderRadius.circular(3),
+            borderRadius: BorderRadius.circular(3.5),
           ),
         ),
       ),
@@ -555,7 +1261,7 @@ class PrakBigScore extends StatelessWidget {
   }
 }
 
-/// Kotak ikon flat dengan border halus di dalam kartu.
+/// Kotak ikon recessed di dalam kartu neumorphism.
 class PrakIconWell extends StatelessWidget {
   final String icon;
   final Color color;
@@ -568,11 +1274,7 @@ class PrakIconWell extends StatelessWidget {
         width: 80,
         height: 80,
         alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: LabColors.nestedBg,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: LabColors.nestedBorder, width: 1),
-        ),
+        decoration: PrakNeu.recessedBox(radius: 20),
         child: LabIcon(icon, size: 38, color: color),
       ),
     );
@@ -820,98 +1522,73 @@ class _PrakInputState extends State<PrakInput> {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 180),
       height: 48,
+      padding: const EdgeInsets.symmetric(horizontal: 14),
       decoration: BoxDecoration(
-        color: _isFocused ? Colors.white : ItlgColors.field,
+        color: _isFocused ? const Color(0xFFF5F7FA) : PrakNeu.recessed,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: _isFocused ? ItlgColors.primary : const Color(0xFFE2E8F0),
+          color: _isFocused ? ItlgColors.primary : PrakNeu.innerBorder,
           width: _isFocused ? 1.5 : 1.0,
         ),
-        boxShadow: _isFocused
-            ? [
-                BoxShadow(
-                  color: ItlgColors.primary.withValues(alpha: 0.15),
-                  blurRadius: 8,
-                  spreadRadius: 1,
-                ),
-              ]
-            : null,
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(11),
-        child: InnerShadowBox(
-          radius: 11,
-          color: _isFocused ? Colors.white : ItlgColors.field,
-          shadows: _isFocused ? const [] : ItlgShadows.inner,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: Row(
-              children: [
-                if (widget.leadingIcon != null) ...[
-                  LabIcon(
-                    widget.leadingIcon!,
-                    size: 18,
-                    color: _isFocused
-                        ? ItlgColors.primary
-                        : ItlgColors.textMuted,
-                  ),
-                  const SizedBox(width: 10),
-                ],
-                Expanded(
-                  child: TextField(
-                    controller: widget.controller,
-                    focusNode: _focusNode,
-                    obscureText: _hidden,
-                    keyboardType: widget.keyboardType,
-                    cursorColor: ItlgColors.primary,
-                    cursorWidth: 2.0,
-                    cursorRadius: const Radius.circular(2),
-                    style: labText(14, c: widget.textColor),
-                    decoration: InputDecoration(
-                      isDense: true,
-                      contentPadding:
-                          const EdgeInsets.symmetric(vertical: 12),
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                      errorBorder: InputBorder.none,
-                      focusedErrorBorder: InputBorder.none,
-                      disabledBorder: InputBorder.none,
-                      hintText: widget.hint,
-                      hintStyle: labText(14, c: ItlgColors.textSubtle),
-                    ),
-                  ),
-                ),
-                if (widget.obscure && widget.showObscureToggle)
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => setState(() => _hidden = !_hidden),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 4, vertical: 8),
-                      child: Icon(
-                        _hidden
-                            ? Icons.visibility_off_outlined
-                            : Icons.visibility_outlined,
-                        size: 20,
-                        color: _isFocused
-                            ? ItlgColors.primary
-                            : ItlgColors.textMuted,
-                      ),
-                    ),
-                  )
-                else
-                  const SizedBox(width: 4),
-              ],
+      child: Row(
+        children: [
+          if (widget.leadingIcon != null) ...[
+            LabIcon(
+              widget.leadingIcon!,
+              size: 18,
+              color: _isFocused ? ItlgColors.primary : ItlgColors.textMuted,
+            ),
+            const SizedBox(width: 10),
+          ],
+          Expanded(
+            child: TextField(
+              controller: widget.controller,
+              focusNode: _focusNode,
+              obscureText: _hidden,
+              keyboardType: widget.keyboardType,
+              cursorColor: ItlgColors.primary,
+              cursorWidth: 2.0,
+              cursorRadius: const Radius.circular(2),
+              style: labText(14, c: widget.textColor),
+              decoration: InputDecoration(
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                errorBorder: InputBorder.none,
+                focusedErrorBorder: InputBorder.none,
+                disabledBorder: InputBorder.none,
+                hintText: widget.hint,
+                hintStyle: labText(14, c: ItlgColors.textSubtle),
+              ),
             ),
           ),
-        ),
+          if (widget.obscure && widget.showObscureToggle)
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => setState(() => _hidden = !_hidden),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+                child: Icon(
+                  _hidden
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
+                  size: 20,
+                  color: _isFocused ? ItlgColors.primary : ItlgColors.textMuted,
+                ),
+              ),
+            )
+          else
+            const SizedBox(width: 4),
+        ],
       ),
     );
   }
 }
 
-/// Kolom pilihan dengan chevron ke bawah.
+/// Kolom pilihan dengan chevron ke bawah (recessed).
 class PrakSelect extends StatelessWidget {
   final String value;
   final VoidCallback onTap;
@@ -922,13 +1599,20 @@ class PrakSelect extends StatelessWidget {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: InnerShadowBox(
-        radius: 12,
+      child: Container(
         height: 48,
         padding: const EdgeInsets.symmetric(horizontal: 16),
+        decoration: PrakNeu.recessedBox(radius: 12),
         child: Row(
           children: [
-            Expanded(child: Text(value, style: labText(12))),
+            Expanded(
+              child: Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: labText(12),
+              ),
+            ),
             const SizedBox(width: 8),
             const LabIcon('chevron_down',
                 size: 16, color: ItlgColors.textSubtle),
@@ -1001,62 +1685,44 @@ class _PrakTextAreaState extends State<PrakTextArea> {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 180),
       height: widget.height,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: _isFocused ? Colors.white : ItlgColors.field,
+        color: _isFocused ? const Color(0xFFF5F7FA) : PrakNeu.recessed,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(
-          color: _isFocused ? ItlgColors.primary : const Color(0xFFE2E8F0),
+          color: _isFocused ? ItlgColors.primary : PrakNeu.innerBorder,
           width: _isFocused ? 1.5 : 1.0,
         ),
-        boxShadow: _isFocused
-            ? [
-                BoxShadow(
-                  color: ItlgColors.primary.withValues(alpha: 0.15),
-                  blurRadius: 8,
-                  spreadRadius: 1,
-                ),
-              ]
-            : null,
       ),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(11),
-        child: InnerShadowBox(
-          radius: 11,
-          height: widget.height,
-          color: _isFocused ? Colors.white : ItlgColors.field,
-          shadows: _isFocused ? const [] : ItlgShadows.inner,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-          child: TextField(
-            controller: widget.controller,
-            focusNode: _focusNode,
-            enabled: widget.enabled,
-            maxLines: null,
-            expands: true,
-            textAlignVertical: TextAlignVertical.top,
-            cursorColor: ItlgColors.primary,
-            cursorWidth: 2.0,
-            cursorRadius: const Radius.circular(2),
-            style: labText(14),
-            decoration: InputDecoration(
-              isDense: true,
-              contentPadding: EdgeInsets.zero,
-              border: InputBorder.none,
-              enabledBorder: InputBorder.none,
-              focusedBorder: InputBorder.none,
-              errorBorder: InputBorder.none,
-              focusedErrorBorder: InputBorder.none,
-              disabledBorder: InputBorder.none,
-              hintText: widget.hint,
-              hintStyle: labText(14, c: ItlgColors.textSubtle),
-            ),
-          ),
+      child: TextField(
+        controller: widget.controller,
+        focusNode: _focusNode,
+        enabled: widget.enabled,
+        maxLines: null,
+        expands: true,
+        textAlignVertical: TextAlignVertical.top,
+        cursorColor: ItlgColors.primary,
+        cursorWidth: 2.0,
+        cursorRadius: const Radius.circular(2),
+        style: labText(14),
+        decoration: InputDecoration(
+          isDense: true,
+          contentPadding: EdgeInsets.zero,
+          border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
+          errorBorder: InputBorder.none,
+          focusedErrorBorder: InputBorder.none,
+          disabledBorder: InputBorder.none,
+          hintText: widget.hint,
+          hintStyle: labText(14, c: ItlgColors.textSubtle),
         ),
       ),
     );
   }
 }
 
-/// Area unggah berkas atau foto bukti.
+/// Area unggah berkas atau foto bukti (recessed di dalam card).
 class PrakUploadBox extends StatelessWidget {
   final String title;
   final String subtitle;
@@ -1079,25 +1745,20 @@ class PrakUploadBox extends StatelessWidget {
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: LabColors.nestedBg,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: LabColors.nestedBorder, width: 1),
-        ),
+        decoration: PrakNeu.recessedBox(radius: 12),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             if (camera)
-              const LabIconTile('camera')
+              const NeuIconTile('camera')
             else
               Container(
                 width: 60,
                 height: 60,
                 alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: LabColors.nestedBorder, width: 1),
+                decoration: PrakNeu.recessedBox(
+                  radius: 14,
+                  color: PrakNeu.canvas,
                 ),
                 child: const LabIcon('cloud_upload_outlined',
                     size: 36, color: ItlgColors.primary),
@@ -1116,7 +1777,7 @@ class PrakUploadBox extends StatelessWidget {
   }
 }
 
-/// Baris berkas di dalam kartu: ikon tugas, nama, keterangan, aksi.
+/// Baris berkas di dalam kartu (recessed/flat): ikon tugas, nama, keterangan, aksi.
 class PrakFileItem extends StatelessWidget {
   final String name;
   final String meta;
@@ -1136,11 +1797,7 @@ class PrakFileItem extends StatelessWidget {
     return Container(
       constraints: const BoxConstraints(minHeight: 56),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-      decoration: BoxDecoration(
-        color: LabColors.nestedBg,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: LabColors.nestedBorder, width: 1),
-      ),
+      decoration: PrakNeu.recessedBox(radius: 12),
       child: Row(
         children: [
           const PrakFileIcon(),
@@ -1173,7 +1830,7 @@ class PrakFileItem extends StatelessWidget {
   }
 }
 
-/// Pilihan berikon (Jenis Pengajuan, Kategori Perangkat).
+/// Pilihan berikon (Jenis Pengajuan, Kategori Perangkat) di dalam card.
 class PrakOptionChips extends StatelessWidget {
   final List<(String, String)> options;
   final int index;
@@ -1197,16 +1854,16 @@ class PrakOptionChips extends StatelessWidget {
             behavior: HitTestBehavior.opaque,
             onTap: () => onChanged(i),
             child: AnimatedContainer(
-              duration: const Duration(milliseconds: 300),
+              duration: const Duration(milliseconds: 220),
               curve: Curves.easeOut,
               height: 39,
               padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(
-                color: i == index ? ItlgColors.primary : LabColors.chipIdle,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow:
-                    i == index ? ItlgShadows.primary : ItlgShadows.outline,
-              ),
+              decoration: i == index
+                  ? BoxDecoration(
+                      color: ItlgColors.primary,
+                      borderRadius: BorderRadius.circular(12),
+                    )
+                  : PrakNeu.recessedBox(radius: 12),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -1250,17 +1907,15 @@ class PrakCheckBox extends StatelessWidget {
         child: const LabIcon('check', size: 14, color: Colors.white),
       );
     }
-    return const InnerShadowBox(
+    return Container(
       width: 22,
       height: 22,
-      radius: 6,
-      color: LabColors.tile,
-      shadows: LabShadows.track,
+      decoration: PrakNeu.recessedBox(radius: 6),
     );
   }
 }
 
-/// Pilihan bercentang. Tercentang: kartu putih timbul. Tidak: cekung.
+/// Pilihan bercentang di dalam card (recessed/flat tanpa dual shadow).
 class PrakCheckOption extends StatelessWidget {
   final String title;
   final String subtitle;
@@ -1299,13 +1954,11 @@ class PrakCheckOption extends StatelessWidget {
       onTap: onTap,
       child: Container(
         padding: pad,
-        decoration: BoxDecoration(
-          color: checked ? Colors.white : LabColors.nestedBg,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: checked ? ItlgColors.primary : LabColors.nestedBorder,
-            width: checked ? 1.2 : 1,
-          ),
+        decoration: PrakNeu.recessedBox(
+          radius: 12,
+          color: checked ? LabColors.tagRedBg : PrakNeu.recessed,
+          borderColor: checked ? ItlgColors.primary : PrakNeu.innerBorder,
+          borderWidth: checked ? 1.2 : 1,
         ),
         child: content,
       ),
@@ -1313,7 +1966,7 @@ class PrakCheckOption extends StatelessWidget {
   }
 }
 
-/// Kolom cari + tombol filter.
+/// Kolom cari (recessed) + tombol filter (extruded neumorphism).
 class PrakSearchField extends StatelessWidget {
   final String hint;
   final TextEditingController controller;
@@ -1341,12 +1994,10 @@ class PrakSearchField extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: InnerShadowBox(
-            radius: 12,
+          child: Container(
             height: 48,
-            color: LabColors.tile,
-            shadows: LabShadows.search,
             padding: const EdgeInsets.symmetric(horizontal: 16),
+            decoration: PrakNeu.recessedBox(radius: 12),
             child: Row(
               children: [
                 LabIcon(compact ? 'm_search' : 'search',
@@ -1378,7 +2029,7 @@ class PrakSearchField extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 10),
         GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: onFilter,
@@ -1386,10 +2037,7 @@ class PrakSearchField extends StatelessWidget {
             width: 48,
             height: 48,
             alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: LabColors.tile,
-              borderRadius: BorderRadius.circular(12),
-            ),
+            decoration: PrakNeu.button(radius: 12),
             child: LabIcon(compact ? 'm_filter' : 'settings_horizontal',
                 size: 15,
                 color:
@@ -1485,16 +2133,13 @@ class PrakStepper extends StatelessWidget {
             style: labText(11, w: kBold, c: Colors.white)),
       );
     }
-    return InnerShadowBox(
+    return Container(
       width: 24,
       height: 24,
-      radius: 12,
-      color: LabColors.tile,
-      shadows: LabShadows.track,
-      child: Center(
-        child: Text('${i + 1}',
-            style: labText(11, w: kBold, c: ItlgColors.textSubtle)),
-      ),
+      alignment: Alignment.center,
+      decoration: PrakNeu.recessedBox(radius: 12),
+      child: Text('${i + 1}',
+          style: labText(11, w: kBold, c: ItlgColors.textSubtle)),
     );
   }
 
@@ -1512,7 +2157,7 @@ class PrakStepper extends StatelessWidget {
           height: 2,
           margin: const EdgeInsets.symmetric(horizontal: 6),
           decoration: BoxDecoration(
-            color: done ? LabColors.green : PrakColors.line,
+            color: done ? LabColors.green : PrakNeu.divider,
             borderRadius: BorderRadius.circular(1),
           ),
         ),
@@ -1534,11 +2179,7 @@ class PrakStepper extends StatelessWidget {
     return Container(
       height: 44,
       padding: const EdgeInsets.symmetric(horizontal: 14),
-      decoration: BoxDecoration(
-        color: ItlgColors.surfaceDark,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: ItlgShadows.outline,
-      ),
+      decoration: PrakNeu.card(radius: 16),
       // Sesuaikan skala stepper presensi dengan lebar layar
       child: LayoutBuilder(
         builder: (context, box) => FittedBox(
@@ -1581,11 +2222,7 @@ Future<void> prakShowPresensiBerhasil(
               color: Colors.transparent,
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 22),
-                decoration: BoxDecoration(
-                  color: ItlgColors.surfaceDark,
-                  borderRadius: BorderRadius.circular(24),
-                  boxShadow: ItlgShadows.outline,
-                ),
+                decoration: PrakNeu.card(radius: 24),
                 child: LabColumn(
                   gap: 13,
                   children: [
@@ -1610,7 +2247,7 @@ Future<void> prakShowPresensiBerhasil(
                         onPilihMeja();
                       },
                     ),
-                    LabOutlineButton(
+                    NeuOutlineButton(
                       icon: 'home',
                       label: 'Kembali ke Beranda',
                       large: true,
@@ -1641,7 +2278,7 @@ class PrakLocationMap extends StatelessWidget {
   }
 }
 
-// Sheet pilihan (sama dengan sheet di peran Dosen)
+// Sheet pilihan (Neumorphism)
 
 /// Widget bottom sheet pemilih opsi.
 Future<int?> prakShowPicker(
@@ -1667,75 +2304,86 @@ Future<int?> prakShowPicker(
             maxHeight: MediaQuery.of(sheetContext).size.height * 0.8,
           ),
           child: Material(
-          color: ItlgColors.surfaceWhite,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(
-                16, 12, 16, 32 + MediaQuery.of(sheetContext).padding.bottom),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFD9D9D9),
-                      borderRadius: BorderRadius.circular(2),
+            color: PrakNeu.canvas,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                  16, 12, 16, 32 + MediaQuery.of(sheetContext).padding.bottom),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: PrakNeu.recessedDeep,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                Text(title, style: labText(16, w: kBold, c: Colors.black)),
-                const SizedBox(height: 12),
-                Flexible(
-                  child: SingleChildScrollView(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                for (var i = 0; i < options.length; i++) ...[
-                  if (i > 0) const SizedBox(height: 8),
-                  GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => Navigator.of(sheetContext).pop(i),
-                    child: Container(
-                      height: 48,
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(12),
-                        boxShadow: ItlgShadows.outline,
-                      ),
-                      child: Row(
+                  const SizedBox(height: 12),
+                  Text(title, style: labText(16, w: kBold, c: Colors.black)),
+                  const SizedBox(height: 12),
+                  Flexible(
+                    child: SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Expanded(
-                            child: Text(
-                              options[i],
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: labText(12),
+                          for (var i = 0; i < options.length; i++) ...[
+                            if (i > 0) const SizedBox(height: 8),
+                            GestureDetector(
+                              behavior: HitTestBehavior.opaque,
+                              onTap: () => Navigator.of(sheetContext).pop(i),
+                              child: Container(
+                                height: 48,
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 16),
+                                decoration: PrakNeu.recessedBox(
+                                  radius: 12,
+                                  color: i == selected
+                                      ? LabColors.tagRedBg
+                                      : PrakNeu.recessed,
+                                  borderColor: i == selected
+                                      ? ItlgColors.primary
+                                      : PrakNeu.innerBorder,
+                                ),
+                                child: Row(
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        options[i],
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: labText(
+                                          12,
+                                          w: i == selected ? kBold : kMedium,
+                                          c: i == selected
+                                              ? ItlgColors.primary
+                                              : ItlgColors.text,
+                                        ),
+                                      ),
+                                    ),
+                                    if (i == selected) ...[
+                                      const SizedBox(width: 8),
+                                      const LabIcon('check',
+                                          size: 16, color: ItlgColors.primary),
+                                    ],
+                                  ],
+                                ),
+                              ),
                             ),
-                          ),
-                          if (i == selected) ...[
-                            const SizedBox(width: 8),
-                            const LabIcon('check',
-                                size: 16, color: ItlgColors.primary),
                           ],
                         ],
                       ),
                     ),
                   ),
                 ],
-                      ],
-                    ),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
-        ),
         ),
       ),
     ),

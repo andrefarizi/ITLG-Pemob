@@ -154,11 +154,7 @@ class _PraktikanBerandaPageState extends State<PraktikanBerandaPage> {
     return Container(
       constraints: const BoxConstraints(minHeight: 92),
       padding: const EdgeInsets.fromLTRB(16, 12, 18, 15),
-      decoration: BoxDecoration(
-        color: ItlgColors.surfaceDark,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: ItlgShadows.outline,
-      ),
+      decoration: PrakNeu.card(radius: 24),
       child: Row(
         children: [
           ListenableBuilder(
@@ -250,11 +246,7 @@ class _PraktikanBerandaPageState extends State<PraktikanBerandaPage> {
 
         return Container(
           padding: const EdgeInsets.fromLTRB(16, 16, 20, 20),
-          decoration: BoxDecoration(
-            color: ItlgColors.surfaceDark,
-            borderRadius: BorderRadius.circular(24),
-            boxShadow: ItlgShadows.outline,
-          ),
+          decoration: PrakNeu.card(radius: 24),
           child: LabColumn(
             gap: 16,
             children: [
@@ -276,9 +268,9 @@ class _PraktikanBerandaPageState extends State<PraktikanBerandaPage> {
                 asisten: session.startedBy,
               ),
               if (session.isActive && alreadyPresent && myDesk != null)
-                LabListItem(
+                NeuListItem(
                   flat: true,
-                  leading: const LabIconTile('desktop_device'),
+                  leading: const NeuIconTile('desktop_device'),
                   title: 'Meja Aktif: Meja ${myDesk.toString().padLeft(2, '0')} • $deskPc',
                   subtitle:
                       '${session.labName} • dipakai sejak $clockLabel • sampai 09:40',
@@ -354,15 +346,11 @@ class _PraktikanBerandaPageState extends State<PraktikanBerandaPage> {
           onTap: _openPengumuman,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              boxShadow: ItlgShadows.outline,
-            ),
+            decoration: PrakNeu.card(radius: 16),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const LabIconTile('bullhorn_outline'),
+                const NeuIconTile('bullhorn_outline'),
                 const SizedBox(width: 10),
                 Expanded(
                   child: LabColumn(
@@ -418,10 +406,7 @@ class _PraktikanBerandaPageState extends State<PraktikanBerandaPage> {
             child: Container(
               height: 22,
               padding: const EdgeInsets.symmetric(horizontal: 10),
-              decoration: BoxDecoration(
-                color: ItlgColors.surfaceDark,
-                borderRadius: BorderRadius.circular(11),
-              ),
+              decoration: PrakNeu.recessedBox(radius: 11),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -464,11 +449,7 @@ class _PraktikanBerandaPageState extends State<PraktikanBerandaPage> {
   Widget _emptyDay() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 28),
-      decoration: BoxDecoration(
-        color: ItlgColors.surfaceDark,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: ItlgShadows.outline,
-      ),
+      decoration: PrakNeu.card(radius: 24),
       child: Text(
         'Tidak ada jadwal praktikum pada hari ini.',
         textAlign: TextAlign.center,
@@ -504,11 +485,13 @@ class _DayButton extends StatelessWidget {
         curve: Curves.easeOut,
         width: width,
         height: 64,
-        decoration: BoxDecoration(
-          color: selected ? ItlgColors.primary : LabColors.tile,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: selected ? PrakShadows.daySelected : PrakShadows.neu5,
-        ),
+        decoration: selected
+            ? BoxDecoration(
+                color: ItlgColors.primary,
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: PrakShadows.daySelected,
+              )
+            : PrakNeu.button(radius: 12),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
@@ -551,11 +534,7 @@ class _TodayCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      decoration: BoxDecoration(
-        color: ItlgColors.surfaceDark,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: ItlgShadows.outline,
-      ),
+      decoration: PrakNeu.card(radius: 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -563,7 +542,7 @@ class _TodayCard extends StatelessWidget {
             DecoratedBox(
               decoration: BoxDecoration(
                 border: i < items.length - 1
-                    ? const Border(bottom: BorderSide(color: LabColors.line))
+                    ? const Border(bottom: BorderSide(color: PrakNeu.divider))
                     : null,
               ),
               child: _TodayRow(item: items[i]),
@@ -599,7 +578,7 @@ class _TodayRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 14),
-            Container(width: 1, height: 36, color: LabColors.line),
+            Container(width: 1, height: 36, color: PrakNeu.divider),
             const SizedBox(width: 14),
             Expanded(
               child: LabColumn(

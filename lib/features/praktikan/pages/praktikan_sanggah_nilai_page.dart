@@ -146,23 +146,23 @@ class _PraktikanSanggahNilaiPageState extends State<PraktikanSanggahNilaiPage> {
         final validated = nilaiSync.isCourseValidated(course.id);
         final existing = nilaiSync.appealFor(course.id, g.modul, userId);
 
-        return LabSubPage(
+        return NeuSubPage(
           onLogoTap: widget.nav.home,
           children: [
-            LabCard(
+            NeuCard(
               children: [
                 LabOverline(
                   overline: 'Praktikum ${course.name}',
                   title: 'Sanggah Nilai\nModul ${g.modul}',
                 ),
-                LabStatRow(
+                NeuStatRow(
                   gap: 13,
                   stats: [
-                    LabStat(
+                    NeuStat(
                         icon: 'trophy',
                         label: 'Nilai Saat Ini',
                         value: '${g.score ?? '–'} / 100'),
-                    LabStat(
+                    NeuStat(
                         icon: 'clock',
                         label: 'Status Sanggah',
                         value: validated
@@ -176,7 +176,7 @@ class _PraktikanSanggahNilaiPageState extends State<PraktikanSanggahNilaiPage> {
                 ),
               ],
             ),
-            LabCard(
+            NeuCard(
               children: [
                 const Align(
                   alignment: Alignment.centerLeft,
@@ -200,7 +200,7 @@ class _PraktikanSanggahNilaiPageState extends State<PraktikanSanggahNilaiPage> {
                 ),
               ],
             ),
-            LabCard(
+            NeuCard(
               children: [
                 const Align(
                   alignment: Alignment.centerLeft,
@@ -215,7 +215,7 @@ class _PraktikanSanggahNilaiPageState extends State<PraktikanSanggahNilaiPage> {
                         'ulang...',
                   ),
                 ),
-                LabOutlineButton(
+                NeuOutlineButton(
                   icon: _buktiName != null ? 'check' : 'attach',
                   label: _buktiName != null
                       ? '$_buktiName terlampir'

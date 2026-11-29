@@ -152,7 +152,7 @@ class _AslabEditModulPageState extends State<AslabEditModulPage> {
         ? 'Pertemuan ${widget.meetingNumber} • ${m.date.split(' • ').first}'
         : 'Pertemuan ${widget.meetingNumber} • Sen, 28 September 2026';
 
-    return LabSubPage(
+    return NeuSubPage(
       onLogoTap: widget.nav.home,
       children: [
         AslabEditHeader(
@@ -160,7 +160,7 @@ class _AslabEditModulPageState extends State<AslabEditModulPage> {
           courseName: c.name,
           dateLabel: dateText,
         ),
-        LabCard(
+        NeuCard(
           children: [
             const Align(
               alignment: Alignment.centerLeft,
@@ -179,7 +179,7 @@ class _AslabEditModulPageState extends State<AslabEditModulPage> {
                 onTap: _addFile,
               ),
             ),
-            LabOutlineButton(
+            NeuOutlineButton(
               icon: 'add_outline',
               label: 'Unggah Berkas',
               large: true,
@@ -212,7 +212,7 @@ class _AslabEditModulPageState extends State<AslabEditModulPage> {
               large: true,
               onTap: _save,
             ),
-            LabOutlineButton(
+            NeuOutlineButton(
               icon: 'delete_filled',
               label: 'Hapus Modul',
               large: true,
@@ -239,7 +239,7 @@ class AslabEditHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LabCard(
+    return NeuCard(
       children: [
         const Align(
           alignment: Alignment.centerLeft,

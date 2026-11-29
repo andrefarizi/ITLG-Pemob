@@ -92,7 +92,7 @@ class PraktikanDetailPertemuanPage extends StatelessWidget {
             ? '$soalCount soal • Nilai ${attempt.score} / 100'
             : '$soalCount soal • 10 menit';
 
-        return LabSubPage(
+        return NeuSubPage(
           onLogoTap: nav.home,
           children: [
             Padding(
@@ -300,17 +300,13 @@ class _EmptyCard extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: ItlgColors.surfaceWhite,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: ItlgShadows.outline,
-      ),
+      decoration: PrakNeu.card(radius: 24),
       child: Text(text, style: labText(12, c: LabColors.textGrey)),
     );
   }
 }
 
-/// Kartu kontainer putih untuk item pertemuan.
+/// Kartu kontainer untuk item pertemuan.
 class _WhiteCard extends StatelessWidget {
   final List<Widget> children;
   final VoidCallback? onTap;
@@ -320,11 +316,7 @@ class _WhiteCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final card = Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: ItlgColors.surfaceWhite,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: ItlgShadows.outline,
-      ),
+      decoration: PrakNeu.card(radius: 24),
       child: LabColumn(gap: 14, children: children),
     );
     if (onTap == null) return card;
@@ -355,7 +347,7 @@ class _ItemRow extends StatelessWidget {
       crossAxisAlignment:
           trailing == null ? CrossAxisAlignment.start : CrossAxisAlignment.center,
       children: [
-        LabIconTile(icon, color: iconColor, bg: ItlgColors.surfaceDark),
+        NeuIconTile(icon, color: iconColor),
         const SizedBox(width: 12),
         Expanded(
           child: LabColumn(
@@ -373,7 +365,7 @@ class _ItemRow extends StatelessWidget {
   }
 }
 
-/// Tombol: merah bercahaya atau putih bergaris.
+/// Tombol: merah solid atau tombol sekunder neumorphism.
 class _Button extends StatelessWidget {
   final String label;
   final bool primary;
@@ -391,11 +383,13 @@ class _Button extends StatelessWidget {
         height: 44,
         alignment: Alignment.center,
         padding: const EdgeInsets.symmetric(horizontal: 16),
-        decoration: BoxDecoration(
-          color: primary ? ItlgColors.primary : LabColors.bar,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: primary ? ItlgShadows.primary : ItlgShadows.outline,
-        ),
+        decoration: primary
+            ? BoxDecoration(
+                color: ItlgColors.primary,
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: ItlgShadows.primary,
+              )
+            : PrakNeu.button(radius: 12),
         child: Text(
           label,
           maxLines: 1,

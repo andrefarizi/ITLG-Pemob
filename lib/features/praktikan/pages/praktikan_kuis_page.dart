@@ -145,10 +145,10 @@ class _PraktikanKuisPageState extends State<PraktikanKuisPage> {
     final answered = _answers.length;
     final percent = ((i + 1) * 100 / total).round();
 
-    return LabSubPage(
+    return NeuSubPage(
       onLogoTap: widget.nav.home,
       children: [
-        LabCard(
+        NeuCard(
           children: [
             PrakSpaceRow(
               left: const Align(
@@ -165,7 +165,7 @@ class _PraktikanKuisPageState extends State<PraktikanKuisPage> {
                       ? 'Kuis ${widget.meeting!.module.replaceFirst(' • ', ' :\n')}'
                       : 'Kuis Modul $_meetingNumber :\n${_course.modulTitle}'),
             ),
-            LabProgress(
+            NeuProgress(
               label: 'Soal ${i + 1} dari $total',
               value: '$percent%',
               fraction: (i + 1) / total,
@@ -173,7 +173,7 @@ class _PraktikanKuisPageState extends State<PraktikanKuisPage> {
             ),
           ],
         ),
-        LabCard(
+        NeuCard(
           children: [
             Text('Soal ${i + 1}',
                 style: labText(12, w: kBold, c: ItlgColors.primary)),
@@ -196,7 +196,7 @@ class _PraktikanKuisPageState extends State<PraktikanKuisPage> {
           children: [
             Expanded(
               flex: 183,
-              child: LabOutlineButton(
+              child: NeuOutlineButton(
                 icon: 'arrow_left',
                 label: 'Sebelumnya',
                 large: true,
@@ -215,7 +215,7 @@ class _PraktikanKuisPageState extends State<PraktikanKuisPage> {
             ),
           ],
         ),
-        LabCard(
+        NeuCard(
           children: [
             PrakSpaceRow(
               left:
@@ -242,7 +242,7 @@ class _PraktikanKuisPageState extends State<PraktikanKuisPage> {
   }
 }
 
-/// Pilihan jawaban: putih timbul, atau merah muda bergaris merah bila dipilih.
+/// Pilihan jawaban: recessed lembut, atau merah muda bergaris merah bila dipilih.
 class _AnswerOption extends StatelessWidget {
   final String letter;
   final String text;
@@ -268,14 +268,16 @@ class _AnswerOption extends StatelessWidget {
           horizontal: selected ? 12.5 : 14,
           vertical: selected ? 12 : 12,
         ),
-        decoration: BoxDecoration(
-          color: selected ? LabColors.tagRedBg : LabColors.nestedBg,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: selected ? ItlgColors.primary : LabColors.nestedBorder,
-            width: selected ? 1.5 : 1,
-          ),
-        ),
+        decoration: selected
+            ? BoxDecoration(
+                color: LabColors.tagRedBg,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: ItlgColors.primary,
+                  width: 1.5,
+                ),
+              )
+            : PrakNeu.recessedBox(radius: 12),
         child: Row(
           children: [
             AnimatedContainer(
@@ -284,7 +286,7 @@ class _AnswerOption extends StatelessWidget {
               height: 28,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: selected ? ItlgColors.primary : LabColors.tile,
+                color: selected ? ItlgColors.primary : PrakNeu.recessedDeep,
                 shape: BoxShape.circle,
               ),
               child: Text(letter,
@@ -336,13 +338,12 @@ class _NumberDot extends StatelessWidget {
               ),
               child: label,
             )
-          : InnerShadowBox(
+          : Container(
               width: 28,
               height: 28,
-              radius: 14,
-              color: LabColors.tile,
-              shadows: LabShadows.track,
-              child: Center(child: label),
+              alignment: Alignment.center,
+              decoration: PrakNeu.recessedBox(radius: 14),
+              child: label,
             ),
     );
   }

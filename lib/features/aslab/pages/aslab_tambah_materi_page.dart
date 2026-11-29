@@ -266,10 +266,10 @@ class _AslabTambahMateriPageState extends State<AslabTambahMateriPage> {
   @override
   Widget build(BuildContext context) {
     final course = PraktikumSyncService.instance.courseById(widget.courseId);
-    return LabSubPage(
+    return NeuSubPage(
       onLogoTap: widget.nav.home,
       children: [
-        LabCard(
+        NeuCard(
           children: [
             LabOverline(
               overline: 'Praktikum ${course.name} • ${course.kelas}',
@@ -330,7 +330,7 @@ class _AslabTambahMateriPageState extends State<AslabTambahMateriPage> {
   }
 
   Widget _modulCard() {
-    return LabCard(
+    return NeuCard(
       children: [
         const Align(
           alignment: Alignment.centerLeft,
@@ -358,7 +358,7 @@ class _AslabTambahMateriPageState extends State<AslabTambahMateriPage> {
             onTap: _addFile,
           ),
         ),
-        LabOutlineButton(
+        NeuOutlineButton(
           icon: 'add_outline',
           label: 'Unggah Berkas',
           large: true,
@@ -370,7 +370,7 @@ class _AslabTambahMateriPageState extends State<AslabTambahMateriPage> {
   }
 
   Widget _tugasCard() {
-    return LabCard(
+    return NeuCard(
       children: [
         const Align(
           alignment: Alignment.centerLeft,
@@ -398,7 +398,7 @@ class _AslabTambahMateriPageState extends State<AslabTambahMateriPage> {
             onTap: _addFile,
           ),
         ),
-        LabOutlineButton(
+        NeuOutlineButton(
           icon: 'add_outline',
           label: 'Unggah Berkas',
           large: true,
@@ -418,7 +418,7 @@ class _AslabTambahMateriPageState extends State<AslabTambahMateriPage> {
   }
 
   Widget _kuisCard() {
-    return LabCard(
+    return NeuCard(
       children: [
         const Align(
           alignment: Alignment.centerLeft,
@@ -467,7 +467,7 @@ class _AslabTambahMateriPageState extends State<AslabTambahMateriPage> {
   }
 
   Widget _soalCard() {
-    return LabCard(
+    return NeuCard(
       children: [
         PrakSpaceRow(
           left: LabSectionTitle(icon: 'clipboard', text: 'Soal $_soal'),
@@ -489,7 +489,7 @@ class _AslabTambahMateriPageState extends State<AslabTambahMateriPage> {
               ),
           ],
         ),
-        LabOutlineButton(
+        NeuOutlineButton(
           icon: 'add_outline',
           label: 'Tambah Soal',
           large: true,
@@ -532,14 +532,16 @@ class _OptionRow extends StatelessWidget {
       curve: Curves.easeOut,
       padding: EdgeInsets.symmetric(
           horizontal: isKey ? 10.5 : 12, vertical: isKey ? 10 : 10),
-      decoration: BoxDecoration(
-        color: isKey ? LabColors.tagRedBg : LabColors.nestedBg,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: isKey ? ItlgColors.primary : LabColors.nestedBorder,
-          width: isKey ? 1.5 : 1,
-        ),
-      ),
+      decoration: isKey
+          ? BoxDecoration(
+              color: LabColors.tagRedBg,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: ItlgColors.primary,
+                width: 1.5,
+              ),
+            )
+          : PrakNeu.recessedBox(radius: 12),
       child: Row(
         children: [
           GestureDetector(
@@ -550,7 +552,7 @@ class _OptionRow extends StatelessWidget {
               height: 26,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: isKey ? ItlgColors.primary : LabColors.tile,
+                color: isKey ? ItlgColors.primary : PrakNeu.recessedDeep,
                 shape: BoxShape.circle,
               ),
               child: Text(letter,

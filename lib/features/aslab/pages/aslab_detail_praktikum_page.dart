@@ -46,16 +46,16 @@ class _AslabDetailPraktikumPageState extends State<AslabDetailPraktikumPage> {
                   meeting.number > latest ? meeting.number : latest,
             ) +
             1;
-        return LabSubPage(
+        return NeuSubPage(
           onLogoTap: nav.home,
           children: [
-            LabCard(
+            NeuCard(
               children: [
                 AslabClassTitle(kelas: c.kelas, name: c.name),
-                LabStatRow(
+                NeuStatRow(
                   gap: 13,
                   stats: [
-                    LabStat(
+                    NeuStat(
                       icon: 'people_group',
                       label: 'Praktikan',
                       value: () {
@@ -64,10 +64,10 @@ class _AslabDetailPraktikumPageState extends State<AslabDetailPraktikumPage> {
                         return n == 0 ? '-' : '$n Orang';
                       }(),
                     ),
-                    LabStat(icon: 'clock', label: 'Waktu', value: c.jadwal),
+                    NeuStat(icon: 'clock', label: 'Waktu', value: c.jadwal),
                   ],
                 ),
-                LabProgress(
+                NeuProgress(
                   label: 'Pertemuan',
                   value: '${c.meetings.length} / 12',
                   fraction: (c.meetings.length / 12).clamp(0.0, 1.0),
@@ -75,7 +75,7 @@ class _AslabDetailPraktikumPageState extends State<AslabDetailPraktikumPage> {
                 ),
               ],
             ),
-            LabOutlineButton(
+            NeuOutlineButton(
               icon: 'calendar',
               label: 'Tambah Pertemuan',
               large: true,
@@ -93,7 +93,7 @@ class _AslabDetailPraktikumPageState extends State<AslabDetailPraktikumPage> {
               large: true,
               onTap: () => nav.tambahMateri(context, courseId: c.id),
             ),
-            LabTabs(
+            NeuTabs(
               labels: const ['Semua', 'Modul', 'Tugas', 'Kuis'],
               index: _tab,
               onChanged: (i) => setState(() => _tab = i),
@@ -126,7 +126,7 @@ class _MeetingCard extends StatelessWidget {
     final items = meeting.items
         .where((it) => tab == 0 || it.kind == tab - 1)
         .toList();
-    return LabCard(
+    return NeuCard(
       children: [
         GestureDetector(
           behavior: HitTestBehavior.opaque,
@@ -193,7 +193,7 @@ class _ItemBox extends StatelessWidget {
     final Widget right;
     switch (item.kind) {
       case 0:
-        left = LabOutlineButton(
+        left = NeuOutlineButton(
           icon: 'pencil',
           label: 'Edit Modul',
           onTap: () => nav.editModul(
@@ -213,7 +213,7 @@ class _ItemBox extends StatelessWidget {
         );
         break;
       case 1:
-        left = LabOutlineButton(
+        left = NeuOutlineButton(
           icon: 'pencil',
           label: 'Edit Tugas',
           onTap: () => nav.editTugas(
@@ -233,7 +233,7 @@ class _ItemBox extends StatelessWidget {
         );
         break;
       default:
-        left = LabOutlineButton(
+        left = NeuOutlineButton(
           icon: 'pencil',
           label: 'Edit Kuis',
           onTap: () => nav.tambahMateri(
@@ -253,13 +253,13 @@ class _ItemBox extends StatelessWidget {
           ),
         );
     }
-    return LabInsetBox(
+    return NeuInsetBox(
       child: LabColumn(
         gap: 10,
         children: [
           Row(
             children: [
-              LabIconTile(icon),
+              NeuIconTile(icon),
               const SizedBox(width: 8),
               Expanded(
                 child: LabColumn(

@@ -144,38 +144,52 @@ class _SanggahanNilaiReviewPageState extends State<SanggahanNilaiReviewPage> {
               : all.where((a) => a.isWaitingAslab).toList(),
         };
 
-        return LabSubPage(
+        final content = <Widget>[
+          LabTitle(
+            title: 'Sanggahan Nilai',
+            subtitle: widget.isDosen
+                ? 'Sanggahan yang sudah diperiksa asisten dan menunggu keputusan akhir anda'
+                : 'Ajuan koreksi nilai dari praktikan beserta alasan dan buktinya',
+          ),
+          widget.isDosen
+              ? LabTabs(
+                  labels: ['Menunggu ($pendingCount)', 'Disetujui', 'Ditolak'],
+                  index: _tab,
+                  onChanged: (i) => setState(() => _tab = i),
+                )
+              : NeuTabs(
+                  labels: ['Menunggu ($pendingCount)', 'Disetujui', 'Ditolak'],
+                  index: _tab,
+                  onChanged: (i) => setState(() => _tab = i),
+                ),
+          if (shown.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 28),
+              child: Text(
+                'Tidak ada sanggahan nilai pada tab ini.',
+                textAlign: TextAlign.center,
+                style: labText(12, c: ItlgColors.textSubtle),
+              ),
+            )
+          else
+            for (final a in shown)
+              _AppealCard(
+                appeal: a,
+                isDosen: widget.isDosen,
+                onReject: () => _decide(a, false),
+                onApprove: () => _decide(a, true),
+              ),
+        ];
+
+        if (widget.isDosen) {
+          return LabSubPage(
+            onLogoTap: widget.onLogoTap,
+            children: content,
+          );
+        }
+        return NeuSubPage(
           onLogoTap: widget.onLogoTap,
-          children: [
-            LabTitle(
-              title: 'Sanggahan Nilai',
-              subtitle: widget.isDosen
-                  ? 'Sanggahan yang sudah diperiksa asisten dan menunggu keputusan akhir anda'
-                  : 'Ajuan koreksi nilai dari praktikan beserta alasan dan buktinya',
-            ),
-            LabTabs(
-              labels: ['Menunggu ($pendingCount)', 'Disetujui', 'Ditolak'],
-              index: _tab,
-              onChanged: (i) => setState(() => _tab = i),
-            ),
-            if (shown.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 28),
-                child: Text(
-                  'Tidak ada sanggahan nilai pada tab ini.',
-                  textAlign: TextAlign.center,
-                  style: labText(12, c: ItlgColors.textSubtle),
-                ),
-              )
-            else
-              for (final a in shown)
-                _AppealCard(
-                  appeal: a,
-                  isDosen: widget.isDosen,
-                  onReject: () => _decide(a, false),
-                  onApprove: () => _decide(a, true),
-                ),
-          ],
+          children: content,
         );
       },
     );
@@ -210,80 +224,105 @@ class _AppealCard extends StatelessWidget {
                     : const LabChip.warn('Menunggu'))));
     final canAct = isDosen ? appeal.isWaitingDosen : appeal.isWaitingAslab;
 
-    return LabCard(
-      gap: 14,
+    final reasonContent = LabColumn(
+      gap: 8,
+      cross: CrossAxisAlignment.start,
       children: [
-        PrakSpaceRow(left: statusChip, right: LabTag.blue(comp)),
-        LabPerson(
-          initials: appeal.initials,
-          name: appeal.userName,
-          caption:
-              '${appeal.userIdentifier} • ${PraktikumSyncService.instance.courseById(appeal.courseId).name} • Modul ${appeal.modul}',
-        ),
-        LabStatRow(
-          gap: 12,
-          stats: [
-            LabStat(
-              icon: 'clipboard',
-              label: 'Nilai Saat Ini',
-              value: '${appeal.currentScore}',
+        Text('Alasan Sanggahan', style: labText(12, w: kBold)),
+        Text(appeal.reason, style: labText(12, c: ItlgColors.textMuted)),
+        if (appeal.attachmentName != null &&
+            appeal.attachmentName!.isNotEmpty)
+          GestureDetector(
+            onTap: () => labShowFilePreview(
+              context,
+              name: appeal.attachmentName!,
+              source: 'Bukti lampiran sanggahan • Siap diunduh',
+              searchFolders: [
+                'sanggah/${appeal.courseId}/m${appeal.modul}',
+              ],
             ),
-            LabStat(
-              icon: 'arrow_right',
-              label: 'Usulan Nilai',
-              value: '${appeal.proposedScore}',
-            ),
-          ],
-        ),
-        LabInsetBox(
-          child: LabColumn(
-            gap: 8,
-            cross: CrossAxisAlignment.start,
-            children: [
-              Text('Alasan Sanggahan', style: labText(12, w: kBold)),
-              Text(appeal.reason,
-                  style: labText(12, c: ItlgColors.textMuted)),
-              if (appeal.attachmentName != null &&
-                  appeal.attachmentName!.isNotEmpty)
-                GestureDetector(
-                  onTap: () => labShowFilePreview(
-                    context,
-                    name: appeal.attachmentName!,
-                    source: 'Bukti lampiran sanggahan • Siap diunduh',
-                    searchFolders: [
-                      'sanggah/${appeal.courseId}/m${appeal.modul}',
-                    ],
-                  ),
-                  child: AslabFilePill(
-                    icon: 'attach',
-                    text: appeal.attachmentName!,
-                    background: ItlgColors.surfaceDark,
-                  ),
-                ),
-            ],
-          ),
-        ),
-        if (isDosen &&
-            appeal.assistantRecommendation != null &&
-            appeal.assistantRecommendation!.isNotEmpty)
-          Text(
-            appeal.assistantRecommendation!,
-            style: labText(12, w: kSemiBold, c: ItlgColors.secondary),
-          ),
-        if (canAct)
-          LabButtonPair(
-            left: LabOutlineButton(
-              icon: 'cross',
-              label: isDosen ? 'Tolak Sanggahan' : 'Rekomendasi Tolak',
-              onTap: onReject,
-            ),
-            right: LabPrimaryButton(
-              icon: 'check',
-              label: isDosen ? 'Setujui & Ubah Nilai' : 'Rekomendasi Setuju',
-              onTap: onApprove,
+            child: AslabFilePill(
+              icon: 'attach',
+              text: appeal.attachmentName!,
+              background: isDosen ? ItlgColors.surfaceDark : PrakNeu.canvas,
             ),
           ),
       ],
     );
+
+    final children = <Widget>[
+      PrakSpaceRow(left: statusChip, right: LabTag.blue(comp)),
+      LabPerson(
+        initials: appeal.initials,
+        name: appeal.userName,
+        caption:
+            '${appeal.userIdentifier} • ${PraktikumSyncService.instance.courseById(appeal.courseId).name} • Modul ${appeal.modul}',
+      ),
+      isDosen
+          ? LabStatRow(
+              gap: 12,
+              stats: [
+                LabStat(
+                  icon: 'clipboard',
+                  label: 'Nilai Saat Ini',
+                  value: '${appeal.currentScore}',
+                ),
+                LabStat(
+                  icon: 'arrow_right',
+                  label: 'Usulan Nilai',
+                  value: '${appeal.proposedScore}',
+                ),
+              ],
+            )
+          : NeuStatRow(
+              gap: 12,
+              stats: [
+                NeuStat(
+                  icon: 'clipboard',
+                  label: 'Nilai Saat Ini',
+                  value: '${appeal.currentScore}',
+                ),
+                NeuStat(
+                  icon: 'arrow_right',
+                  label: 'Usulan Nilai',
+                  value: '${appeal.proposedScore}',
+                ),
+              ],
+            ),
+      isDosen
+          ? LabInsetBox(child: reasonContent)
+          : NeuInsetBox(child: reasonContent),
+      if (isDosen &&
+          appeal.assistantRecommendation != null &&
+          appeal.assistantRecommendation!.isNotEmpty)
+        Text(
+          appeal.assistantRecommendation!,
+          style: labText(12, w: kSemiBold, c: ItlgColors.secondary),
+        ),
+      if (canAct)
+        LabButtonPair(
+          left: isDosen
+              ? LabOutlineButton(
+                  icon: 'cross',
+                  label: 'Tolak Sanggahan',
+                  onTap: onReject,
+                )
+              : NeuOutlineButton(
+                  icon: 'cross',
+                  label: 'Rekomendasi Tolak',
+                  onTap: onReject,
+                ),
+          right: LabPrimaryButton(
+            icon: 'check',
+            label: isDosen ? 'Setujui & Ubah Nilai' : 'Rekomendasi Setuju',
+            onTap: onApprove,
+          ),
+        ),
+    ];
+
+    if (isDosen) {
+      return LabCard(gap: 14, children: children);
+    }
+    return NeuCard(gap: 14, children: children);
   }
 }

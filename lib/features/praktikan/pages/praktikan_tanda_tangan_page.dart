@@ -126,7 +126,7 @@ class _PraktikanTandaTanganPageState extends State<PraktikanTandaTanganPage> {
     final activeCourseId = widget.courseId ?? session.courseId;
     final activeMeeting = widget.meetingNumber ?? session.meetingNumber;
     final course = PraktikumSyncService.instance.courseById(activeCourseId);
-    return LabSubPage(
+    return NeuSubPage(
       onLogoTap: widget.nav.home,
       children: [
         const PrakStepper(step: 1),
@@ -134,7 +134,7 @@ class _PraktikanTandaTanganPageState extends State<PraktikanTandaTanganPage> {
           title: 'Tanda Tangan',
           subtitle: 'Bubuhkan tanda tangan sebagai bukti kehadiran anda',
         ),
-        LabCard(
+        NeuCard(
           children: [
             PrakSpaceRow(
               left: Text('Verifikasi Berhasil', style: labText(14, w: kBold)),
@@ -173,7 +173,7 @@ class _PraktikanTandaTanganPageState extends State<PraktikanTandaTanganPage> {
             ),
           ],
         ),
-        LabCard(
+        NeuCard(
           children: [
             PrakSpaceRow(
               left: const LabSectionTitle(
@@ -223,12 +223,14 @@ class _PraktikanTandaTanganPageState extends State<PraktikanTandaTanganPage> {
     );
   }
 
-  /// Area (putih cekung): tanda tangan, garis, dan petunjuk.
+  /// Area cekung: tanda tangan, garis, dan petunjuk.
   Widget _signaturePad() {
-    return InnerShadowBox(
-      radius: 12,
+    return Container(
       height: _padHeight,
-      color: Colors.white,
+      decoration: PrakNeu.recessedBox(
+        radius: 12,
+        color: const Color(0xFFF6F8FB),
+      ),
       child: LayoutBuilder(builder: (context, box) {
         if (box.maxWidth.isFinite && box.maxWidth > 0) {
           _padWidth = box.maxWidth;

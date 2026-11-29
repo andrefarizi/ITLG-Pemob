@@ -42,7 +42,7 @@ class PraktikanAbsensiPage extends StatelessWidget {
               subtitle: 'Rekap kehadiran per praktikum',
             ),
             // Sesi presensi aktif: satu kartu ringkas.
-            LabCard(
+            NeuCard(
               gap: 12,
               children: [
                 PrakSpaceRow(
@@ -51,7 +51,7 @@ class PraktikanAbsensiPage extends StatelessWidget {
                       : (alreadyPresent
                           ? const LabChip.live('Sudah Presensi')
                           : const LabChip.live('Presensi Berlangsung')),
-                  right: LabPill(
+                  right: NeuPill(
                       icon: 'calendar',
                       text: 'Pertemuan ${session.meetingNumber}'),
                 ),
@@ -121,14 +121,10 @@ class _AttendanceRow extends StatelessWidget {
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-        decoration: BoxDecoration(
-          color: ItlgColors.surfaceDark,
-          borderRadius: BorderRadius.circular(20),
-          boxShadow: ItlgShadows.outline,
-        ),
+        decoration: PrakNeu.card(radius: 20),
         child: Row(
           children: [
-            const LabIconTile('book_open'),
+            const NeuIconTile('book_open'),
             const SizedBox(width: 12),
             Expanded(
               child: Column(

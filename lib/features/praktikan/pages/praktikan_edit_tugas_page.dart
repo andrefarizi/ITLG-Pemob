@@ -157,10 +157,10 @@ class _PraktikanEditTugasPageState extends State<PraktikanEditTugasPage> {
         ? widget.meeting!.tugasDeadline
         : c.tugasDeadline;
 
-    return LabSubPage(
+    return NeuSubPage(
       onLogoTap: widget.nav.home,
       children: [
-        LabCard(
+        NeuCard(
           children: [
             Align(
               alignment: Alignment.centerLeft,
@@ -189,7 +189,7 @@ class _PraktikanEditTugasPageState extends State<PraktikanEditTugasPage> {
           icon: 'clock',
           text: _deadlineNotice(deadline, submitted),
         ),
-        LabCard(
+        NeuCard(
           children: [
             Align(
               alignment: Alignment.centerLeft,
@@ -215,7 +215,7 @@ class _PraktikanEditTugasPageState extends State<PraktikanEditTugasPage> {
                 onTap: _addFile,
               ),
             ),
-            LabOutlineButton(
+            NeuOutlineButton(
               icon: 'add_outline',
               label: 'Unggah Berkas',
               large: true,
@@ -252,7 +252,7 @@ class _PraktikanEditTugasPageState extends State<PraktikanEditTugasPage> {
             ),
           ],
         ),
-        LabCard(
+        NeuCard(
           children: [
             const Align(
               alignment: Alignment.centerLeft,
@@ -282,7 +282,7 @@ class _PraktikanEditTugasPageState extends State<PraktikanEditTugasPage> {
               onTap: _simpan,
             ),
             if (submitted)
-              LabOutlineButton(
+              NeuOutlineButton(
                 icon: 'cross',
                 label: 'Batalkan Pengumpulan',
                 large: true,

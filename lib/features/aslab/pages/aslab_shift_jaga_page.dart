@@ -142,14 +142,14 @@ class _AslabShiftJagaPageState extends State<AslabShiftJagaPage> {
             (myShiftToday.attendanceStatus.toLowerCase() == 'hadir' ||
                 myShiftToday.attendanceStatus.toLowerCase() == 'terlambat');
 
-        return LabSubPage(
+        return NeuSubPage(
           onLogoTap: nav.home,
           children: [
             const LabTitle(
               title: 'Jadwal Mengajar',
               subtitle: 'Kalender jadwal mengajar praktikum anda',
             ),
-            LabCard(
+            NeuCard(
               gap: 12,
               children: [
                 PrakSpaceRow(
@@ -174,7 +174,7 @@ class _AslabShiftJagaPageState extends State<AslabShiftJagaPage> {
                   text: '${myShiftToday.room} • check-in dibuka 07:45',
                 ),
                 LabButtonPair(
-                  left: LabOutlineButton(
+                  left: NeuOutlineButton(
                     icon: 'key',
                     label: 'Masukkan Kode',
                     onTap: () => showAslabCheckInCodeSheet(context),
@@ -202,7 +202,7 @@ class _AslabShiftJagaPageState extends State<AslabShiftJagaPage> {
                   right: GestureDetector(
                     behavior: HitTestBehavior.opaque,
                     onTap: _syncCalendar,
-                    child: const LabPill(icon: 'calendar', text: 'Minggu ini'),
+                    child: const NeuPill(icon: 'calendar', text: 'Minggu ini'),
                   ),
                 ),
                 AslabDaySelector(
@@ -232,17 +232,13 @@ class _AslabShiftJagaPageState extends State<AslabShiftJagaPage> {
               Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 16, vertical: 28),
-                decoration: BoxDecoration(
-                  color: ItlgColors.surfaceDark,
-                  borderRadius: BorderRadius.circular(24),
-                  boxShadow: ItlgShadows.outline,
-                ),
+                decoration: PrakNeu.card(radius: 24),
                 child: Text('Tidak ada jadwal mengajar pada hari ini.',
                     textAlign: TextAlign.center,
                     style: labText(12, c: ItlgColors.textSubtle)),
               ),
             if (featuredSwap != null)
-              LabCard(
+              NeuCard(
                 children: [
                   PrakSpaceRow(
                     left: const LabSectionTitle(
@@ -255,7 +251,7 @@ class _AslabShiftJagaPageState extends State<AslabShiftJagaPage> {
                             ? const LabChip.live('Diterima')
                             : const LabChip.danger('Ditolak')),
                   ),
-                  LabInsetBox(
+                  NeuInsetBox(
                     child: LabColumn(
                       gap: 10,
                       children: [
@@ -281,7 +277,7 @@ class _AslabShiftJagaPageState extends State<AslabShiftJagaPage> {
                   ),
                   if (featuredSwap.isPending)
                     LabButtonPair(
-                      left: LabOutlineButton(
+                      left: NeuOutlineButton(
                         icon: 'cross',
                         label: 'Tolak',
                         onTap: () => _answer(featuredSwap, false),
@@ -303,7 +299,7 @@ class _AslabShiftJagaPageState extends State<AslabShiftJagaPage> {
                   large: true,
                   onTap: () => nav.ajukanTukarShift(context),
                 ),
-                LabOutlineButton(
+                NeuOutlineButton(
                   icon: 'clock',
                   label: 'Riwayat Tukar Jadwal',
                   large: true,
@@ -335,7 +331,7 @@ class _ShiftCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LabCard(
+    return NeuCard(
       children: [
         PrakSpaceRow(
           left: LabChip.info(shift),

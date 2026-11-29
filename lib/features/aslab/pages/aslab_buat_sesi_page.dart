@@ -228,10 +228,10 @@ class _AslabBuatSesiPageState extends State<AslabBuatSesiPage> {
     final meetingDateShort = '${hari[now.weekday - 1]}, '
         '${now.day.toString().padLeft(2, '0')} ${bulan[now.month - 1]} ${now.year}';
 
-    return LabSubPage(
+    return NeuSubPage(
       onLogoTap: widget.nav.home,
       children: [
-        LabCard(
+        NeuCard(
           children: [
             LabOverline(
               overline: 'Praktikum ${course.name} • ${course.kelas}',
@@ -255,7 +255,7 @@ class _AslabBuatSesiPageState extends State<AslabBuatSesiPage> {
             ),
           ],
         ),
-        LabCard(
+        NeuCard(
           children: [
             const Align(
               alignment: Alignment.centerLeft,
@@ -288,7 +288,7 @@ class _AslabBuatSesiPageState extends State<AslabBuatSesiPage> {
             ),
           ],
         ),
-        LabCard(
+        NeuCard(
           children: [
             const Align(
               alignment: Alignment.centerLeft,
@@ -301,7 +301,7 @@ class _AslabBuatSesiPageState extends State<AslabBuatSesiPage> {
                 onTap: () => _pick('Titik Lokasi', _titik, _tt, (i) => _tt = i),
               ),
             ),
-            LabInsetBox(
+            NeuInsetBox(
               child: LabColumn(
                 gap: 10,
                 children: [
@@ -360,7 +360,7 @@ class _AslabBuatSesiPageState extends State<AslabBuatSesiPage> {
             ),
           ],
         ),
-        LabCard(
+        NeuCard(
           children: [
             const Align(
               alignment: Alignment.centerLeft,
@@ -369,9 +369,9 @@ class _AslabBuatSesiPageState extends State<AslabBuatSesiPage> {
                 text: 'Tanda Tangan & Waktu',
               ),
             ),
-            LabListItem(
+            NeuListItem(
               flat: true,
-              leading: const LabIconTile('signature_freehand'),
+              leading: const NeuIconTile('signature_freehand'),
               title: 'Wajib Tanda Tangan',
               subtitle: 'Praktikan menandatangani sebelum presensi dikirim',
               titleSize: 12,

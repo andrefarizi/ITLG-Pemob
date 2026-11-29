@@ -60,11 +60,7 @@ class PraktikanNilaiPage extends StatelessWidget {
             ),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 22),
-              decoration: BoxDecoration(
-                color: ItlgColors.surfaceDark,
-                borderRadius: BorderRadius.circular(24),
-                boxShadow: ItlgShadows.outline,
-              ),
+              decoration: PrakNeu.card(radius: 24),
               child: Column(
                 children: [
                   const PrakIconWell('trophy'),
@@ -74,17 +70,17 @@ class PraktikanNilaiPage extends StatelessWidget {
                   const SizedBox(height: 2),
                   PrakBigScore(avgText),
                   const SizedBox(height: 13),
-                  LabStatRow(
+                  NeuStatRow(
                     stats: [
-                      LabStat(
+                      NeuStat(
                           icon: 'book_open',
                           label: 'Praktikum',
                           value: '${courses.length}'),
-                      LabStat(
+                      NeuStat(
                           icon: 'clipboard',
                           label: 'Dinilai',
                           value: '$graded'),
-                      LabStat(
+                      NeuStat(
                           icon: 'clock', label: 'Menunggu', value: '$pending'),
                     ],
                   ),
@@ -149,11 +145,7 @@ class _GradeCard extends StatelessWidget {
       child: Container(
         constraints: const BoxConstraints(minHeight: 218),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
-        decoration: BoxDecoration(
-          color: ItlgColors.surfaceDark,
-          borderRadius: BorderRadius.circular(24),
-          boxShadow: ItlgShadows.outline,
-        ),
+        decoration: PrakNeu.card(radius: 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -161,7 +153,7 @@ class _GradeCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                const LabIconTile('book_open'),
+                const NeuIconTile('book_open'),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
@@ -182,7 +174,7 @@ class _GradeCard extends StatelessWidget {
             const SizedBox(height: 10),
             LabMeta(icon: 'person', text: course.asisten),
             const SizedBox(height: 10),
-            LabProgress(
+            NeuProgress(
               label: 'Dinilai',
               value: '$gradedCount / $totalCount',
               fraction: (gradedCount / totalCount).clamp(0.0, 1.0),

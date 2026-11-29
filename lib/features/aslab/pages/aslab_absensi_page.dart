@@ -35,7 +35,7 @@ class AslabAbsensiPage extends StatelessWidget {
               title: 'Absensi',
               subtitle: 'Presensi praktikan di setiap praktikum yang anda ampu',
             ),
-            LabCard(
+            NeuCard(
               children: [
                 PrakSpaceRow(
                   left: session.isActive
@@ -50,7 +50,7 @@ class AslabAbsensiPage extends StatelessWidget {
                   'Praktikum ${activeCourse.name} • Pertemuan ${session.meetingNumber}',
                   style: labText(16, w: kBold, c: Colors.black),
                 ),
-                LabProgress(
+                NeuProgress(
                   label: session.isActive ? 'Kehadiran sementara' : 'Kehadiran',
                   value: '$totalHadir hadir • ${records.length} tercatat',
                   fraction: records.isEmpty
@@ -64,7 +64,7 @@ class AslabAbsensiPage extends StatelessWidget {
                         large: true,
                         onTap: () => nav.sesiAktif(context),
                       )
-                    : LabOutlineButton(
+                    : NeuOutlineButton(
                         icon: 'clipboard',
                         label: 'Lihat Rekap Presensi',
                         onTap: () => nav.detailPresensi(

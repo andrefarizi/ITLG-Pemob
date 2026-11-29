@@ -42,11 +42,7 @@ class _AslabRiwayatTukarShiftPageState
         children: [
           Container(
             padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(18),
-              boxShadow: ItlgShadows.outline,
-            ),
+            decoration: PrakNeu.recessedBox(radius: 18),
             child: LabColumn(
               gap: 12,
               children: [
@@ -79,7 +75,7 @@ class _AslabRiwayatTukarShiftPageState
                     ),
                   ],
                 ),
-                LabInsetBox(
+                NeuInsetBox(
                   child: AslabSwapRow(
                     left: ('Jadwal ${swap.requesterFirstName}',
                         swap.fromShiftLabel),
@@ -100,7 +96,7 @@ class _AslabRiwayatTukarShiftPageState
           ),
           if (swap.isPending && isIncoming)
             LabButtonPair(
-              left: LabOutlineButton(
+              left: NeuOutlineButton(
                 icon: 'cross',
                 label: 'Tolak',
                 onTap: () async {
@@ -195,25 +191,25 @@ class _AslabRiwayatTukarShiftPageState
         final approved = _sync.approvedSwapCount;
         final rejected = _sync.rejectedSwapCount;
 
-        return LabSubPage(
+        return NeuSubPage(
           onLogoTap: widget.nav.home,
           children: [
             const LabTitle(
               title: 'Riwayat Tukar Jadwal',
               subtitle: 'Catatan penukaran jadwal mengajar anda dan asisten lain',
             ),
-            LabStatRow(
+            NeuStatRow(
               stats: [
-                LabStat(
+                NeuStat(
                     icon: 'arrow_right_left', label: 'Total', value: '$total'),
-                LabStat(
+                NeuStat(
                     icon: 'circle_check',
                     label: 'Disetujui',
                     value: '$approved'),
-                LabStat(icon: 'cross', label: 'Ditolak', value: '$rejected'),
+                NeuStat(icon: 'cross', label: 'Ditolak', value: '$rejected'),
               ],
             ),
-            LabTabs(
+            NeuTabs(
               labels: const ['Semua', 'Jadwal Saya', 'Asisten Lain'],
               index: _tab,
               onChanged: (i) => setState(() => _tab = i),
@@ -252,7 +248,7 @@ class _SwapCard extends StatelessWidget {
       chip = const LabChip.warn('Menunggu');
     }
 
-    return LabCard(
+    return NeuCard(
       onTap: onTap,
       children: [
         PrakSpaceRow(
@@ -279,7 +275,7 @@ class _SwapCard extends StatelessWidget {
             ),
           ],
         ),
-        LabInsetBox(
+        NeuInsetBox(
           child: AslabSwapRow(
             left: ('Jadwal ${swap.requesterFirstName}', swap.fromShiftLabel),
             right: ('Jadwal ${swap.targetFirstName}', swap.toShiftLabel),

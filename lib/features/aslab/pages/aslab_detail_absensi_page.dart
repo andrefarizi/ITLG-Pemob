@@ -83,16 +83,16 @@ class _AslabDetailAbsensiPageState extends State<AslabDetailAbsensiPage> {
         final rata = allRecs.isEmpty
             ? '-'
             : '${(allRecs.where((r) => r.status == PrakAttend.hadir).length * 100 / allRecs.length).round()}%';
-        return LabSubPage(
+        return NeuSubPage(
           onLogoTap: nav.home,
           children: [
-            LabCard(
+            NeuCard(
               children: [
                 AslabClassTitle(kelas: c.kelas, name: c.name),
-                LabStatRow(
+                NeuStatRow(
                   gap: 13,
                   stats: [
-                    LabStat(
+                    NeuStat(
                         icon: 'people_group',
                         label: 'Praktikan',
                         value: () {
@@ -100,20 +100,20 @@ class _AslabDetailAbsensiPageState extends State<AslabDetailAbsensiPage> {
                               .knownStudentCount(c.id);
                           return n == 0 ? '-' : '$n Orang';
                         }()),
-                    LabStat(
+                    NeuStat(
                         icon: 'statistic_up',
                         label: 'Rata-rata Hadir',
                         value: rata),
                   ],
                 ),
-                LabProgress(
+                NeuProgress(
                   label: 'Presensi dibuat',
                   value: '$created / 12 pertemuan',
                   fraction: created / 12,
                 ),
               ],
             ),
-            LabTabs(
+            NeuTabs(
               labels: const ['Semua', 'Selesai', 'Belum Dibuat'],
               index: _tab,
               onChanged: (i) => setState(() => _tab = i),
@@ -184,7 +184,7 @@ class _SessionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = session;
     final done = s.state == 2;
-    return LabCard(
+    return NeuCard(
       gap: 12,
       children: [
         Row(
@@ -229,7 +229,7 @@ class _SessionCard extends StatelessWidget {
           ),
         if (!isLive && done) ...[
           AslabRekap(hadir: s.hadir, izin: s.izin, alpa: s.alpa),
-          LabOutlineButton(
+          NeuOutlineButton(
             icon: 'eye',
             label: 'Detail Presensi Pertemuan ${s.number}',
             onTap: onDetail,

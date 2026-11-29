@@ -8,6 +8,7 @@ import '../../shared/lab_actions.dart';
 import '../../shared/profil_data.dart';
 import '../../shared/ubah_profil_page.dart';
 import '../../laboran/widgets/laboran_ui.dart';
+import '../../praktikan/widgets/praktikan_ui.dart';
 import '../aslab_nav.dart';
 
 /// Halaman Profil Asisten Lab.
@@ -86,11 +87,7 @@ class _AslabProfilPageState extends State<AslabProfilPage> {
         Container(
           constraints: const BoxConstraints(minHeight: 89),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          decoration: BoxDecoration(
-            color: ItlgColors.surfaceDark,
-            borderRadius: BorderRadius.circular(24),
-            boxShadow: ItlgShadows.outline,
-          ),
+          decoration: PrakNeu.card(radius: 24),
           child: Row(
             children: [
               LabInitialAvatar(
@@ -127,10 +124,7 @@ class _AslabProfilPageState extends State<AslabProfilPage> {
                   width: 40,
                   height: 40,
                   alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: LabColors.tile,
-                    borderRadius: BorderRadius.circular(12),
-                                      ),
+                  decoration: PrakNeu.button(radius: 12),
                   child: const LabIcon('pencil',
                       size: 18, color: ItlgColors.primary),
                 ),
@@ -154,7 +148,7 @@ class _AslabProfilPageState extends State<AslabProfilPage> {
             final shiftText = myShifts.isNotEmpty
                 ? myShifts.join(' & ')
                 : 'Senin & Kamis';
-            return LabCard(
+            return NeuCard(
               children: [
                 const Align(
                   alignment: Alignment.centerLeft,
@@ -187,7 +181,7 @@ class _AslabProfilPageState extends State<AslabProfilPage> {
             );
           },
         ),
-        LabCard(
+        NeuCard(
           children: [
             const Align(
               alignment: Alignment.centerLeft,
@@ -227,7 +221,7 @@ class _AslabProfilPageState extends State<AslabProfilPage> {
             ),
           ],
         ),
-        LabOutlineButton(
+        NeuOutlineButton(
           icon: 'sign_out',
           label: 'Keluar dari Akun',
           large: true,
@@ -292,14 +286,10 @@ class _SettingItem extends StatelessWidget {
       child: Container(
         constraints: const BoxConstraints(minHeight: 58),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: ItlgShadows.outline,
-        ),
+        decoration: PrakNeu.recessedBox(radius: 12),
         child: Row(
           children: [
-            LabIconTile(icon),
+            NeuIconTile(icon),
             const SizedBox(width: 10),
             Expanded(
               child: LabColumn(
@@ -339,7 +329,7 @@ class _Toggle extends StatelessWidget {
         height: 22,
         padding: const EdgeInsets.all(2),
         decoration: BoxDecoration(
-          color: value ? ItlgColors.primary : LabColors.toggleOff,
+          color: value ? ItlgColors.primary : PrakNeu.recessedDeep,
           borderRadius: BorderRadius.circular(11),
         ),
         child: AnimatedAlign(
@@ -352,7 +342,6 @@ class _Toggle extends StatelessWidget {
             decoration: const BoxDecoration(
               color: Colors.white,
               shape: BoxShape.circle,
-              boxShadow: ItlgShadows.outline,
             ),
           ),
         ),

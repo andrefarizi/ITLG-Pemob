@@ -42,11 +42,7 @@ class _AslabPenilaianPageState extends State<AslabPenilaianPage> {
       child: Container(
         height: 36,
         padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: ItlgShadows.outline,
-        ),
+        decoration: PrakNeu.button(radius: 12),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -124,19 +120,19 @@ class _AslabPenilaianPageState extends State<AslabPenilaianPage> {
                 }),
               ],
             ),
-            LabStatRow(
+            NeuStatRow(
               stats: [
-                LabStat(
+                NeuStat(
                   icon: 'clipboard',
                   label: 'Tugas Aktif',
                   value: '${courses.length}',
                 ),
-                LabStat(
+                NeuStat(
                   icon: 'clock',
                   label: 'Menunggu',
                   value: '$totalPending',
                 ),
-                LabStat(
+                NeuStat(
                   icon: 'circle_check',
                   label: 'Dinilai',
                   value: '$totalGraded',
@@ -144,7 +140,7 @@ class _AslabPenilaianPageState extends State<AslabPenilaianPage> {
               ],
             ),
             // Kartu "Status Rekap Nilai"
-            LabCard(
+            NeuCard(
               gap: 12,
               children: [
                 PrakSpaceRow(
@@ -176,7 +172,7 @@ class _AslabPenilaianPageState extends State<AslabPenilaianPage> {
                               decoration: BoxDecoration(
                                 color: i <= valStep
                                     ? ItlgColors.primary
-                                    : const Color(0xFFE5E7EB),
+                                    : PrakNeu.recessedDeep,
                                 borderRadius: BorderRadius.circular(2),
                               ),
                             ),
@@ -292,8 +288,8 @@ class _AslabPenilaianPageState extends State<AslabPenilaianPage> {
               ],
             ),
             // Kartu Pintasan "Sanggahan Nilai"
-            LabListItem(
-              leading: const LabIconTile('triangle_alert'),
+            NeuListItem(
+              leading: const NeuIconTile('triangle_alert'),
               title: 'Sanggahan Nilai',
               subtitle: pendingAppeals > 0
                   ? '$pendingAppeals sanggahan menunggu ditinjau'
@@ -337,7 +333,7 @@ class _AslabPenilaianPageState extends State<AslabPenilaianPage> {
               return LabColumn(
                 gap: 16,
                 children: [
-                  LabTabs(
+                  NeuTabs(
                     labels: [
                       'Perlu Dinilai (${pending.length})',
                       'Selesai (${done.length})',
@@ -420,7 +416,7 @@ class _TaskCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LabCard(
+    return NeuCard(
       children: [
         PrakSpaceRow(
           left: Align(
@@ -433,14 +429,14 @@ class _TaskCard extends StatelessWidget {
         ),
         Text(title, style: labText(16, w: kBold, c: Colors.black)),
         LabMeta(icon: 'book_open', text: course),
-        LabProgress(
+        NeuProgress(
           label: 'Progres penilaian',
           value: done,
           fraction: fraction,
           color: finished ? LabColors.green : ItlgColors.primary,
         ),
         finished
-            ? LabOutlineButton(
+            ? NeuOutlineButton(
                 icon: 'clipboard', label: 'Lihat Evaluasi', onTap: onTap)
             : LabPrimaryButton(
                 icon: 'clipboard', label: 'Evaluasi Tugas', onTap: onTap),

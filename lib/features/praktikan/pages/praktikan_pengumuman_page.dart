@@ -47,7 +47,7 @@ class _PraktikanPengumumanPageState extends State<PraktikanPengumumanPage> {
       listenable: sync,
       builder: (context, _) {
         final items = sync.announcements.where(_match).toList();
-        return LabSubPage(
+        return NeuSubPage(
           onLogoTap: widget.nav.home,
           children: [
             const LabTitle(
@@ -69,14 +69,14 @@ class _PraktikanPengumumanPageState extends State<PraktikanPengumumanPage> {
                 if (i != null && mounted) setState(() => _tab = i);
               },
             ),
-            LabTabs(
+            NeuTabs(
               labels: const ['Semua', 'Perubahan Jadwal', 'Umum'],
               index: _tab,
               onChanged: (i) => setState(() => _tab = i),
             ),
             // Semua pengumuman di dalam satu "Kartu Daftar".
             if (items.isNotEmpty)
-              LabListCard(
+              NeuListCard(
                 children: [
                   for (final a in items) _AnnouncementCard(item: a),
                 ],
@@ -104,7 +104,7 @@ class _AnnouncementCard extends StatelessWidget {
     final showScheduleBox = item.category == 1 &&
         item.newSchedule != null &&
         item.newSchedule!.isNotEmpty;
-    return LabRowCard(
+    return NeuRowCard(
       gap: 16,
       children: [
         PrakSpaceRow(
@@ -117,7 +117,7 @@ class _AnnouncementCard extends StatelessWidget {
         Text(item.title, style: labText(16, w: kBold, c: Colors.black)),
         Text(item.body, style: labText(12, c: ItlgColors.textMuted)),
         if (showScheduleBox)
-          LabInsetBox(
+          NeuInsetBox(
             child: LabColumn(
               gap: 10,
               children: [
@@ -158,7 +158,7 @@ class _AnnouncementCard extends StatelessWidget {
                   icon: 'location',
                   text: item.room ?? 'Lab Jaringan 1',
                 ),
-                LabOutlineButton(
+                NeuOutlineButton(
                   icon: 'calendar',
                   label: 'Sinkronkan ke Kalender HP',
                   onTap: () async {

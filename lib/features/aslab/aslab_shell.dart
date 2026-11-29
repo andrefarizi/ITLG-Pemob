@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/services/device_notification_service.dart';
-import '../../core/widgets/itlg_ui.dart';
 import '../auth/auth_controller.dart';
 import '../laboran/widgets/laboran_ui.dart';
+import '../praktikan/widgets/praktikan_ui.dart';
 import 'aslab_nav.dart';
 import 'aslab_store.dart';
 import 'pages/aslab_absensi_page.dart';
@@ -100,7 +100,7 @@ class _AslabShellState extends State<AslabShell> {
           }
         },
         child: Scaffold(
-          backgroundColor: ItlgColors.surfaceWhite,
+          backgroundColor: PrakNeu.canvas,
           body: Stack(
             children: [
               Positioned.fill(
@@ -122,11 +122,11 @@ class _AslabShellState extends State<AslabShell> {
                 left: 0,
                 right: 0,
                 top: 0,
-                child: LabTopBar(onLogoTap: () => _openTab(AslabTab.beranda)),
+                child: NeuTopBar(onLogoTap: () => _openTab(AslabTab.beranda)),
               ),
             ],
           ),
-          bottomNavigationBar: LabNavBar(
+          bottomNavigationBar: NeuNavBar(
             items: _items,
             index: _tab,
             onChanged: _openTab,

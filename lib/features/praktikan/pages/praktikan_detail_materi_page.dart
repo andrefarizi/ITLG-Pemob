@@ -48,10 +48,10 @@ class PraktikanDetailMateriPage extends StatelessWidget {
         final deadline =
             m.tugasDeadline.isNotEmpty ? m.tugasDeadline : c.tugasDeadline;
 
-        return LabSubPage(
+        return NeuSubPage(
       onLogoTap: nav.home,
       children: [
-        LabCard(
+        NeuCard(
           children: [
             PrakSpaceRow(
               left: const LabTag.blue('Materi'),
@@ -72,7 +72,7 @@ class PraktikanDetailMateriPage extends StatelessWidget {
             ),
           ],
         ),
-        LabCard(
+        NeuCard(
           children: [
             const Align(
               alignment: Alignment.centerLeft,
@@ -81,23 +81,15 @@ class PraktikanDetailMateriPage extends StatelessWidget {
             Container(
               width: double.infinity,
               padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                color: LabColors.nestedBg,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: LabColors.nestedBorder, width: 1),
-              ),
+              decoration: PrakNeu.recessedBox(radius: 12),
               child: Column(
                 children: [
                   Container(
                     width: 60,
                     height: 60,
                     alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                          color: LabColors.nestedBorder, width: 1),
-                    ),
+                    decoration:
+                        PrakNeu.recessedBox(radius: 12, color: PrakNeu.canvas),
                     child: const LabIcon('file',
                         size: 32, color: ItlgColors.primary),
                   ),
@@ -114,7 +106,7 @@ class PraktikanDetailMateriPage extends StatelessWidget {
               ),
             ),
             LabButtonPair(
-              left: LabOutlineButton(
+              left: NeuOutlineButton(
                 icon: 'eye',
                 label: 'Lihat Materi',
                 onTap: () => labShowFilePreview(
@@ -165,7 +157,7 @@ class PraktikanDetailMateriPage extends StatelessWidget {
             ),
           ],
         ),
-        LabCard(
+        NeuCard(
           children: [
             const PrakSpaceRow(
               left: LabSectionTitle(
@@ -224,15 +216,15 @@ class PraktikanDetailMateriPage extends StatelessWidget {
             ),
           ],
         ),
-        LabCard(
+        NeuCard(
           children: [
             const Align(
               alignment: Alignment.centerLeft,
               child: LabSectionTitle(icon: 'clipboard', text: 'Tugas Terkait'),
             ),
-            LabListItem(
+            NeuListItem(
               flat: true,
-              leading: const LabIconTile('clipboard'),
+              leading: const NeuIconTile('clipboard'),
               title: tugasTitle,
               subtitle: deadline,
               titleSize: 12,

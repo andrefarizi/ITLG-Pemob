@@ -188,10 +188,10 @@ class _AslabPenilaianTugasPageState extends State<AslabPenilaianTugasPage> {
         final hasRealFiles = existing != null &&
             (existing.files.isNotEmpty || existing.repoUrl.isNotEmpty);
 
-        return LabSubPage(
+        return NeuSubPage(
           onLogoTap: widget.nav.home,
           children: [
-            LabCard(
+            NeuCard(
               children: [
                 Align(
                   alignment: Alignment.centerLeft,
@@ -231,7 +231,7 @@ class _AslabPenilaianTugasPageState extends State<AslabPenilaianTugasPage> {
                 ),
               ],
             ),
-            LabCard(
+            NeuCard(
               children: [
                 const Align(
                   alignment: Alignment.centerLeft,
@@ -292,7 +292,7 @@ class _AslabPenilaianTugasPageState extends State<AslabPenilaianTugasPage> {
                 ),
               ],
             ),
-            LabCard(
+            NeuCard(
               children: [
                 const Align(
                   alignment: Alignment.centerLeft,
@@ -331,7 +331,7 @@ class _AslabPenilaianTugasPageState extends State<AslabPenilaianTugasPage> {
                       ),
                     ],
                   ),
-                Container(height: 1, color: const Color(0x80B5B9BC)),
+                const PrakDivider(),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
@@ -352,7 +352,7 @@ class _AslabPenilaianTugasPageState extends State<AslabPenilaianTugasPage> {
                 ),
               ],
             ),
-            LabCard(
+            NeuCard(
               children: [
                 const Align(
                   alignment: Alignment.centerLeft,
@@ -378,7 +378,7 @@ class _AslabPenilaianTugasPageState extends State<AslabPenilaianTugasPage> {
   }
 }
 
-/// Baris berkas dengan kotak ikon timbul.
+/// Baris berkas dengan kotak ikon recessed.
 class _FileRow extends StatelessWidget {
   final String icon;
   final String title;
@@ -396,9 +396,9 @@ class _FileRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LabListItem(
+    return NeuListItem(
       flat: true,
-      leading: LabIconTile(icon),
+      leading: NeuIconTile(icon),
       title: title,
       subtitle: meta,
       titleSize: 12,

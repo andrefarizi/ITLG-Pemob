@@ -118,10 +118,10 @@ class _AslabSesiAktifPageState extends State<AslabSesiAktifPage> {
     final nav = widget.nav;
     final session = _sync.activeSession;
     final course = PraktikumSyncService.instance.courseById(session.courseId);
-    return LabSubPage(
+    return NeuSubPage(
       onLogoTap: nav.home,
       children: [
-        LabCard(
+        NeuCard(
           children: [
             PrakSpaceRow(
               left: session.isActive
@@ -155,36 +155,41 @@ class _AslabSesiAktifPageState extends State<AslabSesiAktifPage> {
             ),
           ],
         ),
-        LabCard(
+        NeuCard(
           children: [
             const PrakSpaceRow(
               left: LabSectionTitle(icon: 'qrcode', text: 'QR Code Presensi'),
               right: LabTag.blue('Dinamis'),
             ),
-            InnerShadowBox(
-              radius: 12,
-              color: Colors.white,
-              padding: const EdgeInsets.all(24),
+            NeuInsetBox(
+              padding: const EdgeInsets.all(20),
               child: Column(
                 children: [
-                  AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 300),
-                    child: QrImageView(
-                      key: ValueKey<String>(_qrData),
-                      data: _qrData,
-                      version: QrVersions.auto,
-                      errorCorrectionLevel: QrErrorCorrectLevel.M,
-                      gapless: true,
-                      size: 220,
-                      eyeStyle: const QrEyeStyle(
-                        eyeShape: QrEyeShape.square,
-                        color: Color(0xFF8B1A1A),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 300),
+                      child: QrImageView(
+                        key: ValueKey<String>(_qrData),
+                        data: _qrData,
+                        version: QrVersions.auto,
+                        errorCorrectionLevel: QrErrorCorrectLevel.M,
+                        gapless: true,
+                        size: 220,
+                        eyeStyle: const QrEyeStyle(
+                          eyeShape: QrEyeShape.square,
+                          color: Color(0xFF8B1A1A),
+                        ),
+                        dataModuleStyle: const QrDataModuleStyle(
+                          dataModuleShape: QrDataModuleShape.square,
+                          color: Color(0xFF1A1A1A),
+                        ),
+                        backgroundColor: Colors.white,
                       ),
-                      dataModuleStyle: const QrDataModuleStyle(
-                        dataModuleShape: QrDataModuleShape.square,
-                        color: Color(0xFF1A1A1A),
-                      ),
-                      backgroundColor: Colors.white,
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -196,7 +201,7 @@ class _AslabSesiAktifPageState extends State<AslabSesiAktifPage> {
                 ],
               ),
             ),
-            LabProgress(
+            NeuProgress(
               label: 'Auto-refresh setiap 5 menit',
               value: _formattedLeft,
               fraction: _left / _qrIntervalSeconds,
@@ -218,7 +223,7 @@ class _AslabSesiAktifPageState extends State<AslabSesiAktifPage> {
             ),
           ],
         ),
-        LabCard(
+        NeuCard(
           children: [
             Builder(
               builder: (_) {
@@ -240,7 +245,7 @@ class _AslabSesiAktifPageState extends State<AslabSesiAktifPage> {
                       right: Text('$totalHadir hadir',
                           style: labText(16, w: kBold, c: ItlgColors.primary)),
                     ),
-                    LabProgress(
+                    NeuProgress(
                       label: 'Rasio Kehadiran',
                       value: '$pct%',
                       fraction: allRecs.isEmpty ? 0 : totalHadir / allRecs.length,
@@ -249,7 +254,7 @@ class _AslabSesiAktifPageState extends State<AslabSesiAktifPage> {
                       gap: 8,
                       children: [
                         for (final rec in liveList.take(5))
-                          LabListItem(
+                          NeuListItem(
                             flat: true,
                             leading: LabAvatar(rec.initials),
                             title: rec.userName,
@@ -295,7 +300,7 @@ class _AslabSesiAktifPageState extends State<AslabSesiAktifPage> {
             ),
           ],
         ),
-        LabOutlineButton(
+        NeuOutlineButton(
           icon: 'stop',
           label: 'Akhiri Sesi',
           large: true,

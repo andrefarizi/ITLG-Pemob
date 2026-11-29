@@ -114,7 +114,7 @@ class _AslabNotifikasiPageState extends State<AslabNotifikasiPage> {
             name: 'Dosen Pengampu',
             caption: 'Dikirim $sentAt • Kategori $type',
           ),
-          LabInsetBox(
+          NeuInsetBox(
             child: LabColumn(
               gap: 8,
               cross: CrossAxisAlignment.start,
@@ -131,7 +131,7 @@ class _AslabNotifikasiPageState extends State<AslabNotifikasiPage> {
                 'Dosen menerima notifikasi setelah arahan ini kamu tandai sudah ditindaklanjuti.',
           ),
           LabButtonPair(
-            left: LabOutlineButton(
+            left: NeuOutlineButton(
               icon: 'phone_outline',
               label: 'Hubungi Praktikan',
               onTap: () {
@@ -178,7 +178,13 @@ class _AslabNotifikasiPageState extends State<AslabNotifikasiPage> {
       gap: 10,
       children: [
         Text(label, style: labText(12, w: kBold, c: ItlgColors.textSubtle)),
-        for (final n in items) _NotifCard(notif: n, onTap: () => _open(n)),
+        if (items.isNotEmpty)
+          NeuListCard(
+            children: [
+              for (final n in items)
+                _NotifCard(notif: n, onTap: () => _open(n)),
+            ],
+          ),
       ],
     );
   }
@@ -193,7 +199,7 @@ class _AslabNotifikasiPageState extends State<AslabNotifikasiPage> {
         final today = all.where((n) => n.isToday && _match(n)).toList();
         final earlier = all.where((n) => !n.isToday && _match(n)).toList();
 
-        return LabSubPage(
+        return NeuSubPage(
           onLogoTap: widget.nav.home,
           children: [
             Row(
@@ -224,7 +230,7 @@ class _AslabNotifikasiPageState extends State<AslabNotifikasiPage> {
                 ),
               ],
             ),
-            LabTabs(
+            NeuTabs(
               labels: ['Semua', 'Belum Dibaca ($unread)', 'Penting'],
               index: _tab,
               onChanged: (i) => setState(() => _tab = i),
@@ -259,15 +265,11 @@ class _NotifCard extends StatelessWidget {
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: ItlgShadows.outline,
-        ),
+        decoration: PrakNeu.recessedBox(radius: 12),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            LabIconTile(notif.icon),
+            NeuIconTile(notif.icon),
             const SizedBox(width: 10),
             Expanded(
               child: LabColumn(

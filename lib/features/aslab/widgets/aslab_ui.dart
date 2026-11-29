@@ -5,8 +5,9 @@ import 'package:flutter/services.dart';
 
 import '../../../core/widgets/itlg_ui.dart';
 import '../../laboran/widgets/laboran_ui.dart';
+import '../../praktikan/widgets/praktikan_ui.dart';
 
-/// Komponen khusus halaman Asisten Lab.
+/// Komponen khusus halaman Asisten Lab (Neumorphism).
 
 // Pemilih hari (Shift Jaga)
 
@@ -40,16 +41,17 @@ class AslabDaySelector extends StatelessWidget {
                   behavior: HitTestBehavior.opaque,
                   onTap: () => onChanged(i),
                   child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 250),
+                    duration: const Duration(milliseconds: 220),
                     curve: Curves.easeOut,
                     width: w,
                     height: 64,
-                    decoration: BoxDecoration(
-                      color: i == index ? ItlgColors.primary : LabColors.tile,
-                      borderRadius: BorderRadius.circular(12),
-                      boxShadow:
-                          i == index ? ItlgShadows.primary : LabShadows.neu,
-                    ),
+                    decoration: i == index
+                        ? BoxDecoration(
+                            color: ItlgColors.primary,
+                            borderRadius: BorderRadius.circular(12),
+                            boxShadow: PrakShadows.daySelected,
+                          )
+                        : PrakNeu.button(radius: 12),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -168,11 +170,7 @@ class AslabFilePill extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(
           horizontal: 10, vertical: raised ? 6 : 8),
-      decoration: BoxDecoration(
-        color: LabColors.nestedBg,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: LabColors.nestedBorder, width: 1),
-      ),
+      decoration: PrakNeu.recessedBox(radius: 12),
       child: row,
     );
   }
@@ -195,11 +193,7 @@ class AslabRekap extends StatelessWidget {
         child: Container(
           height: 33,
           padding: const EdgeInsets.symmetric(horizontal: 10),
-          decoration: BoxDecoration(
-            color: LabColors.nestedBg,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: LabColors.nestedBorder, width: 1),
-          ),
+          decoration: PrakNeu.recessedBox(radius: 12),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -278,12 +272,13 @@ class _StatusBox extends StatelessWidget {
                 ),
                 child: const LabIcon('check', size: 12, color: Colors.white),
               )
-            : const InnerShadowBox(
+            : Container(
                 width: 18,
                 height: 18,
-                radius: 5,
-                color: LabColors.tile,
-                shadows: LabShadows.track,
+                decoration: PrakNeu.recessedBox(
+                  radius: 5,
+                  color: PrakNeu.recessedDeep,
+                ),
               ),
         const SizedBox(width: 6),
         Text(label,
@@ -292,17 +287,18 @@ class _StatusBox extends StatelessWidget {
                 c: selected ? ItlgColors.primary : ItlgColors.text)),
       ],
     );
-    if (selected) {
-      return Container(
-        height: 34,
-        decoration: BoxDecoration(
-          color: LabColors.tagRedBg,
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: content,
-      );
-    }
-    return InnerShadowBox(radius: 10, height: 34, child: content);
+    return Container(
+      height: 34,
+      decoration: selected
+          ? BoxDecoration(
+              color: LabColors.tagRedBg,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                  color: ItlgColors.primary.withValues(alpha: 0.35), width: 1),
+            )
+          : PrakNeu.recessedBox(radius: 10),
+      child: content,
+    );
   }
 }
 
@@ -324,7 +320,7 @@ class AslabToggle extends StatelessWidget {
         height: 22,
         padding: const EdgeInsets.all(2),
         decoration: BoxDecoration(
-          color: value ? ItlgColors.primary : LabColors.toggleOff,
+          color: value ? ItlgColors.primary : PrakNeu.recessedDeep,
           borderRadius: BorderRadius.circular(11),
         ),
         child: AnimatedAlign(
@@ -337,7 +333,6 @@ class AslabToggle extends StatelessWidget {
             decoration: const BoxDecoration(
               color: Colors.white,
               shape: BoxShape.circle,
-              boxShadow: ItlgShadows.outline,
             ),
           ),
         ),
@@ -346,7 +341,7 @@ class AslabToggle extends StatelessWidget {
   }
 }
 
-/// Kartu menu di Beranda.
+/// Kartu menu di Beranda Asisten Lab (Neumorphism).
 class AslabMenuCard extends StatelessWidget {
   final String icon;
   final String title;
@@ -371,18 +366,14 @@ class AslabMenuCard extends StatelessWidget {
       child: Container(
         constraints: const BoxConstraints(minHeight: 140),
         padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: ItlgColors.surfaceDark,
-          borderRadius: BorderRadius.circular(24),
-          boxShadow: ItlgShadows.outline,
-        ),
+        decoration: PrakNeu.card(radius: 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                LabIconTile(icon),
+                NeuIconTile(icon),
                 if (badge > 0) LabTag.red('$badge'),
               ],
             ),
@@ -413,11 +404,11 @@ class AslabScoreInput extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InnerShadowBox(
-      radius: 12,
+    return Container(
       width: 84,
       height: 33,
       padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: PrakNeu.recessedBox(radius: 12),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
@@ -492,7 +483,7 @@ class _AslabElapsedPillState extends State<AslabElapsedPill> {
     String two(int v) => v.toString().padLeft(2, '0');
     final text =
         '${two(d.inHours)}:${two(d.inMinutes % 60)}:${two(d.inSeconds % 60)}';
-    return LabPill(icon: 'clock', text: text);
+    return NeuPill(icon: 'clock', text: text);
   }
 }
 

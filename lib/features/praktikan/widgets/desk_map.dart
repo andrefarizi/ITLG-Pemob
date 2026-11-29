@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/widgets/itlg_ui.dart';
 import '../../laboran/widgets/laboran_ui.dart';
 import '../praktikan_store.dart';
+import 'praktikan_ui.dart';
 
 /// Widget grid denah 30 meja laboratorium (6 baris x 5 kolom).
 class PrakDeskMap extends StatelessWidget {
@@ -21,18 +22,17 @@ class PrakDeskMap extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InnerShadowBox(
-      radius: 12,
-      color: Colors.white,
+    return Container(
       padding: const EdgeInsets.all(14),
+      decoration: PrakNeu.recessedBox(radius: 14),
       child: Column(
         children: [
           Container(
             height: 25,
             alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: ItlgColors.surfaceDark,
-              borderRadius: BorderRadius.circular(8),
+            decoration: PrakNeu.recessedBox(
+              radius: 8,
+              color: PrakNeu.recessedDeep,
             ),
             child: Text(
               'Meja Asisten & Layar Proyektor',
@@ -91,35 +91,35 @@ class _Desk extends StatelessWidget {
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap == null ? null : () => onTap!(number),
-        child: InnerShadowBox(
+        child: Container(
           width: 40,
           height: 40,
-          radius: 10,
-          color: LabColors.tile,
-          shadows: LabShadows.track,
-          child: Center(
-            child: Text(label,
-                style: labText(12, w: kBold, c: LabColors.divider)),
+          alignment: Alignment.center,
+          decoration: PrakNeu.recessedBox(
+            radius: 10,
+            color: PrakNeu.recessedDeep,
           ),
+          child: Text(label,
+              style: labText(12, w: kBold, c: ItlgColors.textSubtle)),
         ),
       );
     }
 
     final Color bg;
     final Color fg;
-    final List<BoxShadow> shadow;
+    final Border? border;
     if (selected) {
       bg = ItlgColors.primary;
       fg = Colors.white;
-      shadow = ItlgShadows.primary;
+      border = null;
     } else if (status == PrakDesk.broken) {
       bg = LabColors.tagRedBg;
       fg = ItlgColors.primary;
-      shadow = const [];
+      border = null;
     } else {
-      bg = Colors.white;
+      bg = PrakNeu.canvas;
       fg = ItlgColors.text;
-      shadow = ItlgShadows.outline;
+      border = Border.all(color: Colors.white.withValues(alpha: 0.75), width: 1);
     }
 
     return GestureDetector(
@@ -134,7 +134,7 @@ class _Desk extends StatelessWidget {
         decoration: BoxDecoration(
           color: bg,
           borderRadius: BorderRadius.circular(10),
-          boxShadow: shadow,
+          border: border,
         ),
         child: Text(label, style: labText(12, w: kBold, c: fg)),
       ),
@@ -172,25 +172,22 @@ class _Legend extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Widget box = kind == 1
-        ? const InnerShadowBox(
-            width: 14,
-            height: 14,
-            radius: 4,
-            color: LabColors.tile,
-            shadows: LabShadows.track,
-          )
-        : Container(
-            width: 14,
-            height: 14,
-            decoration: BoxDecoration(
-              color: kind == 0
-                  ? Colors.white
-                  : (kind == 2 ? ItlgColors.primary : LabColors.tagRedBg),
-              borderRadius: BorderRadius.circular(4),
-              boxShadow: kind == 0 ? ItlgShadows.outline : const [],
-            ),
-          );
+    final Widget box = Container(
+      width: 14,
+      height: 14,
+      decoration: BoxDecoration(
+        color: switch (kind) {
+          0 => PrakNeu.canvas,
+          1 => PrakNeu.recessedDeep,
+          2 => ItlgColors.primary,
+          _ => LabColors.tagRedBg,
+        },
+        borderRadius: BorderRadius.circular(4),
+        border: kind == 0 || kind == 1
+            ? Border.all(color: Colors.white.withValues(alpha: 0.7), width: 1)
+            : null,
+      ),
+    );
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [

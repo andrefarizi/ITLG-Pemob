@@ -53,7 +53,7 @@ class _AslabBerandaPageState extends State<AslabBerandaPage> {
         return LabTabBody(
       children: [
         _greeting(),
-        LabCard(
+        NeuCard(
           children: [
             PrakSpaceRow(
               left: session.isActive
@@ -61,7 +61,7 @@ class _AslabBerandaPageState extends State<AslabBerandaPage> {
                   : const LabChip.info('Sesi Berikutnya'),
               right: session.isActive
                   ? AslabElapsedPill(start: session.startedAt)
-                  : const LabPill(icon: 'clock', text: 'Mulai 08:00'),
+                  : const NeuPill(icon: 'clock', text: 'Mulai 08:00'),
             ),
             Text('Praktikum\n${activeCourse.name}',
                 style: labText(22, w: kBold, c: Colors.black)),
@@ -165,7 +165,7 @@ class _AslabBerandaPageState extends State<AslabBerandaPage> {
                     final c = praktikumSync.courseById(rec.courseId);
                     final st = AslabStudent(
                         initials, rec.userName, rec.userIdentifier);
-                    return LabListItem(
+                    return NeuListItem(
                       leading: LabAvatar(st.initials),
                       title: st.name,
                       subtitle: 'Tugas ${rec.meetingNumber} • Praktikum ${c.name}',
@@ -208,11 +208,7 @@ class _AslabBerandaPageState extends State<AslabBerandaPage> {
   Widget _greeting() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: ItlgColors.surfaceDark,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: ItlgShadows.outline,
-      ),
+      decoration: PrakNeu.card(radius: 24),
       child: Row(
         children: [
           ListenableBuilder(

@@ -117,13 +117,13 @@ class _PraktikanAjukanIzinPageState extends State<PraktikanAjukanIzinPage> {
   Widget build(BuildContext context) {
     final c = widget.course;
     final m = widget.meeting;
-    return LabSubPage(
+    return NeuSubPage(
       onLogoTap: widget.nav.home,
       children: [
-        LabCard(
+        NeuCard(
           children: [
             const LabOverline(overline: 'Izin Praktikum', title: 'Ajukan Izin'),
-            LabInsetBox(
+            NeuInsetBox(
               child: LabColumn(
                 gap: 10,
                 children: [
@@ -146,7 +146,7 @@ class _PraktikanAjukanIzinPageState extends State<PraktikanAjukanIzinPage> {
             ),
           ],
         ),
-        LabCard(
+        NeuCard(
           children: [
             const Align(
               alignment: Alignment.centerLeft,
@@ -187,7 +187,7 @@ class _PraktikanAjukanIzinPageState extends State<PraktikanAjukanIzinPage> {
                 onTap: _addFile,
               ),
             ),
-            LabOutlineButton(
+            NeuOutlineButton(
               icon: 'add_outline',
               label: 'Unggah Berkas',
               large: true,

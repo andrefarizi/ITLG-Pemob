@@ -111,10 +111,10 @@ class _AslabAjukanTukarShiftPageState extends State<AslabAjukanTukarShiftPage> {
         final safeAsst = _asst.clamp(0, assistants.length - 1);
         final safeGanti = _ganti.clamp(0, replLabels.length - 1);
 
-        return LabSubPage(
+        return NeuSubPage(
           onLogoTap: widget.nav.home,
           children: [
-            LabCard(
+            NeuCard(
               children: [
                 const LabOverline(
                   overline: 'Koordinasi Jadwal Mengajar',
@@ -127,7 +127,7 @@ class _AslabAjukanTukarShiftPageState extends State<AslabAjukanTukarShiftPage> {
                 ),
               ],
             ),
-            LabCard(
+            NeuCard(
               children: [
                 const Align(
                   alignment: Alignment.centerLeft,

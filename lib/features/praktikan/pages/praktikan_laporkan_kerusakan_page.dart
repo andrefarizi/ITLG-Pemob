@@ -172,10 +172,10 @@ class _PraktikanLaporkanKerusakanPageState
     final reports = _sync.reportsForPraktikan(
       reporterId: AuthController.instance.userIdentifier,
     );
-    return LabSubPage(
+    return NeuSubPage(
       onLogoTap: widget.nav.home,
       children: [
-        LabCard(
+        NeuCard(
           children: [
             const LabOverline(
               overline: 'Issue Ticketing',
@@ -185,7 +185,7 @@ class _PraktikanLaporkanKerusakanPageState
                 style: labText(12, c: ItlgColors.textMuted)),
           ],
         ),
-        LabCard(
+        NeuCard(
           children: [
             const Align(
               alignment: Alignment.centerLeft,
@@ -195,10 +195,10 @@ class _PraktikanLaporkanKerusakanPageState
             if (_locked)
               PrakField(
                 label: 'Meja Kamu',
-                child: InnerShadowBox(
-                  radius: 12,
+                child: Container(
                   height: 48,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
+                  decoration: PrakNeu.recessedBox(radius: 12),
                   child: Row(
                     children: [
                       Expanded(
@@ -273,7 +273,7 @@ class _PraktikanLaporkanKerusakanPageState
           large: true,
           onTap: _kirim,
         ),
-        LabCard(
+        NeuCard(
           children: [
             PrakSpaceRow(
               left: const LabSectionTitle(
@@ -310,9 +310,9 @@ class _PraktikanLaporkanKerusakanPageState
               gap: 8,
               children: [
                 for (final r in reports.take(3))
-                  LabListItem(
+                  NeuListItem(
                     flat: true,
-                    leading: LabIconTile(r.icon),
+                    leading: NeuIconTile(r.icon),
                     title: r.title,
                     subtitle: r.meta,
                     titleSize: 12,

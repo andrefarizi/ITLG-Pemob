@@ -182,10 +182,10 @@ class _AslabLaporKendalaPageState extends State<AslabLaporKendalaPage> {
   @override
   Widget build(BuildContext context) {
     final reports = _buildLiveItems();
-    return LabSubPage(
+    return NeuSubPage(
       onLogoTap: widget.nav.home,
       children: [
-        LabCard(
+        NeuCard(
           children: [
             const LabOverline(
               overline: 'Pelaporan Kendala',
@@ -195,7 +195,7 @@ class _AslabLaporKendalaPageState extends State<AslabLaporKendalaPage> {
                 style: labText(12, c: ItlgColors.textMuted)),
           ],
         ),
-        LabCard(
+        NeuCard(
           children: [
             const Align(
               alignment: Alignment.centerLeft,
@@ -249,7 +249,7 @@ class _AslabLaporKendalaPageState extends State<AslabLaporKendalaPage> {
           large: true,
           onTap: _kirim,
         ),
-        LabCard(
+        NeuCard(
           children: [
             PrakSpaceRow(
               left: const LabSectionTitle(
@@ -270,9 +270,9 @@ class _AslabLaporKendalaPageState extends State<AslabLaporKendalaPage> {
               gap: 8,
               children: [
                 for (final r in reports.take(3))
-                  LabListItem(
+                  NeuListItem(
                     flat: true,
-                    leading: LabIconTile(r.icon),
+                    leading: NeuIconTile(r.icon),
                     title: r.title,
                     subtitle: r.meta,
                     titleSize: 12,

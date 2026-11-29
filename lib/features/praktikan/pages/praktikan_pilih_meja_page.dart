@@ -113,11 +113,11 @@ class _PraktikanPilihMejaPageState extends State<PraktikanPilihMejaPage> {
     final deskRec = _sync.deskRecord(sel, labName: _lab);
     final spec = deskRec?.spec ?? 'Core i5-12400 • 16 GB • SSD 512 GB';
 
-    return LabSubPage(
+    return NeuSubPage(
       onLogoTap: widget.nav.home,
       gap: 24,
       children: [
-        LabCard(
+        NeuCard(
           children: [
             const LabOverline(
               overline: 'Kom C • Sesi C1',
@@ -143,7 +143,7 @@ class _PraktikanPilihMejaPageState extends State<PraktikanPilihMejaPage> {
             ),
           ],
         ),
-        LabCard(
+        NeuCard(
           children: [
             const PrakSpaceRow(
               left: LabSectionTitle(icon: 'desktop_device', text: 'Denah Meja'),
@@ -153,8 +153,8 @@ class _PraktikanPilihMejaPageState extends State<PraktikanPilihMejaPage> {
             const PrakDeskLegend(),
           ],
         ),
-        LabListItem(
-          leading: const LabIconTile('desktop_device'),
+        NeuListItem(
+          leading: const NeuIconTile('desktop_device'),
           title: 'Meja $sel • PC-$pc',
           subtitle: spec,
           titleSize: 12,

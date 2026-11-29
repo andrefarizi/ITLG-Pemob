@@ -64,11 +64,11 @@ class _PraktikanPilihMetodePageState extends State<PraktikanPilihMetodePage> {
             myRec != null && myRec.status == PrakAttend.hadir;
         final remSec = _remainingSeconds(session);
 
-        return LabSubPage(
+        return NeuSubPage(
           onLogoTap: nav.home,
           children: [
             const PrakStepper(step: 0),
-            LabCard(
+            NeuCard(
               children: [
                 PrakSpaceRow(
                   left: alreadyPresent
@@ -76,7 +76,7 @@ class _PraktikanPilihMetodePageState extends State<PraktikanPilihMetodePage> {
                       : (session.isActive
                           ? const LabChip.live('Presensi Berlangsung')
                           : const LabChip.idle('Sesi Ditutup')),
-                  right: LabPill(
+                  right: NeuPill(
                     icon: 'clock',
                     text: session.isActive
                         ? 'Sisa ${prakClock(remSec)}'
@@ -194,7 +194,7 @@ class _MethodCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Opacity(
       opacity: enabled ? 1.0 : 0.58,
-      child: LabCard(
+      child: NeuCard(
         gap: 12,
         onTap: onTap,
         children: [

@@ -116,12 +116,12 @@ class PraktikanMejaKamuPage extends StatelessWidget {
         final hasActiveTicket =
             sync.activeTicketForDesk(n, labName: labName) != null;
 
-        return LabSubPage(
+        return NeuSubPage(
           onLogoTap: nav.home,
           onBack: nav.home,
           gap: 24,
           children: [
-            LabCard(
+            NeuCard(
               children: [
                 const Align(
                   alignment: Alignment.centerLeft,
@@ -146,7 +146,7 @@ class PraktikanMejaKamuPage extends StatelessWidget {
                 ),
               ],
             ),
-            LabCard(
+            NeuCard(
               children: [
                 const PrakSpaceRow(
                   left: LabSectionTitle(
@@ -157,8 +157,8 @@ class PraktikanMejaKamuPage extends StatelessWidget {
                 const PrakDeskLegend(selectedLabel: 'Meja Kamu'),
               ],
             ),
-            LabListItem(
-              leading: const LabIconTile('desktop_device'),
+            NeuListItem(
+              leading: const NeuIconTile('desktop_device'),
               title: 'Meja $n • PC-$pc',
               subtitle: spec,
               titleSize: 12,
@@ -182,7 +182,7 @@ class PraktikanMejaKamuPage extends StatelessWidget {
                   onTap: nav.home,
                 ),
                 LabButtonPair(
-                  left: LabOutlineButton(
+                  left: NeuOutlineButton(
                     icon: 'arrow_right_left',
                     label: 'Pindah Meja',
                     onTap: () => _pindahMeja(
@@ -191,7 +191,7 @@ class PraktikanMejaKamuPage extends StatelessWidget {
                       currentDesk: n,
                     ),
                   ),
-                  right: LabOutlineButton(
+                  right: NeuOutlineButton(
                     icon: 'triangle_alert',
                     label: 'Lapor Kendala',
                     onTap: () => nav.laporkanKerusakan(context),
@@ -404,32 +404,21 @@ class _PindahMejaDialogState extends State<_PindahMejaDialog> {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 22, 16, 22),
-      decoration: BoxDecoration(
-        color: ItlgColors.surfaceDark,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: ItlgShadows.outline,
-      ),
+      decoration: PrakNeu.card(radius: 24),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Center(
-            child: SizedBox(
+            child: Container(
               width: 72,
               height: 72,
-              child: InnerShadowBox(
-                width: 72,
-                height: 72,
-                radius: 18,
-                color: ItlgColors.field,
-                shadows: ItlgShadows.innerLarge,
-                child: const Center(
-                  child: LabIcon(
-                    'arrow_right_left',
-                    size: 36,
-                    color: ItlgColors.primary,
-                  ),
-                ),
+              alignment: Alignment.center,
+              decoration: PrakNeu.recessedBox(radius: 18),
+              child: const LabIcon(
+                'arrow_right_left',
+                size: 36,
+                color: ItlgColors.primary,
               ),
             ),
           ),
@@ -452,82 +441,60 @@ class _PindahMejaDialogState extends State<_PindahMejaDialog> {
             duration: const Duration(milliseconds: 180),
             height: 48,
             decoration: BoxDecoration(
-              color: _isFocused ? Colors.white : ItlgColors.field,
+              color: _isFocused ? const Color(0xFFF6F8FB) : PrakNeu.recessed,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
                 color: _errorText != null
                     ? ItlgColors.error
-                    : (_isFocused
-                          ? ItlgColors.primary
-                          : const Color(0xFFE2E8F0)),
+                    : (_isFocused ? ItlgColors.primary : PrakNeu.innerBorder),
                 width: (_isFocused || _errorText != null) ? 1.5 : 1.0,
               ),
-              boxShadow: _isFocused
-                  ? [
-                      BoxShadow(
-                        color: ItlgColors.primary.withValues(alpha: 0.15),
-                        blurRadius: 8,
-                        spreadRadius: 1,
-                      ),
-                    ]
-                  : null,
             ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(11),
-              child: InnerShadowBox(
-                radius: 11,
-                color: _isFocused ? Colors.white : ItlgColors.field,
-                shadows: _isFocused ? const [] : ItlgShadows.inner,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  child: Row(
-                    children: [
-                      LabIcon(
-                        'desktop_device',
-                        size: 18,
-                        color: _isFocused
-                            ? ItlgColors.primary
-                            : ItlgColors.textMuted,
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: TextField(
-                          controller: _controller,
-                          focusNode: _focusNode,
-                          autofocus: true,
-                          keyboardType: TextInputType.number,
-                          textInputAction: TextInputAction.done,
-                          inputFormatters: [
-                            FilteringTextInputFormatter.digitsOnly,
-                            LengthLimitingTextInputFormatter(2),
-                          ],
-                          onChanged: (_) {
-                            setState(() => _errorText = null);
-                          },
-                          onSubmitted: (_) => _submit(),
-                          cursorColor: ItlgColors.primary,
-                          cursorWidth: 2.0,
-                          cursorRadius: const Radius.circular(2),
-                          style: labText(14, w: kSemiBold, c: ItlgColors.text),
-                          decoration: InputDecoration(
-                            isDense: true,
-                            contentPadding:
-                                const EdgeInsets.symmetric(vertical: 12),
-                            border: InputBorder.none,
-                            enabledBorder: InputBorder.none,
-                            focusedBorder: InputBorder.none,
-                            errorBorder: InputBorder.none,
-                            focusedErrorBorder: InputBorder.none,
-                            disabledBorder: InputBorder.none,
-                            hintText: 'Contoh: 14',
-                            hintStyle: labText(14, c: ItlgColors.textSubtle),
-                          ),
-                        ),
-                      ),
+            padding: const EdgeInsets.symmetric(horizontal: 14),
+            child: Row(
+              children: [
+                LabIcon(
+                  'desktop_device',
+                  size: 18,
+                  color:
+                      _isFocused ? ItlgColors.primary : ItlgColors.textMuted,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: TextField(
+                    controller: _controller,
+                    focusNode: _focusNode,
+                    autofocus: true,
+                    keyboardType: TextInputType.number,
+                    textInputAction: TextInputAction.done,
+                    inputFormatters: [
+                      FilteringTextInputFormatter.digitsOnly,
+                      LengthLimitingTextInputFormatter(2),
                     ],
+                    onChanged: (_) {
+                      setState(() => _errorText = null);
+                    },
+                    onSubmitted: (_) => _submit(),
+                    cursorColor: ItlgColors.primary,
+                    cursorWidth: 2.0,
+                    cursorRadius: const Radius.circular(2),
+                    style: labText(14, w: kSemiBold, c: ItlgColors.text),
+                    decoration: InputDecoration(
+                      isDense: true,
+                      contentPadding:
+                          const EdgeInsets.symmetric(vertical: 12),
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      errorBorder: InputBorder.none,
+                      focusedErrorBorder: InputBorder.none,
+                      disabledBorder: InputBorder.none,
+                      hintText: 'Contoh: 14',
+                      hintStyle: labText(14, c: ItlgColors.textSubtle),
+                    ),
                   ),
                 ),
-              ),
+              ],
             ),
           ),
           const SizedBox(height: 8),
@@ -542,12 +509,7 @@ class _PindahMejaDialogState extends State<_PindahMejaDialog> {
                   child: Container(
                     height: 50,
                     alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: LabColors.bar,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: Colors.white, width: 1),
-                      boxShadow: ItlgShadows.outline,
-                    ),
+                    decoration: PrakNeu.button(radius: 12),
                     child: Text(
                       'Batal',
                       textAlign: TextAlign.center,
@@ -570,7 +532,6 @@ class _PindahMejaDialogState extends State<_PindahMejaDialog> {
                           ? LabColors.divider
                           : ItlgColors.primary,
                       borderRadius: BorderRadius.circular(12),
-                      boxShadow: ItlgShadows.outline,
                     ),
                     child: Text(
                       _submitting ? 'Memproses...' : 'Pindah',

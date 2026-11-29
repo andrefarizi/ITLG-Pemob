@@ -59,10 +59,10 @@ class _PraktikanDetailNilaiPageState extends State<PraktikanDetailNilaiPage> {
         );
         final akumulasiText =
             '${totalPoints % 1 == 0 ? totalPoints.toInt() : totalPoints.toStringAsFixed(1).replaceAll('.', ',')} / ${graded * 100}';
-        return LabSubPage(
+        return NeuSubPage(
           onLogoTap: widget.nav.home,
           children: [
-            LabCard(
+            NeuCard(
               children: [
                 LabColumn(
                   gap: 6,
@@ -73,9 +73,7 @@ class _PraktikanDetailNilaiPageState extends State<PraktikanDetailNilaiPage> {
                         style: labText(22, w: kBold, c: Colors.black)),
                   ],
                 ),
-                InnerShadowBox(
-                  radius: 12,
-                  color: Colors.white,
+                NeuInsetBox(
                   padding:
                       const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
                   child: Column(
@@ -92,14 +90,14 @@ class _PraktikanDetailNilaiPageState extends State<PraktikanDetailNilaiPage> {
                     ],
                   ),
                 ),
-                LabStatRow(
+                NeuStatRow(
                   gap: 13,
                   stats: [
-                    LabStat(
+                    NeuStat(
                         icon: 'trophy',
                         label: 'Akumulasi Nilai',
                         value: graded > 0 ? akumulasiText : c.akumulasi),
-                    LabStat(
+                    NeuStat(
                         icon: 'clipboard',
                         label: 'Modul Dinilai',
                         value: '$graded / 12'),
@@ -107,14 +105,14 @@ class _PraktikanDetailNilaiPageState extends State<PraktikanDetailNilaiPage> {
                 ),
               ],
             ),
-            LabTabs(
+            NeuTabs(
               labels: const ['Semua', 'Sudah Dinilai', 'Menunggu'],
               index: _tab,
               onChanged: (i) => setState(() => _tab = i),
             ),
             // Semua nilai di dalam satu "Kartu Daftar".
             if (items.isNotEmpty)
-              LabListCard(
+              NeuListCard(
                 children: [
                   for (final g in items)
                     Builder(
@@ -160,7 +158,7 @@ class _GradeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final waiting = grade.score == null;
-    return LabRowCard(
+    return NeuRowCard(
       gap: 16,
       children: [
         PrakSpaceRow(
@@ -202,7 +200,7 @@ class _GradeCard extends StatelessWidget {
           ],
         ),
         if (waiting)
-          LabInsetBox(
+          NeuInsetBox(
             child: Row(
               children: [
                 const LabIcon('clock', size: 14, color: LabColors.warnText),
@@ -218,7 +216,7 @@ class _GradeCard extends StatelessWidget {
             ),
           )
         else
-          LabInsetBox(
+          NeuInsetBox(
             child: LabColumn(
               gap: 10,
               children: [

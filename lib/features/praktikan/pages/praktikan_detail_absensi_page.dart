@@ -77,35 +77,35 @@ class _PraktikanDetailAbsensiPageState
         .where((m) => _match(_sync.effectiveStatus(c.id, m, userId)))
         .toList();
 
-    return LabSubPage(
+    return NeuSubPage(
       onLogoTap: widget.nav.home,
       children: [
-        LabCard(
+        NeuCard(
           children: [
             Text(c.name, style: labText(20, w: kBold, c: Colors.black)),
-            LabStatRow(
+            NeuStatRow(
               stats: [
-                LabStat(
+                NeuStat(
                     icon: 'check', label: 'Hadir', value: '${summary.hadir}'),
-                LabStat(icon: 'file', label: 'Izin', value: '${summary.izin}'),
-                LabStat(
+                NeuStat(icon: 'file', label: 'Izin', value: '${summary.izin}'),
+                NeuStat(
                     icon: 'cross', label: 'Alpa', value: '${summary.alpa}'),
               ],
             ),
-            LabProgress(
+            NeuProgress(
               label: 'Pertemuan',
               value: '${summary.doneMeetings} / 12',
               fraction: (summary.doneMeetings / 12).clamp(0.0, 1.0),
             ),
           ],
         ),
-        LabTabs(
+        NeuTabs(
           labels: const ['Semua', 'Hadir', 'Izin', 'Alpa'],
           index: _tab,
           onChanged: (i) => setState(() => _tab = i),
         ),
         // Semua pertemuan di dalam satu "Kartu Daftar".
-        LabListCard(
+        NeuListCard(
           children: [
             for (final m in items)
               Builder(
@@ -192,7 +192,7 @@ class _MeetingCard extends StatelessWidget {
   Widget? _extra() {
     switch (status) {
       case PrakAttend.upcoming:
-        return LabOutlineButton(
+        return NeuOutlineButton(
           icon: 'h_file',
           label: 'Ajukan Izin',
           onTap: onIzin,
@@ -204,7 +204,7 @@ class _MeetingCard extends StatelessWidget {
           color: LabColors.green,
         );
       case PrakAttend.izin:
-        return LabInsetBox(
+        return NeuInsetBox(
           child: Row(
             children: [
               Expanded(
@@ -219,10 +219,8 @@ class _MeetingCard extends StatelessWidget {
                   child: Container(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: ItlgColors.surfaceDark,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+                    decoration:
+                        PrakNeu.recessedBox(radius: 12, color: PrakNeu.canvas),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -263,7 +261,7 @@ class _MeetingCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final extra = _extra();
-    return LabRowCard(
+    return NeuRowCard(
       gap: 12,
       children: [
         Row(

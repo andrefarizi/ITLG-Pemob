@@ -240,7 +240,7 @@ class _AslabPindaiQrLaboranPageState extends State<AslabPindaiQrLaboranPage> {
       listenable: _shiftSync,
       builder: (context, _) {
         final myShift = _resolveMyShift(_shiftSync);
-        return LabSubPage(
+        return NeuSubPage(
           onLogoTap: widget.onLogoTap,
           children: [
             const LabTitle(
@@ -249,11 +249,15 @@ class _AslabPindaiQrLaboranPageState extends State<AslabPindaiQrLaboranPage> {
                   'Pindai QR yang ditampilkan Laboran di meja Laboran untuk mencatat kehadiran mengajar.',
             ),
             // Area kamera gelap dengan pill "Kamera Aktif"
-            ClipRRect(
-              borderRadius: BorderRadius.circular(24),
-              child: Container(
-                height: 340,
+            Container(
+              height: 340,
+              decoration: BoxDecoration(
                 color: const Color(0xFF1F2226),
+                borderRadius: BorderRadius.circular(24),
+                boxShadow: PrakNeu.raised,
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(24),
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
@@ -300,7 +304,7 @@ class _AslabPindaiQrLaboranPageState extends State<AslabPindaiQrLaboranPage> {
                 ),
               ),
             ),
-            LabCard(
+            NeuCard(
               gap: 12,
               children: [
                 PrakSpaceRow(
@@ -324,7 +328,7 @@ class _AslabPindaiQrLaboranPageState extends State<AslabPindaiQrLaboranPage> {
                     ],
                   ),
                 const LabMeta(icon: 'person', text: 'Laboran: Reagan Brian'),
-                LabInsetBox(
+                NeuInsetBox(
                   padding: const EdgeInsets.all(12),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -357,7 +361,7 @@ class _AslabPindaiQrLaboranPageState extends State<AslabPindaiQrLaboranPage> {
             LabColumn(
               gap: 14,
               children: [
-                LabOutlineButton(
+                NeuOutlineButton(
                   icon: 'qrcode',
                   label: 'Pindai QR',
                   large: true,

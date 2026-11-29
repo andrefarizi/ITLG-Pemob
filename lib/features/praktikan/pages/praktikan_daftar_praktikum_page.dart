@@ -163,11 +163,7 @@ class _CourseCard extends StatelessWidget {
       child: Container(
         constraints: const BoxConstraints(minHeight: 258),
         padding: const EdgeInsets.only(top: 18, bottom: 20),
-        decoration: BoxDecoration(
-          color: ItlgColors.surfaceDark,
-          borderRadius: BorderRadius.circular(24),
-          boxShadow: ItlgShadows.outline,
-        ),
+        decoration: PrakNeu.card(radius: 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -198,7 +194,7 @@ class _CourseCard extends StatelessWidget {
               padding: const EdgeInsets.only(top: 8),
               decoration: const BoxDecoration(
                 border: Border(
-                  top: BorderSide(color: Color(0x33A3B1C6), width: 1),
+                  top: BorderSide(color: PrakNeu.divider, width: 1),
                 ),
               ),
               child: LabColumn(

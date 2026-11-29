@@ -236,7 +236,7 @@ class _PraktikanTombolHadirPageState extends State<PraktikanTombolHadirPage> {
   Widget build(BuildContext context) {
     final nav = widget.nav;
     final store = nav.store;
-    return LabSubPage(
+    return NeuSubPage(
       onLogoTap: nav.home,
       children: [
         const PrakStepper(step: 0),
@@ -258,7 +258,7 @@ class _PraktikanTombolHadirPageState extends State<PraktikanTombolHadirPage> {
                         'jarak kurang dari ${_radius.toStringAsFixed(0)} meter, '
                         'lalu perbarui lokasi.',
           ),
-        LabCard(
+        NeuCard(
           children: [
             PrakSpaceRow(
               left: const LabSectionTitle(
@@ -280,7 +280,7 @@ class _PraktikanTombolHadirPageState extends State<PraktikanTombolHadirPage> {
               labLng: _targetLng,
               radius: _radius,
             ),
-            LabInsetBox(
+            NeuInsetBox(
               child: LabColumn(
                 gap: 10,
                 children: [
@@ -321,15 +321,15 @@ class _PraktikanTombolHadirPageState extends State<PraktikanTombolHadirPage> {
                 ],
               ),
             ),
-            LabStatRow(
+            NeuStatRow(
               gap: 13,
               stats: [
-                LabStat(
+                NeuStat(
                   icon: 'map_marker_radius_outline',
                   label: 'Jarak dari Lab',
                   value: _distanceText,
                 ),
-                LabStat(
+                NeuStat(
                   icon: 'crosshairs_gps',
                   label: 'Akurasi GPS',
                   value: _accuracyText,
@@ -364,8 +364,8 @@ class _PraktikanTombolHadirPageState extends State<PraktikanTombolHadirPage> {
           ],
         ),
         if (!_loading && _inside) ...[
-          LabListItem(
-            leading: const LabIconTile('book_open'),
+          NeuListItem(
+            leading: const NeuIconTile('book_open'),
             title: 'Praktikum ${PraktikumSyncService.instance.courseById(PresensiSyncService.instance.activeSession.courseId).name}',
             subtitle: _sessionSubtitle,
             titleSize: 12,
@@ -395,7 +395,7 @@ class _PraktikanTombolHadirPageState extends State<PraktikanTombolHadirPage> {
             gap: 12,
             children: [
               const PrakDisabledButton('Saya Hadir'),
-              LabOutlineButton(
+              NeuOutlineButton(
                 icon: 'qrcode',
                 label: 'Gunakan Pindai QR',
                 large: true,

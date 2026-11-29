@@ -5,6 +5,7 @@ import '../../../core/widgets/itlg_ui.dart';
 import '../../laboran/widgets/laboran_ui.dart';
 import '../praktikan_nav.dart';
 import '../praktikan_store.dart';
+import '../widgets/praktikan_ui.dart';
 
 /// Halaman Notifikasi Praktikan.
 class PraktikanNotifikasiPage extends StatefulWidget {
@@ -75,7 +76,7 @@ class _PraktikanNotifikasiPageState extends State<PraktikanNotifikasiPage> {
         Text(label, style: labText(12, w: kBold, c: ItlgColors.textSubtle)),
         // Notifikasi per kelompok di dalam satu "Kartu Daftar".
         if (items.isNotEmpty)
-          LabListCard(
+          NeuListCard(
             children: [
               for (final n in items)
                 _NotifCard(notif: n, onTap: () => _open(n)),
@@ -95,7 +96,7 @@ class _PraktikanNotifikasiPageState extends State<PraktikanNotifikasiPage> {
         final today = all.where((n) => n.isToday && _match(n)).toList();
         final earlier = all.where((n) => !n.isToday && _match(n)).toList();
 
-        return LabSubPage(
+        return NeuSubPage(
           onLogoTap: widget.nav.home,
           children: [
             Row(
@@ -126,7 +127,7 @@ class _PraktikanNotifikasiPageState extends State<PraktikanNotifikasiPage> {
                 ),
               ],
             ),
-            LabTabs(
+            NeuTabs(
               labels: ['Semua', 'Belum Dibaca ($unread)', 'Penting'],
               index: _tab,
               onChanged: (i) => setState(() => _tab = i),
@@ -161,15 +162,11 @@ class _NotifCard extends StatelessWidget {
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          color: LabColors.nestedBg,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: LabColors.nestedBorder, width: 1),
-        ),
+        decoration: PrakNeu.recessedBox(radius: 12),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            LabIconTile(notif.icon),
+            NeuIconTile(notif.icon),
             const SizedBox(width: 10),
             Expanded(
               child: LabColumn(

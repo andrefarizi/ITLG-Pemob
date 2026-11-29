@@ -96,10 +96,10 @@ class _AslabTambahPertemuanPageState extends State<AslabTambahPertemuanPage> {
   @override
   Widget build(BuildContext context) {
     final course = PraktikumSyncService.instance.courseById(widget.courseId);
-    return LabSubPage(
+    return NeuSubPage(
       onLogoTap: widget.nav.home,
       children: [
-        LabCard(
+        NeuCard(
           children: [
             LabOverline(
               overline: 'Praktikum ${course.name} • ${course.kelas}',
@@ -125,11 +125,7 @@ class _AslabTambahPertemuanPageState extends State<AslabTambahPertemuanPage> {
                 child: Container(
                   height: 48,
                   padding: const EdgeInsets.symmetric(horizontal: 14),
-                  decoration: BoxDecoration(
-                    color: ItlgColors.field,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
-                  ),
+                  decoration: PrakNeu.recessedBox(radius: 12),
                   child: Row(
                     children: [
                       const LabIcon(

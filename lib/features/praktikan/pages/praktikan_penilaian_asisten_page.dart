@@ -112,7 +112,7 @@ class _PraktikanPenilaianAsistenPageState
           caption: 'Asisten Lab • ${c.name} (${c.kelas})',
         );
 
-        return LabSubPage(
+        return NeuSubPage(
           onLogoTap: widget.nav.home,
           children: [
             if (!open)
@@ -121,7 +121,7 @@ class _PraktikanPenilaianAsistenPageState
                 text: 'Penilaian baru bisa diisi ketika masa praktikum sudah '
                     'selesai. Saat ini baru pertemuan $doneCount dari 12.',
               ),
-            LabCard(
+            NeuCard(
               children: [
                 const LabOverline(
                   overline: 'Evaluasi Kinerja Asisten',
@@ -140,7 +140,7 @@ class _PraktikanPenilaianAsistenPageState
                     behavior: HitTestBehavior.opaque,
                     onTap: () => widget.nav.penilaianAsisten(context, c,
                         open: true, replace: true),
-                    child: LabProgress(
+                    child: NeuProgress(
                       label: 'Masa praktikum',
                       value: '$doneCount / 12 pertemuan',
                       fraction: (doneCount / 12).clamp(0.0, 1.0),
@@ -149,7 +149,7 @@ class _PraktikanPenilaianAsistenPageState
                   ),
               ],
             ),
-            LabCard(
+            NeuCard(
               children: [
                 const Align(
                   alignment: Alignment.centerLeft,
@@ -164,7 +164,7 @@ class _PraktikanPenilaianAsistenPageState
                   ),
               ],
             ),
-            LabCard(
+            NeuCard(
               children: [
                 const Align(
                   alignment: Alignment.centerLeft,

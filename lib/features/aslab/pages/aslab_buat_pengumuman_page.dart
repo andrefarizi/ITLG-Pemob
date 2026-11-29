@@ -148,10 +148,10 @@ class _AslabBuatPengumumanPageState extends State<AslabBuatPengumumanPage> {
   Widget build(BuildContext context) {
     final tujuanList = _tujuan;
     final jadwalLabels = [for (final j in _jadwalOptions) j.$4];
-    return LabSubPage(
+    return NeuSubPage(
       onLogoTap: widget.nav.home,
       children: [
-        LabCard(
+        NeuCard(
           children: [
             const LabOverline(
               overline: 'Pengumuman & Perubahan Jadwal',
@@ -163,7 +163,7 @@ class _AslabBuatPengumumanPageState extends State<AslabBuatPengumumanPage> {
             ),
           ],
         ),
-        LabCard(
+        NeuCard(
           children: [
             const Align(
               alignment: Alignment.centerLeft,
@@ -222,7 +222,7 @@ class _AslabBuatPengumumanPageState extends State<AslabBuatPengumumanPage> {
           builder: (_, __) {
             final reqs = JadwalSyncService.instance.roomRequests;
             if (reqs.isEmpty) return const SizedBox.shrink();
-            return LabCard(
+            return NeuCard(
               gap: 12,
               children: [
                 const Align(
@@ -231,7 +231,7 @@ class _AslabBuatPengumumanPageState extends State<AslabBuatPengumumanPage> {
                       icon: 'door', text: 'Status Peminjaman Ruangan'),
                 ),
                 for (final r in reqs.take(4))
-                  LabRowCard(
+                  NeuRowCard(
                     gap: 8,
                     padding: const EdgeInsets.all(12),
                     children: [

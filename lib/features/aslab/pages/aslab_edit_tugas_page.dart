@@ -182,7 +182,7 @@ class _AslabEditTugasPageState extends State<AslabEditTugasPage> {
     final subsCount =
         sync.submissionsForCourse(c.id, widget.meetingNumber).length;
 
-    return LabSubPage(
+    return NeuSubPage(
       onLogoTap: widget.nav.home,
       children: [
         AslabEditHeader(
@@ -197,7 +197,7 @@ class _AslabEditTugasPageState extends State<AslabEditTugasPage> {
               : '$subsCount praktikan sudah mengumpulkan. Perubahan deadline atau '
                   'berkas akan dikirim sebagai notifikasi',
         ),
-        LabCard(
+        NeuCard(
           children: [
             const Align(
               alignment: Alignment.centerLeft,
@@ -226,7 +226,7 @@ class _AslabEditTugasPageState extends State<AslabEditTugasPage> {
                 onTap: _addFile,
               ),
             ),
-            LabOutlineButton(
+            NeuOutlineButton(
               icon: 'add_outline',
               label: 'Unggah Berkas',
               large: true,
@@ -259,7 +259,7 @@ class _AslabEditTugasPageState extends State<AslabEditTugasPage> {
               large: true,
               onTap: _save,
             ),
-            LabOutlineButton(
+            NeuOutlineButton(
               icon: 'delete_filled',
               label: 'Hapus Tugas',
               large: true,

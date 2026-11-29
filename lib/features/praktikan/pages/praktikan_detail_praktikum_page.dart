@@ -71,7 +71,7 @@ class _PraktikanDetailPraktikumPageState
     final c = _course;
     final nav = widget.nav;
     final doneCount = _meetings.length;
-    return LabSubPage(
+    return NeuSubPage(
       onLogoTap: nav.home,
       children: [
         _header(c, doneCount),
@@ -124,7 +124,7 @@ class _PraktikanDetailPraktikumPageState
             );
             final count = _sync.ratingCountForCourse(c.id);
             final avgLabel = _sync.averageRatingLabelForCourse(c.id);
-            return LabCard(
+            return NeuCard(
               children: [
                 PrakSpaceRow(
                   left: const LabSectionTitle(
@@ -143,7 +143,7 @@ class _PraktikanDetailPraktikumPageState
                           'dan tersinkron langsung ke sistem.',
                   style: labText(12, c: ItlgColors.textMuted),
                 ),
-                LabOutlineButton(
+                NeuOutlineButton(
                   icon: 'star',
                   label: myRating != null
                       ? 'Ubah Rating Asisten'
@@ -231,11 +231,7 @@ class _PraktikanDetailPraktikumPageState
   Widget _header(PrakCourse c, int doneCount) {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 23, 13, 28),
-      decoration: BoxDecoration(
-        color: ItlgColors.surfaceDark,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: ItlgShadows.outline,
-      ),
+      decoration: PrakNeu.card(radius: 24),
       child: LabColumn(
         gap: 16,
         children: [
@@ -307,11 +303,7 @@ class _ListCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      decoration: BoxDecoration(
-        color: ItlgColors.surfaceDark,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: ItlgShadows.outline,
-      ),
+      decoration: PrakNeu.card(radius: 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -319,7 +311,7 @@ class _ListCard extends StatelessWidget {
             DecoratedBox(
               decoration: BoxDecoration(
                 border: i < children.length - 1
-                    ? const Border(bottom: BorderSide(color: LabColors.line))
+                    ? const Border(bottom: BorderSide(color: PrakNeu.divider))
                     : null,
               ),
               child: children[i],
@@ -405,11 +397,10 @@ class _InfoBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InnerShadowBox(
-      radius: 12,
+    return Container(
       height: 64,
-      color: ItlgColors.surfaceDark,
       padding: const EdgeInsets.fromLTRB(15, 12, 10, 12),
+      decoration: PrakNeu.recessedBox(radius: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -462,11 +453,12 @@ class _FixedTab extends StatelessWidget {
         height: 39,
         padding: const EdgeInsets.symmetric(horizontal: 10),
         alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: selected ? ItlgColors.primary : LabColors.chipIdle,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: selected ? ItlgShadows.primary : ItlgShadows.outline,
-        ),
+        decoration: selected
+            ? BoxDecoration(
+                color: ItlgColors.primary,
+                borderRadius: BorderRadius.circular(12),
+              )
+            : PrakNeu.button(radius: 12),
         child: Text(
           label,
           maxLines: 1,

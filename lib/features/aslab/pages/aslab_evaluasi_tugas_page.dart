@@ -142,7 +142,7 @@ class _AslabEvaluasiTugasPageState extends State<AslabEvaluasiTugasPage> {
             (meeting != null && meeting.tugasDeadline.isNotEmpty)
                 ? meeting.tugasDeadline
                 : course.tugasDeadline;
-        return LabSubPage(
+        return NeuSubPage(
           onLogoTap: widget.nav.home,
           children: [
             LabTitle(
@@ -168,7 +168,7 @@ class _AslabEvaluasiTugasPageState extends State<AslabEvaluasiTugasPage> {
                 if (i != null && mounted) setState(() => _tab = i);
               },
             ),
-            LabCard(
+            NeuCard(
               children: [
                 PrakSpaceRow(
                   left: LabTag.red('Tugas ${widget.meetingNumber}'),
@@ -179,19 +179,19 @@ class _AslabEvaluasiTugasPageState extends State<AslabEvaluasiTugasPage> {
                       'Tugas ${widget.meetingNumber} : ', ''),
                   style: labText(16, w: kBold, c: Colors.black),
                 ),
-                LabStatRow(
+                NeuStatRow(
                   stats: [
-                    LabStat(
+                    NeuStat(
                       icon: 'file',
                       label: 'Terkumpul',
                       value: '$totalCount',
                     ),
-                    LabStat(
+                    NeuStat(
                       icon: 'check',
                       label: 'Dinilai',
                       value: '$gradedCount',
                     ),
-                    LabStat(
+                    NeuStat(
                       icon: 'clock',
                       label: 'Menunggu',
                       value: '$waitingCount',
@@ -200,7 +200,7 @@ class _AslabEvaluasiTugasPageState extends State<AslabEvaluasiTugasPage> {
                 ),
               ],
             ),
-            LabTabs(
+            NeuTabs(
               labels: ['Menunggu ($waitingCount)', 'Sudah Dinilai', 'Terlambat'],
               index: _tab,
               onChanged: (i) => setState(() => _tab = i),
@@ -258,7 +258,7 @@ class _SubmissionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = item.student;
-    return LabCard(
+    return NeuCard(
       children: [
         Row(
           children: [
@@ -290,7 +290,7 @@ class _SubmissionCard extends StatelessWidget {
           ],
         ),
         LabButtonPair(
-          left: LabOutlineButton(
+          left: NeuOutlineButton(
               icon: 'download', label: 'Unduh Tugas', onTap: onDownload),
           right: LabPrimaryButton(
             icon: 'pencil',

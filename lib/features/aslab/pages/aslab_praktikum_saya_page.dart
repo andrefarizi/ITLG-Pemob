@@ -152,18 +152,14 @@ class _CourseCard extends StatelessWidget {
       child: Container(
         constraints: const BoxConstraints(minHeight: 270),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
-        decoration: BoxDecoration(
-          color: ItlgColors.surfaceDark,
-          borderRadius: BorderRadius.circular(24),
-          boxShadow: ItlgShadows.outline,
-        ),
+        decoration: PrakNeu.card(radius: 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const LabIconTile('book_open'),
+                const NeuIconTile('book_open'),
                 LabTag.blue(
                   course.kelas.contains(' - ')
                       ? course.kelas.split(' - ').last
@@ -185,7 +181,7 @@ class _CourseCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 10),
-            LabProgress(
+            NeuProgress(
               label: 'Pertemuan',
               value: '${course.meetings.length} / 12',
               fraction: (course.meetings.length / 12).clamp(0.0, 1.0),
