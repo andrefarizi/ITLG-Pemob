@@ -178,6 +178,25 @@ class ItlgCard extends StatelessWidget {
   }
 }
 
+/// Durasi standar animasi bottom sheet.
+const Duration kItlgSheetDuration = Duration(milliseconds: 280);
+
+/// Transisi bottom sheet: meluncur dari bawah saat dibuka dan turun saat
+/// ditutup. Dipakai pada `transitionBuilder` milik `showGeneralDialog`.
+Widget itlgSheetTransition(Animation<double> anim, Widget child) {
+  return SlideTransition(
+    position: Tween<Offset>(begin: const Offset(0, 1), end: Offset.zero)
+        .animate(
+      CurvedAnimation(
+        parent: anim,
+        curve: Curves.easeOutCubic,
+        reverseCurve: Curves.easeInCubic,
+      ),
+    ),
+    child: child,
+  );
+}
+
 /// Tombol navigasi kembali berbentuk lingkaran.
 class ItlgBackButton extends StatelessWidget {
   final VoidCallback? onTap;

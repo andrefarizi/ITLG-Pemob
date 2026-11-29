@@ -1651,11 +1651,11 @@ Future<int?> prakShowPicker(
     barrierDismissible: true,
     barrierLabel: title,
     barrierColor: const Color(0x660A0B0C),
-    transitionDuration: const Duration(milliseconds: 250),
+    transitionDuration: kItlgSheetDuration,
     pageBuilder: (_, __, ___) => const SizedBox.shrink(),
-    transitionBuilder: (sheetContext, anim, _, __) => FadeTransition(
-      opacity: CurvedAnimation(parent: anim, curve: Curves.easeOut),
-      child: Align(
+    transitionBuilder: (sheetContext, anim, _, __) => itlgSheetTransition(
+      anim,
+      Align(
         alignment: Alignment.bottomCenter,
         child: ConstrainedBox(
           // Daftar panjang (mis. 48 slot jadwal) harus bisa di-scroll

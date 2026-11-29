@@ -122,9 +122,9 @@ Future<int?> dosenShowPicker(
     barrierDismissible: true,
     barrierLabel: title,
     barrierColor: kDosenScrim,
-    transitionDuration: const Duration(milliseconds: 250),
+    transitionDuration: kItlgSheetDuration,
     pageBuilder: (_, __, ___) => const SizedBox.shrink(),
-    transitionBuilder: (sheetContext, anim, _, __) => _fade(
+    transitionBuilder: (sheetContext, anim, _, __) => itlgSheetTransition(
       anim,
       Align(
         alignment: Alignment.bottomCenter,

@@ -21,11 +21,11 @@ Future<T?> _showSheet<T>(
     barrierDismissible: true,
     barrierLabel: title,
     barrierColor: const Color(0x660A0B0C),
-    transitionDuration: const Duration(milliseconds: 250),
+    transitionDuration: kItlgSheetDuration,
     pageBuilder: (_, __, ___) => const SizedBox.shrink(),
-    transitionBuilder: (sheetContext, anim, _, __) => FadeTransition(
-      opacity: CurvedAnimation(parent: anim, curve: Curves.easeOut),
-      child: Align(
+    transitionBuilder: (sheetContext, anim, _, __) => itlgSheetTransition(
+      anim,
+      Align(
         alignment: Alignment.bottomCenter,
         child: Material(
           color: ItlgColors.surfaceWhite,
