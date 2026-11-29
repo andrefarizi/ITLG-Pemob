@@ -541,24 +541,33 @@ class _OptionRow extends StatelessWidget {
                 width: 1.5,
               ),
             )
-          : PrakNeu.recessedBox(radius: 12),
+          : PrakNeu.subCard(radius: 12),
       child: Row(
         children: [
           GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: onSetKey,
-            child: Container(
-              width: 26,
-              height: 26,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: isKey ? ItlgColors.primary : PrakNeu.recessedDeep,
-                shape: BoxShape.circle,
-              ),
-              child: Text(letter,
-                  style: labText(12,
-                      w: kBold, c: isKey ? Colors.white : ItlgColors.text)),
-            ),
+            child: isKey
+                ? Container(
+                    width: 26,
+                    height: 26,
+                    alignment: Alignment.center,
+                    decoration: const BoxDecoration(
+                      color: ItlgColors.primary,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Text(letter,
+                        style: labText(12, w: kBold, c: Colors.white)),
+                  )
+                : NeuSubWell(
+                    width: 26,
+                    height: 26,
+                    radius: 13,
+                    child: Center(
+                      child: Text(letter,
+                          style: labText(12, w: kBold, c: ItlgColors.text)),
+                    ),
+                  ),
           ),
           const SizedBox(width: 10),
           Expanded(

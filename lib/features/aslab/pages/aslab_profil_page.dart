@@ -286,7 +286,7 @@ class _SettingItem extends StatelessWidget {
       child: Container(
         constraints: const BoxConstraints(minHeight: 58),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-        decoration: PrakNeu.recessedBox(radius: 12),
+        decoration: PrakNeu.subCard(radius: 12),
         child: Row(
           children: [
             NeuIconTile(icon),
@@ -311,7 +311,7 @@ class _SettingItem extends StatelessWidget {
   }
 }
 
-/// Toggle dengan knop putih.
+/// Toggle dengan knop putih (gaya Light Neumorphism).
 class _Toggle extends StatelessWidget {
   final bool value;
   final ValueChanged<bool> onChanged;
@@ -319,33 +319,44 @@ class _Toggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final knob = AnimatedAlign(
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOut,
+      alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+      child: Container(
+        width: 18,
+        height: 18,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white, width: 1),
+          boxShadow: PrakNeu.subRaised,
+        ),
+      ),
+    );
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => onChanged(!value),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        curve: Curves.easeOut,
-        width: 40,
-        height: 22,
-        padding: const EdgeInsets.all(2),
-        decoration: BoxDecoration(
-          color: value ? ItlgColors.primary : PrakNeu.recessedDeep,
-          borderRadius: BorderRadius.circular(11),
-        ),
-        child: AnimatedAlign(
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeOut,
-          alignment: value ? Alignment.centerRight : Alignment.centerLeft,
-          child: Container(
-            width: 18,
-            height: 18,
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
+      child: value
+          ? Container(
+              width: 40,
+              height: 22,
+              padding: const EdgeInsets.all(2),
+              decoration: BoxDecoration(
+                color: ItlgColors.primary,
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: knob,
+            )
+          : InnerShadowBox(
+              width: 40,
+              height: 22,
+              radius: 11,
+              color: const Color(0xFFECECEE),
+              shadows: PrakNeu.trackInner,
+              padding: const EdgeInsets.all(2),
+              child: knob,
             ),
-          ),
-        ),
-      ),
     );
   }
 }

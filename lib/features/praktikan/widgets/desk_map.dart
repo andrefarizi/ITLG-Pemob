@@ -22,18 +22,15 @@ class PrakDeskMap extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return NeuSubWell(
+      radius: 14,
       padding: const EdgeInsets.all(14),
-      decoration: PrakNeu.recessedBox(radius: 14),
       child: Column(
         children: [
           Container(
             height: 25,
             alignment: Alignment.center,
-            decoration: PrakNeu.recessedBox(
-              radius: 8,
-              color: PrakNeu.recessedDeep,
-            ),
+            decoration: PrakNeu.subCard(radius: 8),
             child: Text(
               'Meja Asisten & Layar Proyektor',
               maxLines: 1,
@@ -91,16 +88,16 @@ class _Desk extends StatelessWidget {
       return GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap == null ? null : () => onTap!(number),
-        child: Container(
+        child: InnerShadowBox(
           width: 40,
           height: 40,
-          alignment: Alignment.center,
-          decoration: PrakNeu.recessedBox(
-            radius: 10,
-            color: PrakNeu.recessedDeep,
+          radius: 10,
+          color: const Color(0xFFF2F2F4),
+          shadows: PrakNeu.innerSoft,
+          child: Center(
+            child: Text(label,
+                style: labText(12, w: kBold, c: ItlgColors.textSubtle)),
           ),
-          child: Text(label,
-              style: labText(12, w: kBold, c: ItlgColors.textSubtle)),
         ),
       );
     }
@@ -108,18 +105,22 @@ class _Desk extends StatelessWidget {
     final Color bg;
     final Color fg;
     final Border? border;
+    final List<BoxShadow>? shadows;
     if (selected) {
       bg = ItlgColors.primary;
       fg = Colors.white;
       border = null;
+      shadows = PrakShadows.daySelected;
     } else if (status == PrakDesk.broken) {
       bg = LabColors.tagRedBg;
       fg = ItlgColors.primary;
       border = null;
+      shadows = null;
     } else {
-      bg = PrakNeu.canvas;
+      bg = Colors.white;
       fg = ItlgColors.text;
-      border = Border.all(color: Colors.white.withValues(alpha: 0.75), width: 1);
+      border = Border.all(color: Colors.white, width: 1.2);
+      shadows = PrakNeu.subRaised;
     }
 
     return GestureDetector(
@@ -135,6 +136,7 @@ class _Desk extends StatelessWidget {
           color: bg,
           borderRadius: BorderRadius.circular(10),
           border: border,
+          boxShadow: shadows,
         ),
         child: Text(label, style: labText(12, w: kBold, c: fg)),
       ),
@@ -177,14 +179,14 @@ class _Legend extends StatelessWidget {
       height: 14,
       decoration: BoxDecoration(
         color: switch (kind) {
-          0 => PrakNeu.canvas,
-          1 => PrakNeu.recessedDeep,
+          0 => Colors.white,
+          1 => const Color(0xFFF5F5F5),
           2 => ItlgColors.primary,
           _ => LabColors.tagRedBg,
         },
         borderRadius: BorderRadius.circular(4),
         border: kind == 0 || kind == 1
-            ? Border.all(color: Colors.white.withValues(alpha: 0.7), width: 1)
+            ? Border.all(color: PrakNeu.innerBorder, width: 1)
             : null,
       ),
     );

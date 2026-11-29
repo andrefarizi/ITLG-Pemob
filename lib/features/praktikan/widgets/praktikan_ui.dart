@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 
 import '../../../core/services/praktikum_sync_service.dart';
 import '../../../core/services/presensi_sync_service.dart';
@@ -7,76 +6,190 @@ import '../../../core/widgets/itlg_ui.dart';
 import '../../laboran/widgets/laboran_ui.dart';
 import 'prak_google_map.dart';
 
-/// Komponen khusus halaman Praktikan & sistem Neumorphism bersama Aslab.
+/// Komponen khusus halaman Praktikan & Aslab (permukaan putih bersih).
 
-// Token Neumorphism (Praktikan & Aslab)
+// Token Permukaan Putih (Praktikan & Aslab)
 
 class PrakNeu {
   PrakNeu._();
 
-  /// Warna dasar canvas halaman dan permukaan card utama (selaras).
-  static const Color canvas = Color(0xFFEEF0F4);
+  /// Warna dasar permukaan kartu utama (putih porselen bersih agar highlight #FFFFFF terlihat hidup).
+  static const Color canvas = Color(0xFFF9F9FA);
 
-  /// Permukaan cekung/flat untuk elemen di dalam card, input, dan track.
-  static const Color recessed = Color(0xFFE6E9EF);
+  /// Permukaan cekung halus untuk sub-metrik, kotak info, dan kolom isian.
+  static const Color recessed = Color(0xFFF7F7F8);
 
-  /// Permukaan sedikit lebih redup untuk slot terisi/nonaktif.
-  static const Color recessedDeep = Color(0xFFDCE1EA);
+  /// Permukaan netral lembut non-cool-grey untuk indikator track / slot terisi.
+  static const Color recessedDeep = Color(0xFFF1F1F3);
 
-  /// Border dalam tipis 1px pada elemen recessed/flat.
-  static final Color innerBorder = Colors.white.withValues(alpha: 0.6);
+  /// Border halus untuk tombol sekunder / garis bantu.
+  static const Color innerBorder = Color(0xFFEAECEF);
 
-  /// Garis pemisah lembut di atas permukaan neumorphism.
-  static const Color divider = Color(0xFFDADFE8);
+  /// Garis pemisah netral lembut.
+  static const Color divider = Color(0xFFEEEEEE);
 
-  /// Kalibrasi dual shadow halus untuk outer card dan tombol interaktif.
-  static final List<BoxShadow> raised = [
+  /// Bayangan halus kartu dan tombol putih (selaras dengan Laboran & Dosen).
+  static const List<BoxShadow> raised = ItlgShadows.outline;
+
+  /// Bayangan timbul lembut untuk subcard interaktif di dalam kartu utama (referensi Light Neumorphism).
+  static const List<BoxShadow> subRaised = [
     BoxShadow(
-      offset: const Offset(-4, -4),
-      blurRadius: 11,
-      color: Colors.white.withValues(alpha: 0.85),
+      offset: Offset(-2.5, -2.5),
+      blurRadius: 5.5,
+      color: Colors.white,
     ),
     BoxShadow(
-      offset: const Offset(4, 4),
-      blurRadius: 11,
-      color: const Color(0xFFD1D9E6).withValues(alpha: 0.75),
+      offset: Offset(2.5, 3),
+      blurRadius: 6.5,
+      color: Color(0x13000000),
     ),
   ];
 
-  /// Dekorasi outer card utama (extruded).
+  /// Bibir luar sangat tipis pada subcard cekung (sculpted light well).
+  static const List<BoxShadow> subLip = [
+    BoxShadow(
+      offset: Offset(-1.5, -1.5),
+      blurRadius: 3.5,
+      color: Colors.white,
+    ),
+    BoxShadow(
+      offset: Offset(1.5, 2),
+      blurRadius: 4.5,
+      color: Color(0x0C000000),
+    ),
+  ];
+
+  /// Bayangan dalam lembut untuk subcard cekung, kotak ikon, dan kolom input.
+  static const List<BoxShadow> innerSoft = [
+    BoxShadow(
+      offset: Offset(2.5, 2.5),
+      blurRadius: 5,
+      color: Color(0x14000000),
+    ),
+    BoxShadow(
+      offset: Offset(-2.5, -2.5),
+      blurRadius: 5,
+      color: Colors.white,
+    ),
+  ];
+
+  /// Bayangan dalam untuk alur progress bar & track toggle.
+  static const List<BoxShadow> trackInner = [
+    BoxShadow(
+      offset: Offset(1.5, 1.5),
+      blurRadius: 3,
+      color: Color(0x18000000),
+    ),
+    BoxShadow(
+      offset: Offset(-1.5, -1.5),
+      blurRadius: 3,
+      color: Colors.white,
+    ),
+  ];
+
+  /// Dekorasi outer card utama (putih porselen bersih + rim putih + bayangan halus).
   static BoxDecoration card({double radius = 24, Color? color}) =>
       BoxDecoration(
         color: color ?? canvas,
         borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: Colors.white, width: 1.2),
         boxShadow: raised,
       );
 
-  /// Dekorasi tombol sekunder / kontrol interaktif (extruded).
+  /// Dekorasi subcard putih timbul lembut untuk elemen interaktif di dalam kartu utama.
+  static BoxDecoration subCard({
+    double radius = 12,
+    Color? color,
+    Color? borderColor,
+    double borderWidth = 1.2,
+  }) =>
+      BoxDecoration(
+        color: color ?? Colors.white,
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(
+          color: borderColor ?? Colors.white,
+          width: borderWidth,
+        ),
+        boxShadow: subRaised,
+      );
+
+  /// Dekorasi tombol sekunder / kontrol interaktif (putih bersih).
   static BoxDecoration button({double radius = 12, Color? color}) =>
       BoxDecoration(
-        color: color ?? canvas,
+        color: color ?? Colors.white,
         borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: Colors.white, width: 1.2),
         boxShadow: raised,
       );
 
-  /// Dekorasi elemen di dalam card, input field, atau track (recessed/flat).
+  /// Dekorasi elemen di dalam card (tactile light neumorphism).
   static BoxDecoration recessedBox({
     double radius = 12,
     Color? color,
     Color? borderColor,
-    double borderWidth = 1,
+    double borderWidth = 1.1,
   }) =>
       BoxDecoration(
-        color: color ?? recessed,
+        color: color ?? Colors.white,
         borderRadius: BorderRadius.circular(radius),
         border: Border.all(
-          color: borderColor ?? innerBorder,
+          color: borderColor ?? Colors.white,
           width: borderWidth,
         ),
+        boxShadow: borderColor != null ? subLip : subRaised,
       );
 }
 
-// Kerangka & Kartu Neumorphism Reusable (Praktikan & Aslab)
+/// Kontainer cekung lembut (sculpted light well) sesuai referensi Light Neumorphism.
+class NeuSubWell extends StatelessWidget {
+  final double radius;
+  final double? width;
+  final double? height;
+  final EdgeInsetsGeometry? padding;
+  final Color color;
+  final Color? borderColor;
+  final double borderWidth;
+  final bool recessed;
+  final Widget? child;
+
+  const NeuSubWell({
+    super.key,
+    this.radius = 12,
+    this.width,
+    this.height,
+    this.padding,
+    this.color = PrakNeu.recessed,
+    this.borderColor,
+    this.borderWidth = 1.0,
+    this.recessed = true,
+    this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(
+          color: borderColor ?? Colors.white,
+          width: borderWidth,
+        ),
+        boxShadow: recessed ? PrakNeu.subLip : const [],
+      ),
+      child: InnerShadowBox(
+        radius: radius,
+        width: width,
+        height: height,
+        padding: padding,
+        color: recessed ? color : Colors.white,
+        shadows: recessed ? PrakNeu.innerSoft : const [],
+        child: child,
+      ),
+    );
+  }
+}
+
+// Kerangka & Kartu Reusable (selaras dengan Laboran & Dosen)
 
 class NeuTopBar extends StatelessWidget {
   final VoidCallback? onLogoTap;
@@ -84,74 +197,7 @@ class NeuTopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final top = MediaQuery.of(context).padding.top;
-    return Container(
-      height: top + kLabTopBarBody,
-      padding: EdgeInsets.fromLTRB(19, top, 18, 14),
-      decoration: BoxDecoration(
-        color: PrakNeu.canvas,
-        border: const Border(
-          bottom: BorderSide(color: PrakNeu.divider, width: 1),
-        ),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: onLogoTap,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const ItlgLogoMark(size: 28.6),
-                const SizedBox(width: 6.5),
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'ITLG',
-                      style: ItlgText.style(
-                        size: 14.82,
-                        weight: FontWeight.w800,
-                        fontStyle: FontStyle.italic,
-                        height: 1.2,
-                      ),
-                    ),
-                    Text('Mobile', style: labText(11.12)),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const Spacer(),
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => labOpenGyro(context),
-            child: Container(
-              width: 146,
-              height: 38.12,
-              decoration: PrakNeu.button(radius: 24),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Image.asset(
-                    'assets/gyro/gyro_avatar.png',
-                    width: 34,
-                    height: 34,
-                    fit: BoxFit.contain,
-                    filterQuality: FilterQuality.medium,
-                  ),
-                  const SizedBox(width: 5),
-                  Text('Tanya Gyro',
-                      style: labText(14.18, w: kBold, c: LabColors.gyroText)),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
+    return LabTopBar(onLogoTap: onLogoTap);
   }
 }
 
@@ -162,25 +208,7 @@ class NeuBackButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onTap ?? () => Navigator.of(context).maybePop(),
-      child: Container(
-        width: size,
-        height: size,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: PrakNeu.canvas,
-          shape: BoxShape.circle,
-          boxShadow: PrakNeu.raised,
-        ),
-        child: const Icon(
-          Icons.arrow_back_ios_new_rounded,
-          size: 18,
-          color: ItlgColors.primary,
-        ),
-      ),
-    );
+    return LabBackButton(onTap: onTap);
   }
 }
 
@@ -200,39 +228,11 @@ class NeuSubPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bar = labTopBarHeight(context);
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark
-          .copyWith(statusBarColor: Colors.transparent),
-      child: Scaffold(
-        backgroundColor: PrakNeu.canvas,
-        body: Stack(
-          children: [
-            Positioned.fill(
-              child: SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(
-                  16,
-                  bar + 57,
-                  16,
-                  56 + MediaQuery.of(context).padding.bottom,
-                ),
-                child: LabColumn(gap: gap, children: children),
-              ),
-            ),
-            Positioned(
-              left: 0,
-              right: 0,
-              top: 0,
-              child: NeuTopBar(onLogoTap: onLogoTap),
-            ),
-            Positioned(
-              left: 16,
-              top: bar + 7,
-              child: NeuBackButton(onTap: onBack),
-            ),
-          ],
-        ),
-      ),
+    return LabSubPage(
+      onLogoTap: onLogoTap,
+      gap: gap,
+      onBack: onBack,
+      children: children,
     );
   }
 }
@@ -251,70 +251,10 @@ class NeuNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final inset = MediaQuery.of(context).padding.bottom;
-    return Container(
-      padding: EdgeInsets.fromLTRB(12, 10, 12, inset > 22 ? inset : 22),
-      decoration: BoxDecoration(
-        color: PrakNeu.canvas,
-        border: const Border(
-          top: BorderSide(color: PrakNeu.divider, width: 1),
-        ),
-        boxShadow: [
-          BoxShadow(
-            offset: const Offset(0, -3),
-            blurRadius: 10,
-            color: Colors.white.withValues(alpha: 0.7),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          for (var i = 0; i < items.length; i++)
-            Expanded(
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => onChanged(i),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      curve: Curves.easeOut,
-                      width: 52,
-                      height: 32,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: i == index
-                            ? ItlgColors.primary
-                            : Colors.transparent,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: LabIcon(
-                        'nav_${items[i].icon}',
-                        size: 20,
-                        color: i == index ? Colors.white : ItlgColors.textSubtle,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      items[i].label,
-                      maxLines: 1,
-                      overflow: TextOverflow.clip,
-                      softWrap: false,
-                      style: labText(
-                        11,
-                        w: i == index ? kBold : kMedium,
-                        c: i == index
-                            ? ItlgColors.primary
-                            : ItlgColors.textSubtle,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-        ],
-      ),
+    return LabNavBar(
+      items: items,
+      index: index,
+      onChanged: onChanged,
     );
   }
 }
@@ -369,17 +309,16 @@ class NeuIconTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return NeuSubWell(
       width: size,
       height: size,
-      alignment: Alignment.center,
-      decoration: PrakNeu.recessedBox(radius: size / 4),
-      child: LabIcon(icon, size: iconSize, color: color),
+      radius: size / 4,
+      child: Center(child: LabIcon(icon, size: iconSize, color: color)),
     );
   }
 }
 
-/// Kontainer cekung/flat di dalam card (tanpa dual shadow).
+/// Kontainer cekung lembut di dalam card (sculpted light well).
 class NeuInsetBox extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -392,16 +331,16 @@ class NeuInsetBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return NeuSubWell(
       width: double.infinity,
+      radius: 12,
       padding: padding,
-      decoration: PrakNeu.recessedBox(radius: 12),
       child: child,
     );
   }
 }
 
-/// Sub-metrik statistik bergaya recessed/flat.
+/// Sub-metrik statistik bergaya sculpted light well.
 class NeuStat extends StatelessWidget {
   final String icon;
   final String label;
@@ -416,10 +355,10 @@ class NeuStat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return NeuSubWell(
       height: 60,
+      radius: 12,
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-      decoration: PrakNeu.recessedBox(radius: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -455,7 +394,7 @@ class NeuStatRow extends StatelessWidget {
   }
 }
 
-/// Progress bar dengan track recessed (#E6E9EF + border putih tipis).
+/// Progress bar dengan indikator bersih.
 class NeuProgress extends StatelessWidget {
   final String label;
   final String value;
@@ -489,7 +428,7 @@ class NeuProgress extends StatelessWidget {
   }
 }
 
-/// Item daftar: extruded bila berdiri sendiri, recessed/flat bila [flat] = true.
+/// Item daftar: outer card bila berdiri sendiri, subcard putih timbul lembut bila [flat] = true.
 class NeuListItem extends StatelessWidget {
   final Widget leading;
   final String title;
@@ -519,7 +458,7 @@ class NeuListItem extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 58),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
         decoration: flat
-            ? PrakNeu.recessedBox(radius: 12)
+            ? PrakNeu.subCard(radius: 14)
             : PrakNeu.card(radius: 16),
         child: Row(
           children: [
@@ -567,7 +506,7 @@ class NeuListCard extends StatelessWidget {
   }
 }
 
-/// Inner row card (recessed/flat, tanpa dual shadow) di dalam [NeuListCard].
+/// Inner row card (subcard putih timbul lembut) di dalam [NeuListCard].
 class NeuRowCard extends StatelessWidget {
   final List<Widget> children;
   final double gap;
@@ -588,7 +527,7 @@ class NeuRowCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final card = Container(
       padding: padding,
-      decoration: PrakNeu.recessedBox(radius: radius),
+      decoration: PrakNeu.subCard(radius: radius),
       child: LabColumn(gap: gap, children: children),
     );
     if (onTap == null) return card;
@@ -639,6 +578,7 @@ class NeuTabs extends StatelessWidget {
                     ? BoxDecoration(
                         color: ItlgColors.primary,
                         borderRadius: BorderRadius.circular(12),
+                        boxShadow: ItlgShadows.primary,
                       )
                     : PrakNeu.button(radius: 12),
                 child: Text(
@@ -658,7 +598,7 @@ class NeuTabs extends StatelessWidget {
   }
 }
 
-/// Tombol sekunder neumorphism (#EEF0F4 + dual shadow halus, teks/ikon marun).
+/// Tombol sekunder putih bersih dengan teks/ikon marun.
 class NeuOutlineButton extends StatelessWidget {
   final String icon;
   final String label;
@@ -718,10 +658,10 @@ class NeuPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return NeuSubWell(
       height: 24,
+      radius: 12,
       padding: const EdgeInsets.symmetric(horizontal: 10),
-      decoration: PrakNeu.recessedBox(radius: 12),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -896,13 +836,15 @@ class PrakBookTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return NeuSubWell(
       width: 36,
       height: 36.5,
-      alignment: Alignment.center,
-      decoration: PrakNeu.recessedBox(radius: 9.1, color: color),
-      child: child ??
-          const LabIcon('book_solid', size: 27.4, color: ItlgColors.primaryDark),
+      radius: 9.1,
+      color: color,
+      child: Center(
+        child: child ??
+            const LabIcon('book_solid', size: 27.4, color: ItlgColors.primaryDark),
+      ),
     );
   }
 }
@@ -926,12 +868,11 @@ class PrakFileIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return NeuSubWell(
       width: 34,
       height: 34,
-      alignment: Alignment.center,
-      decoration: PrakNeu.recessedBox(radius: radius, color: PrakNeu.canvas),
-      child: LabIcon(icon, size: iconSize, color: color),
+      radius: radius,
+      child: Center(child: LabIcon(icon, size: iconSize, color: color)),
     );
   }
 }
@@ -1062,10 +1003,10 @@ class PrakTimerPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return NeuSubWell(
       height: 24,
+      radius: 12,
       padding: const EdgeInsets.symmetric(horizontal: 10),
-      decoration: PrakNeu.recessedBox(radius: 12),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -1212,7 +1153,7 @@ class PrakSessionMeta extends StatelessWidget {
   }
 }
 
-/// Batang progress recessed (#E6E9EF + border putih tipis) tanpa label.
+/// Batang progress tanpa label (alur cekung halus gaya Light Neumorphism).
 class PrakTrack extends StatelessWidget {
   final double fraction;
   final Color color;
@@ -1220,17 +1161,21 @@ class PrakTrack extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 7,
-      decoration: PrakNeu.recessedBox(radius: 4),
-      clipBehavior: Clip.antiAlias,
-      child: FractionallySizedBox(
-        alignment: Alignment.centerLeft,
-        widthFactor: fraction.clamp(0.0, 1.0),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(3.5),
+    return InnerShadowBox(
+      height: 8,
+      radius: 4,
+      color: PrakNeu.recessedDeep,
+      shadows: PrakNeu.trackInner,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(4),
+        child: FractionallySizedBox(
+          alignment: Alignment.centerLeft,
+          widthFactor: fraction.clamp(0.0, 1.0),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: color,
+              borderRadius: BorderRadius.circular(4),
+            ),
           ),
         ),
       ),
@@ -1261,7 +1206,7 @@ class PrakBigScore extends StatelessWidget {
   }
 }
 
-/// Kotak ikon recessed di dalam kartu neumorphism.
+/// Kotak ikon recessed di dalam kartu neumorphism (sculpted light well).
 class PrakIconWell extends StatelessWidget {
   final String icon;
   final Color color;
@@ -1270,12 +1215,11 @@ class PrakIconWell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Center(
-      child: Container(
+      child: NeuSubWell(
         width: 80,
         height: 80,
-        alignment: Alignment.center,
-        decoration: PrakNeu.recessedBox(radius: 20),
-        child: LabIcon(icon, size: 38, color: color),
+        radius: 20,
+        child: Center(child: LabIcon(icon, size: 38, color: color)),
       ),
     );
   }
@@ -1519,18 +1463,13 @@ class _PrakInputState extends State<PrakInput> {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 180),
+    return NeuSubWell(
       height: 48,
+      radius: 12,
       padding: const EdgeInsets.symmetric(horizontal: 14),
-      decoration: BoxDecoration(
-        color: _isFocused ? const Color(0xFFF5F7FA) : PrakNeu.recessed,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: _isFocused ? ItlgColors.primary : PrakNeu.innerBorder,
-          width: _isFocused ? 1.5 : 1.0,
-        ),
-      ),
+      recessed: !_isFocused,
+      borderColor: _isFocused ? ItlgColors.primary : Colors.white,
+      borderWidth: _isFocused ? 1.5 : 1.0,
       child: Row(
         children: [
           if (widget.leadingIcon != null) ...[
@@ -1599,10 +1538,10 @@ class PrakSelect extends StatelessWidget {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: Container(
+      child: NeuSubWell(
         height: 48,
+        radius: 12,
         padding: const EdgeInsets.symmetric(horizontal: 16),
-        decoration: PrakNeu.recessedBox(radius: 12),
         child: Row(
           children: [
             Expanded(
@@ -1682,18 +1621,13 @@ class _PrakTextAreaState extends State<PrakTextArea> {
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 180),
+    return NeuSubWell(
       height: widget.height,
+      radius: 12,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: _isFocused ? const Color(0xFFF5F7FA) : PrakNeu.recessed,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: _isFocused ? ItlgColors.primary : PrakNeu.innerBorder,
-          width: _isFocused ? 1.5 : 1.0,
-        ),
-      ),
+      recessed: !_isFocused,
+      borderColor: _isFocused ? ItlgColors.primary : Colors.white,
+      borderWidth: _isFocused ? 1.5 : 1.0,
       child: TextField(
         controller: widget.controller,
         focusNode: _focusNode,
@@ -1742,10 +1676,10 @@ class PrakUploadBox extends StatelessWidget {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: Container(
+      child: NeuSubWell(
         width: double.infinity,
+        radius: 12,
         padding: const EdgeInsets.all(20),
-        decoration: PrakNeu.recessedBox(radius: 12),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -1756,10 +1690,7 @@ class PrakUploadBox extends StatelessWidget {
                 width: 60,
                 height: 60,
                 alignment: Alignment.center,
-                decoration: PrakNeu.recessedBox(
-                  radius: 14,
-                  color: PrakNeu.canvas,
-                ),
+                decoration: PrakNeu.subCard(radius: 14),
                 child: const LabIcon('cloud_upload_outlined',
                     size: 36, color: ItlgColors.primary),
               ),
@@ -1777,7 +1708,7 @@ class PrakUploadBox extends StatelessWidget {
   }
 }
 
-/// Baris berkas di dalam kartu (recessed/flat): ikon tugas, nama, keterangan, aksi.
+/// Baris berkas di dalam kartu (subcard timbul lembut): ikon tugas, nama, keterangan, aksi.
 class PrakFileItem extends StatelessWidget {
   final String name;
   final String meta;
@@ -1797,7 +1728,7 @@ class PrakFileItem extends StatelessWidget {
     return Container(
       constraints: const BoxConstraints(minHeight: 56),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-      decoration: PrakNeu.recessedBox(radius: 12),
+      decoration: PrakNeu.subCard(radius: 12),
       child: Row(
         children: [
           const PrakFileIcon(),
@@ -1862,8 +1793,9 @@ class PrakOptionChips extends StatelessWidget {
                   ? BoxDecoration(
                       color: ItlgColors.primary,
                       borderRadius: BorderRadius.circular(12),
+                      boxShadow: ItlgShadows.primary,
                     )
-                  : PrakNeu.recessedBox(radius: 12),
+                  : PrakNeu.subCard(radius: 12),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -1907,15 +1839,16 @@ class PrakCheckBox extends StatelessWidget {
         child: const LabIcon('check', size: 14, color: Colors.white),
       );
     }
-    return Container(
+    return const NeuSubWell(
       width: 22,
       height: 22,
-      decoration: PrakNeu.recessedBox(radius: 6),
+      radius: 6,
+      child: SizedBox.expand(),
     );
   }
 }
 
-/// Pilihan bercentang di dalam card (recessed/flat tanpa dual shadow).
+/// Pilihan bercentang di dalam card (subcard lembut).
 class PrakCheckOption extends StatelessWidget {
   final String title;
   final String subtitle;
@@ -1954,12 +1887,14 @@ class PrakCheckOption extends StatelessWidget {
       onTap: onTap,
       child: Container(
         padding: pad,
-        decoration: PrakNeu.recessedBox(
-          radius: 12,
-          color: checked ? LabColors.tagRedBg : PrakNeu.recessed,
-          borderColor: checked ? ItlgColors.primary : PrakNeu.innerBorder,
-          borderWidth: checked ? 1.2 : 1,
-        ),
+        decoration: checked
+            ? PrakNeu.subCard(
+                radius: 12,
+                color: LabColors.tagRedBg,
+                borderColor: ItlgColors.primary,
+                borderWidth: 1.2,
+              )
+            : PrakNeu.subCard(radius: 12),
         child: content,
       ),
     );
@@ -1997,7 +1932,12 @@ class PrakSearchField extends StatelessWidget {
           child: Container(
             height: 48,
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            decoration: PrakNeu.recessedBox(radius: 12),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: PrakNeu.innerBorder, width: 1),
+              boxShadow: ItlgShadows.outline,
+            ),
             child: Row(
               children: [
                 LabIcon(compact ? 'm_search' : 'search',
@@ -2133,13 +2073,14 @@ class PrakStepper extends StatelessWidget {
             style: labText(11, w: kBold, c: Colors.white)),
       );
     }
-    return Container(
+    return NeuSubWell(
       width: 24,
       height: 24,
-      alignment: Alignment.center,
-      decoration: PrakNeu.recessedBox(radius: 12),
-      child: Text('${i + 1}',
-          style: labText(11, w: kBold, c: ItlgColors.textSubtle)),
+      radius: 12,
+      child: Center(
+        child: Text('${i + 1}',
+            style: labText(11, w: kBold, c: ItlgColors.textSubtle)),
+      ),
     );
   }
 
@@ -2304,7 +2245,7 @@ Future<int?> prakShowPicker(
             maxHeight: MediaQuery.of(sheetContext).size.height * 0.8,
           ),
           child: Material(
-            color: PrakNeu.canvas,
+            color: ItlgColors.surfaceWhite,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
             child: Padding(
               padding: EdgeInsets.fromLTRB(
@@ -2318,7 +2259,7 @@ Future<int?> prakShowPicker(
                       width: 40,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: PrakNeu.recessedDeep,
+                        color: const Color(0xFFD9D9D9),
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),

@@ -63,6 +63,30 @@ class LabShadows {
   static const List<BoxShadow> navbar = [
     BoxShadow(offset: Offset(0, -4), blurRadius: 9.5, color: Color(0x40A3B1C6)),
   ];
+
+  /// Bayangan timbul lembut untuk subcard putih di dalam kartu utama (Light Neumorphism).
+  static const List<BoxShadow> subRaised = [
+    BoxShadow(offset: Offset(-2.5, -2.5), blurRadius: 5.5, color: Colors.white),
+    BoxShadow(offset: Offset(2.5, 3), blurRadius: 6.5, color: Color(0x13000000)),
+  ];
+
+  /// Bibir luar tipis untuk subcard cekung (sculpted light well).
+  static const List<BoxShadow> subLip = [
+    BoxShadow(offset: Offset(-1.5, -1.5), blurRadius: 3.5, color: Colors.white),
+    BoxShadow(offset: Offset(1.5, 2), blurRadius: 4.5, color: Color(0x0C000000)),
+  ];
+
+  /// Bayangan dalam lembut untuk subcard statistik & kotak cekung.
+  static const List<BoxShadow> innerSoft = [
+    BoxShadow(offset: Offset(2.5, 2.5), blurRadius: 5, color: Color(0x14000000)),
+    BoxShadow(offset: Offset(-2.5, -2.5), blurRadius: 5, color: Colors.white),
+  ];
+
+  /// Bayangan dalam alur progress bar.
+  static const List<BoxShadow> trackSoft = [
+    BoxShadow(offset: Offset(1.5, 1.5), blurRadius: 3, color: Color(0x18000000)),
+    BoxShadow(offset: Offset(-1.5, -1.5), blurRadius: 3, color: Colors.white),
+  ];
 }
 
 const FontWeight kMedium = FontWeight.w500;
@@ -570,8 +594,9 @@ class LabCard extends StatelessWidget {
     final card = Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: ItlgColors.surfaceDark,
+        color: const Color(0xFFF9F9FA),
         borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: Colors.white, width: 1.2),
         boxShadow: ItlgShadows.outline,
       ),
       child: LabColumn(gap: gap, children: children),
@@ -627,7 +652,7 @@ class LabOverline extends StatelessWidget {
 
 // Elemen kecil
 
-/// Kotak ikon. Datar, tanpa bayangan.
+/// Kotak ikon (sculpted light well untuk warna netral, solid untuk warna aksen).
 class LabIconTile extends StatelessWidget {
   final String icon;
   final Color color;
@@ -645,15 +670,33 @@ class LabIconTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
+    final radius = size / 4;
+    if (bg != LabColors.tile) {
+      return Container(
+        width: size,
+        height: size,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: bg,
+          borderRadius: BorderRadius.circular(radius),
+        ),
+        child: LabIcon(icon, size: iconSize, color: color),
+      );
+    }
+    return DecoratedBox(
       decoration: BoxDecoration(
-        color: bg,
-        borderRadius: BorderRadius.circular(size / 4),
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.all(color: Colors.white, width: 1.0),
+        boxShadow: LabShadows.subLip,
       ),
-      child: LabIcon(icon, size: iconSize, color: color),
+      child: InnerShadowBox(
+        width: size,
+        height: size,
+        radius: radius,
+        color: const Color(0xFFF7F7F8),
+        shadows: LabShadows.innerSoft,
+        child: Center(child: LabIcon(icon, size: iconSize, color: color)),
+      ),
     );
   }
 }
@@ -991,7 +1034,7 @@ class LabMeta extends StatelessWidget {
   }
 }
 
-/// Kotak statistik: label kecil + nilai (flat di dalam kartu).
+/// Kotak statistik: label kecil + nilai (sculpted light well).
 class LabStat extends StatelessWidget {
   final String icon;
   final String label;
@@ -1006,26 +1049,31 @@ class LabStat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 60,
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+    return DecoratedBox(
       decoration: BoxDecoration(
-        color: LabColors.nestedBg,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: LabColors.nestedBorder, width: 1),
+        border: Border.all(color: Colors.white, width: 1.0),
+        boxShadow: LabShadows.subLip,
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          LabMeta(icon: icon, text: label, color: ItlgColors.textMuted),
-          const Spacer(),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: labText(14, w: kBold),
-          ),
-        ],
+      child: InnerShadowBox(
+        height: 60,
+        radius: 12,
+        color: const Color(0xFFF7F7F8),
+        shadows: LabShadows.innerSoft,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            LabMeta(icon: icon, text: label, color: ItlgColors.textMuted),
+            const Spacer(),
+            Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: labText(14, w: kBold),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1081,17 +1129,20 @@ class LabProgress extends StatelessWidget {
           ],
         ),
         InnerShadowBox(
-          radius: 3,
-          height: 6,
-          color: LabColors.tile,
-          shadows: LabShadows.track,
-          child: FractionallySizedBox(
-            alignment: Alignment.centerLeft,
-            widthFactor: fraction.clamp(0.0, 1.0),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: color,
-                borderRadius: BorderRadius.circular(3),
+          radius: 4,
+          height: 8,
+          color: const Color(0xFFF1F1F3),
+          shadows: LabShadows.trackSoft,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(4),
+            child: FractionallySizedBox(
+              alignment: Alignment.centerLeft,
+              widthFactor: fraction.clamp(0.0, 1.0),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: color,
+                  borderRadius: BorderRadius.circular(4),
+                ),
               ),
             ),
           ),
@@ -1101,7 +1152,7 @@ class LabProgress extends StatelessWidget {
   }
 }
 
-/// Kontainer kotak bagian dalam kartu (flat tanpa bayangan ganda).
+/// Kontainer kotak bagian dalam kartu (sculpted light well).
 class LabInsetBox extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -1114,20 +1165,25 @@ class LabInsetBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      padding: padding,
+    return DecoratedBox(
       decoration: BoxDecoration(
-        color: LabColors.nestedBg,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: LabColors.nestedBorder, width: 1),
+        border: Border.all(color: Colors.white, width: 1.0),
+        boxShadow: LabShadows.subLip,
       ),
-      child: child,
+      child: InnerShadowBox(
+        width: double.infinity,
+        radius: 12,
+        color: const Color(0xFFF7F7F8),
+        shadows: LabShadows.innerSoft,
+        padding: padding,
+        child: child,
+      ),
     );
   }
 }
 
-/// Baris daftar. Set [flat] = true bila berada di dalam kartu utama.
+/// Baris daftar. Set [flat] = true bila berada di dalam kartu utama (subcard putih lembut).
 class LabListItem extends StatelessWidget {
   final Widget leading;
   final String title;
@@ -1157,12 +1213,10 @@ class LabListItem extends StatelessWidget {
         constraints: const BoxConstraints(minHeight: 58),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
         decoration: BoxDecoration(
-          color: flat ? LabColors.nestedBg : Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: flat
-              ? Border.all(color: LabColors.nestedBorder, width: 1)
-              : null,
-          boxShadow: flat ? null : ItlgShadows.outline,
+          color: flat ? Colors.white : const Color(0xFFF9F9FA),
+          borderRadius: BorderRadius.circular(flat ? 14 : 16),
+          border: Border.all(color: Colors.white, width: 1.2),
+          boxShadow: flat ? LabShadows.subRaised : ItlgShadows.outline,
         ),
         child: Row(
           children: [
@@ -1204,8 +1258,9 @@ class LabListCard extends StatelessWidget {
     return Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: ItlgColors.surfaceDark,
+        color: const Color(0xFFF9F9FA),
         borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: Colors.white, width: 1.2),
         boxShadow: ItlgShadows.outline,
       ),
       child: LabColumn(gap: gap, children: children),
@@ -1213,7 +1268,7 @@ class LabListCard extends StatelessWidget {
   }
 }
 
-/// Baris flat di dalam [LabListCard] tanpa bayangan ganda.
+/// Subcard putih lembut di dalam [LabListCard].
 class LabRowCard extends StatelessWidget {
   final List<Widget> children;
   final double gap;
@@ -1234,9 +1289,10 @@ class LabRowCard extends StatelessWidget {
     final card = Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: LabColors.nestedBg,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(radius),
-        border: Border.all(color: LabColors.nestedBorder, width: 1),
+        border: Border.all(color: Colors.white, width: 1.2),
+        boxShadow: LabShadows.subRaised,
       ),
       child: LabColumn(gap: gap, children: children),
     );

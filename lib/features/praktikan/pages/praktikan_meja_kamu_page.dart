@@ -441,7 +441,7 @@ class _PindahMejaDialogState extends State<_PindahMejaDialog> {
             duration: const Duration(milliseconds: 180),
             height: 48,
             decoration: BoxDecoration(
-              color: _isFocused ? const Color(0xFFF6F8FB) : PrakNeu.recessed,
+              color: Colors.white,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
                 color: _errorText != null
