@@ -223,13 +223,13 @@ class _PraktikanTandaTanganPageState extends State<PraktikanTandaTanganPage> {
     );
   }
 
-  /// Area cekung: tanda tangan, garis, dan petunjuk.
+  /// Area putih: tanda tangan, garis, dan petunjuk.
   Widget _signaturePad() {
     return Container(
       height: _padHeight,
       decoration: PrakNeu.recessedBox(
         radius: 12,
-        color: const Color(0xFFF6F8FB),
+        color: Colors.white,
       ),
       child: LayoutBuilder(builder: (context, box) {
         if (box.maxWidth.isFinite && box.maxWidth > 0) {

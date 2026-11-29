@@ -277,22 +277,30 @@ class _AnswerOption extends StatelessWidget {
                   width: 1.5,
                 ),
               )
-            : PrakNeu.recessedBox(radius: 12),
+            : PrakNeu.subCard(radius: 12),
         child: Row(
           children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              width: 28,
-              height: 28,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: selected ? ItlgColors.primary : PrakNeu.recessedDeep,
-                shape: BoxShape.circle,
-              ),
-              child: Text(letter,
-                  style: labText(12,
-                      w: kBold, c: selected ? Colors.white : ItlgColors.text)),
-            ),
+            selected
+                ? Container(
+                    width: 28,
+                    height: 28,
+                    alignment: Alignment.center,
+                    decoration: const BoxDecoration(
+                      color: ItlgColors.primary,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Text(letter,
+                        style: labText(12, w: kBold, c: Colors.white)),
+                  )
+                : NeuSubWell(
+                    width: 28,
+                    height: 28,
+                    radius: 14,
+                    child: Center(
+                      child: Text(letter,
+                          style: labText(12, w: kBold, c: ItlgColors.text)),
+                    ),
+                  ),
             const SizedBox(width: 12),
             Expanded(child: Text(text, style: labText(14))),
           ],
@@ -338,12 +346,11 @@ class _NumberDot extends StatelessWidget {
               ),
               child: label,
             )
-          : Container(
+          : NeuSubWell(
               width: 28,
               height: 28,
-              alignment: Alignment.center,
-              decoration: PrakNeu.recessedBox(radius: 14),
-              child: label,
+              radius: 14,
+              child: Center(child: label),
             ),
     );
   }

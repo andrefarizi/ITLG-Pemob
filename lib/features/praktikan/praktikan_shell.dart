@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/services/device_notification_service.dart';
+import '../../core/widgets/itlg_ui.dart';
 import '../auth/auth_controller.dart';
 import '../laboran/widgets/laboran_ui.dart';
 import 'pages/praktikan_absensi_page.dart';
@@ -11,7 +12,6 @@ import 'pages/praktikan_nilai_page.dart';
 import 'pages/praktikan_profil_page.dart';
 import 'praktikan_nav.dart';
 import 'praktikan_store.dart';
-import 'widgets/praktikan_ui.dart';
 
 /// Kerangka navigasi utama peran Praktikan.
 class PraktikanShell extends StatefulWidget {
@@ -101,7 +101,7 @@ class _PraktikanShellState extends State<PraktikanShell> {
           }
         },
         child: Scaffold(
-          backgroundColor: PrakNeu.canvas,
+          backgroundColor: ItlgColors.surfaceWhite,
           body: Stack(
             children: [
               Positioned.fill(
@@ -123,11 +123,11 @@ class _PraktikanShellState extends State<PraktikanShell> {
                 left: 0,
                 right: 0,
                 top: 0,
-                child: NeuTopBar(onLogoTap: () => _openTab(PrakTab.beranda)),
+                child: LabTopBar(onLogoTap: () => _openTab(PrakTab.beranda)),
               ),
             ],
           ),
-          bottomNavigationBar: NeuNavBar(
+          bottomNavigationBar: LabNavBar(
             items: _items,
             index: _tab,
             onChanged: _openTab,

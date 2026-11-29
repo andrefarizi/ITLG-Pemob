@@ -379,7 +379,7 @@ class _MeetingRow extends StatelessWidget {
   }
 }
 
-/// Kotak cekung: label kecil + nilai.
+/// Kotak cekung: label kecil + nilai (sculpted light well).
 class _InfoBox extends StatelessWidget {
   final String icon;
   final double iconSize;
@@ -397,10 +397,10 @@ class _InfoBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return NeuSubWell(
       height: 64,
+      radius: 12,
       padding: const EdgeInsets.fromLTRB(15, 12, 10, 12),
-      decoration: PrakNeu.recessedBox(radius: 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

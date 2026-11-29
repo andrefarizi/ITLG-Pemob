@@ -425,12 +425,13 @@ class DosenCheckOption extends StatelessWidget {
       child: Container(
         padding: pad,
         decoration: BoxDecoration(
-          color: checked ? Colors.white : LabColors.nestedBg,
+          color: checked ? LabColors.tagRedBg : Colors.white,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: checked ? ItlgColors.primary : LabColors.nestedBorder,
-            width: checked ? 1.2 : 1,
+            color: checked ? ItlgColors.primary : Colors.white,
+            width: checked ? 1.2 : 1.2,
           ),
+          boxShadow: checked ? LabShadows.subLip : LabShadows.subRaised,
         ),
         child: content,
       ),

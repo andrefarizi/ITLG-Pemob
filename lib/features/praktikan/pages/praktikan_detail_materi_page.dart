@@ -78,18 +78,17 @@ class PraktikanDetailMateriPage extends StatelessWidget {
               alignment: Alignment.centerLeft,
               child: LabSectionTitle(icon: 'book_open', text: 'Berkas Materi'),
             ),
-            Container(
+            NeuSubWell(
               width: double.infinity,
+              radius: 12,
               padding: const EdgeInsets.all(24),
-              decoration: PrakNeu.recessedBox(radius: 12),
               child: Column(
                 children: [
                   Container(
                     width: 60,
                     height: 60,
                     alignment: Alignment.center,
-                    decoration:
-                        PrakNeu.recessedBox(radius: 12, color: PrakNeu.canvas),
+                    decoration: PrakNeu.subCard(radius: 14),
                     child: const LabIcon('file',
                         size: 32, color: ItlgColors.primary),
                   ),

@@ -170,7 +170,7 @@ class AslabFilePill extends StatelessWidget {
     return Container(
       padding: EdgeInsets.symmetric(
           horizontal: 10, vertical: raised ? 6 : 8),
-      decoration: PrakNeu.recessedBox(radius: 12),
+      decoration: PrakNeu.subCard(radius: 12),
       child: row,
     );
   }
@@ -190,10 +190,10 @@ class AslabRekap extends StatelessWidget {
   });
 
   Widget _box(String label, int value, Color color) => Expanded(
-        child: Container(
+        child: NeuSubWell(
           height: 33,
+          radius: 12,
           padding: const EdgeInsets.symmetric(horizontal: 10),
-          decoration: PrakNeu.recessedBox(radius: 12),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -272,13 +272,11 @@ class _StatusBox extends StatelessWidget {
                 ),
                 child: const LabIcon('check', size: 12, color: Colors.white),
               )
-            : Container(
+            : const NeuSubWell(
                 width: 18,
                 height: 18,
-                decoration: PrakNeu.recessedBox(
-                  radius: 5,
-                  color: PrakNeu.recessedDeep,
-                ),
+                radius: 5,
+                child: SizedBox.expand(),
               ),
         const SizedBox(width: 6),
         Text(label,
@@ -296,13 +294,13 @@ class _StatusBox extends StatelessWidget {
               border: Border.all(
                   color: ItlgColors.primary.withValues(alpha: 0.35), width: 1),
             )
-          : PrakNeu.recessedBox(radius: 10),
+          : PrakNeu.subCard(radius: 10),
       child: content,
     );
   }
 }
 
-/// Toggle dengan knop putih.
+/// Toggle dengan knop putih (gaya Light Neumorphism sesuai referensi Foto 5).
 class AslabToggle extends StatelessWidget {
   final bool value;
   final ValueChanged<bool> onChanged;
@@ -310,33 +308,44 @@ class AslabToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final knob = AnimatedAlign(
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOut,
+      alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+      child: Container(
+        width: 18,
+        height: 18,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white, width: 1),
+          boxShadow: PrakNeu.subRaised,
+        ),
+      ),
+    );
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => onChanged(!value),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        curve: Curves.easeOut,
-        width: 40,
-        height: 22,
-        padding: const EdgeInsets.all(2),
-        decoration: BoxDecoration(
-          color: value ? ItlgColors.primary : PrakNeu.recessedDeep,
-          borderRadius: BorderRadius.circular(11),
-        ),
-        child: AnimatedAlign(
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeOut,
-          alignment: value ? Alignment.centerRight : Alignment.centerLeft,
-          child: Container(
-            width: 18,
-            height: 18,
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
+      child: value
+          ? Container(
+              width: 40,
+              height: 22,
+              padding: const EdgeInsets.all(2),
+              decoration: BoxDecoration(
+                color: ItlgColors.primary,
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: knob,
+            )
+          : InnerShadowBox(
+              width: 40,
+              height: 22,
+              radius: 11,
+              color: const Color(0xFFECECEE),
+              shadows: PrakNeu.trackInner,
+              padding: const EdgeInsets.all(2),
+              child: knob,
             ),
-          ),
-        ),
-      ),
     );
   }
 }
@@ -404,11 +413,11 @@ class AslabScoreInput extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return NeuSubWell(
       width: 84,
       height: 33,
+      radius: 12,
       padding: const EdgeInsets.symmetric(horizontal: 10),
-      decoration: PrakNeu.recessedBox(radius: 12),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
