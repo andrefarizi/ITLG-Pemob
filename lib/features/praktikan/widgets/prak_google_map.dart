@@ -1,9 +1,12 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 
 import '../../../core/services/location_service.dart';
+import '../../../core/widgets/itlg_ui.dart';
+import '../../laboran/widgets/laboran_ui.dart';
 
 /// Widget Google Maps nyata untuk presensi.
 class PrakGoogleMap extends StatefulWidget {
@@ -89,8 +92,108 @@ class _PrakGoogleMapState extends State<PrakGoogleMap> {
     }
   }
 
+  Widget _buildWebFallback(BuildContext context) {
+    return AspectRatio(
+      aspectRatio: 338 / 180,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: FittedBox(
+          fit: BoxFit.fill,
+          child: SizedBox(
+            width: 338,
+            height: 180,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Positioned.fill(
+                  child: Image.asset(
+                    'assets/praktikan_map.png',
+                    fit: BoxFit.fill,
+                  ),
+                ),
+                Positioned(
+                  left: 158,
+                  top: 86,
+                  width: 34,
+                  height: 34,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: ItlgColors.primary.withOpacity(0.2),
+                      border: Border.all(color: ItlgColors.primary, width: 2),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: 127,
+                  top: 114,
+                  width: 97,
+                  child: Container(
+                    height: 18,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(24),
+                      boxShadow: ItlgShadows.outline,
+                    ),
+                    child: Text(
+                      widget.labName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: labText(10, w: kSemiBold, c: ItlgColors.text),
+                    ),
+                  ),
+                ),
+                AnimatedPositioned(
+                  duration: const Duration(milliseconds: 400),
+                  curve: Curves.easeInOut,
+                  left: widget.inside ? 204 : 296,
+                  top: widget.inside ? 58 : 124,
+                  child: Container(
+                    width: 16,
+                    height: 16,
+                    decoration: BoxDecoration(
+                      color: ItlgColors.secondary,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 3),
+                    ),
+                  ),
+                ),
+                AnimatedPositioned(
+                  duration: const Duration(milliseconds: 400),
+                  curve: Curves.easeInOut,
+                  left: widget.inside ? 224 : 248,
+                  top: widget.inside ? 57 : 123,
+                  width: 44,
+                  child: Container(
+                    height: 18,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: ItlgColors.secondary,
+                      borderRadius: BorderRadius.circular(24),
+                    ),
+                    child: Text(
+                      'Anda',
+                      style: labText(10, w: kSemiBold, c: Colors.white),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (kIsWeb) {
+      return _buildWebFallback(context);
+    }
+
     final user = widget.userPos;
 
     final circles = <Circle>{

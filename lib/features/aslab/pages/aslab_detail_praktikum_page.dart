@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/services/exam_sync_service.dart';
 import '../../../core/services/praktikum_sync_service.dart';
 import '../../../core/services/presensi_sync_service.dart';
 import '../../../core/widgets/itlg_ui.dart';
@@ -30,11 +31,18 @@ class _AslabDetailPraktikumPageState extends State<AslabDetailPraktikumPage> {
   int _tab = 0;
 
   @override
+  void initState() {
+    super.initState();
+    ExamSyncService.instance.refreshFromBackend();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final nav = widget.nav;
     final sync = PraktikumSyncService.instance;
+    final examSync = ExamSyncService.instance;
     return ListenableBuilder(
-      listenable: sync,
+      listenable: Listenable.merge([sync, examSync]),
       builder: (context, _) {
         final c = sync.aslabCourses.firstWhere(
           (x) => x.id == widget.course.id,
@@ -46,6 +54,15 @@ class _AslabDetailPraktikumPageState extends State<AslabDetailPraktikumPage> {
                   meeting.number > latest ? meeting.number : latest,
             ) +
             1;
+        final exams = examSync.examsForCourse(c.id);
+        final hasUts = exams.any((e) => e.kind == ExamKind.uts);
+        final hasUas = exams.any((e) => e.kind == ExamKind.uas);
+        final canCreateExam = !hasUts || !hasUas;
+        final nextExamKind = !hasUts ? ExamKind.uts : ExamKind.uas;
+        final createExamLabel = !hasUts && !hasUas
+            ? 'Buat UTS / UAS'
+            : (!hasUts ? 'Buat UTS' : 'Buat UAS');
+
         return NeuSubPage(
           onLogoTap: nav.home,
           children: [
@@ -75,6 +92,17 @@ class _AslabDetailPraktikumPageState extends State<AslabDetailPraktikumPage> {
                 ),
               ],
             ),
+
+            // ── Section Ujian (UTS & UAS) khusus Asisten Lab ───────────────
+            _AslabExamSection(
+              courseId: c.id,
+              exams: exams,
+              canCreate: canCreateExam,
+              createLabel: createExamLabel,
+              nextKind: nextExamKind,
+              nav: nav,
+            ),
+
             NeuOutlineButton(
               icon: 'calendar',
               label: 'Tambah Pertemuan',
@@ -104,6 +132,244 @@ class _AslabDetailPraktikumPageState extends State<AslabDetailPraktikumPage> {
           ],
         );
       },
+    );
+  }
+}
+
+/// Section khusus UTS & UAS di halaman Detail Praktikum Asisten Lab.
+/// Desain kartu menyatu dengan daftar pertemuan dan selalu berurutan UTS -> UAS.
+class _AslabExamSection extends StatelessWidget {
+  final String courseId;
+  final List<PraktikumExamRecord> exams;
+  final bool canCreate;
+  final String createLabel;
+  final ExamKind nextKind;
+  final AslabNav nav;
+
+  const _AslabExamSection({
+    required this.courseId,
+    required this.exams,
+    required this.canCreate,
+    required this.createLabel,
+    required this.nextKind,
+    required this.nav,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return LabColumn(
+      gap: 12,
+      children: [
+        Row(
+          children: [
+            const Expanded(
+              child: LabSectionTitle(icon: 'trophy', text: 'Ujian (UTS & UAS)'),
+            ),
+            Text(
+              '${exams.length} / 2 dibuat',
+              style: labText(12, w: kMedium, c: LabColors.textGrey),
+            ),
+          ],
+        ),
+        if (exams.isEmpty)
+          NeuCard(
+            children: [
+              Row(
+                children: [
+                  const NeuIconTile('trophy'),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: LabColumn(
+                      gap: 3,
+                      children: [
+                        Text(
+                          'Belum Ada UTS / UAS',
+                          style: labText(14, w: kBold, c: Colors.black),
+                        ),
+                        Text(
+                          'Buat UTS atau UAS dengan tipe Pilihan Ganda (ABC) maupun Project lengkap dengan jadwal buka & tutup.',
+                          style: labText(11, c: ItlgColors.textSubtle),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              LabPrimaryButton(
+                icon: 'plus',
+                label: createLabel,
+                large: true,
+                onTap: () => nav.buatUjian(
+                  context,
+                  courseId: courseId,
+                  initialKind: nextKind,
+                ),
+              ),
+            ],
+          )
+        else ...[
+          for (final exam in exams)
+            _AslabExamCard(exam: exam, nav: nav),
+          if (canCreate)
+            NeuOutlineButton(
+              icon: 'add_outline',
+              label: createLabel,
+              large: true,
+              onTap: () => nav.buatUjian(
+                context,
+                courseId: courseId,
+                initialKind: nextKind,
+              ),
+            ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Kartu item UTS/UAS di layar Aslab — desain konsisten dengan [_MeetingCard].
+class _AslabExamCard extends StatelessWidget {
+  final PraktikumExamRecord exam;
+  final AslabNav nav;
+
+  const _AslabExamCard({required this.exam, required this.nav});
+
+  Widget _statusChip() {
+    switch (exam.windowStatus) {
+      case ExamWindowStatus.open:
+        return const LabChip.live('Berlangsung');
+      case ExamWindowStatus.upcoming:
+        return const LabChip.warn('Belum Dibuka');
+      case ExamWindowStatus.closed:
+        return const LabChip.idle('Ditutup');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final submissions = ExamSyncService.instance.submissionsForExam(exam.id);
+    final isPilgan = exam.type == ExamType.pilgan;
+    final subCountText = isPilgan
+        ? '${submissions.length} mengerjakan'
+        : '${submissions.length} terkumpul';
+
+    return NeuCard(
+      children: [
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => nav.hasilUjian(context, exam: exam),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              PrakSpaceRow(
+                left: LabMeta(
+                  icon: 'calendar',
+                  text: 'Buka ${ExamDateFormat.dateTime(exam.openAt)}',
+                ),
+                right: _statusChip(),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 36,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: exam.kind == ExamKind.uts
+                          ? ItlgColors.primary
+                          : ItlgColors.secondary,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
+                      exam.kind.shortLabel,
+                      style: labText(12, w: kBold, c: Colors.white),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      exam.title,
+                      style: labText(15, w: kBold, c: Colors.black),
+                    ),
+                  ),
+                  const LabIcon(
+                    'arrow_right',
+                    size: 16,
+                    color: LabColors.filterIcon,
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        NeuInsetBox(
+          child: LabColumn(
+            gap: 10,
+            children: [
+              Row(
+                children: [
+                  NeuIconTile(isPilgan ? 'question' : 'code_tags'),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: LabColumn(
+                      gap: 4,
+                      cross: CrossAxisAlignment.start,
+                      children: [
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          children: [
+                            LabTag.red(exam.kind.shortLabel),
+                            LabTag.blue(exam.type.label),
+                          ],
+                        ),
+                        Text(
+                          '${exam.shortMeta} • $subCountText',
+                          style: labText(12, w: kBold),
+                        ),
+                        Text(
+                          'Tutup ${ExamDateFormat.dateTime(exam.closeAt)}',
+                          style: labText(
+                            11,
+                            w: kMedium,
+                            c: ItlgColors.textSubtle,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              Row(
+                children: [
+                  Expanded(
+                    flex: 150,
+                    child: NeuOutlineButton(
+                      icon: 'pencil',
+                      label: 'Edit ${exam.kind.shortLabel}',
+                      onTap: () => nav.buatUjian(
+                        context,
+                        courseId: exam.courseId,
+                        existing: exam,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 150,
+                    child: LabPrimaryButton(
+                      icon: isPilgan ? 'eye' : 'clipboard',
+                      label: isPilgan ? 'Lihat Hasil' : 'Evaluasi',
+                      onTap: () => nav.hasilUjian(context, exam: exam),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

@@ -50,6 +50,8 @@ class _PraktikanNotifikasiPageState extends State<PraktikanNotifikasiPage> {
         return PrakNotifTarget.detailNilai;
       case 'laporkanKerusakan':
         return PrakNotifTarget.laporkanKerusakan;
+      case 'detailPraktikum':
+        return PrakNotifTarget.detailPraktikum;
       default:
         return PrakNotifTarget.pengumuman;
     }

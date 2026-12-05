@@ -1,3 +1,4 @@
+import '../../core/services/exam_sync_service.dart';
 import '../../core/services/notification_sync_service.dart';
 import '../../core/services/presensi_sync_service.dart';
 
@@ -68,6 +69,7 @@ class AuthController extends ChangeNotifier {
       }
       notifyListeners();
       NotificationSyncService.instance.onUserLogin();
+      ExamSyncService.instance.refreshFromBackend();
     }
 
     return result;

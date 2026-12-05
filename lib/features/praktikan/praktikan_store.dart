@@ -138,6 +138,7 @@ enum PrakNotifTarget {
   kuis,
   detailNilai,
   laporkanKerusakan,
+  detailPraktikum,
 }
 
 class PrakNotif {
