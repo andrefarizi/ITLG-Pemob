@@ -7,6 +7,7 @@ import '../../../core/services/presensi_sync_service.dart';
 import '../../../core/widgets/itlg_ui.dart';
 import '../../auth/auth_controller.dart';
 import '../../laboran/widgets/laboran_ui.dart';
+import '../../praktikan/widgets/praktikan_ui.dart';
 import '../dosen_store.dart';
 import '../widgets/dosen_ui.dart';
 
@@ -134,10 +135,7 @@ class _DosenRekapNilaiPageState extends State<DosenRekapNilaiPage> {
         children: [
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(
-              color: ItlgColors.surfaceDark,
-              borderRadius: BorderRadius.circular(14),
-            ),
+            decoration: BoxDecoration(color: PrakNeu.recessed, borderRadius: BorderRadius.circular(14)),
             child: Column(
               children: [
                 Row(
@@ -277,11 +275,7 @@ class _DosenRekapNilaiPageState extends State<DosenRekapNilaiPage> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(
                         horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                      boxShadow: ItlgShadows.outline,
-                    ),
+                    decoration: PrakNeu.button(radius: 12),
                     child: Text('Ganti Praktikum',
                         style: labText(11, w: kBold, c: ItlgColors.primary)),
                   ),
@@ -307,7 +301,7 @@ class _DosenRekapNilaiPageState extends State<DosenRekapNilaiPage> {
                 if (i != null && mounted) setState(() => _tab = i);
               },
             ),
-            LabTabs(
+            NeuTabs(
               labels: [
                 'Semua (${all.length})',
                 'Lulus ($lulus)',
@@ -316,7 +310,7 @@ class _DosenRekapNilaiPageState extends State<DosenRekapNilaiPage> {
               index: _tab,
               onChanged: (i) => setState(() => _tab = i),
             ),
-            LabCard(
+            NeuCard(
               children: [
                 Row(
                   children: [

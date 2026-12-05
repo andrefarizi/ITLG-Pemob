@@ -4,6 +4,7 @@ import '../../../core/services/nilai_sync_service.dart';
 import '../../../core/services/praktikum_sync_service.dart';
 import '../../../core/widgets/itlg_ui.dart';
 import '../../laboran/widgets/laboran_ui.dart';
+import '../../praktikan/widgets/praktikan_ui.dart';
 import '../dosen_store.dart';
 import '../widgets/dosen_ui.dart';
 import 'dosen_hubungi_page.dart';
@@ -78,7 +79,7 @@ class _DosenDetailPeringatanPageState extends State<DosenDetailPeringatanPage> {
                 DosenHubungiPage(student: s, onLogoTap: widget.onLogoTap),
               ),
             ),
-            LabCard(
+            NeuCard(
               children: [
                 // `kelas` berisi nama praktikum (lihat liveAtRiskStudents).
                 Builder(builder: (_) {
@@ -91,21 +92,21 @@ class _DosenDetailPeringatanPageState extends State<DosenDetailPeringatanPage> {
                           courseName: match.first.name,
                         );
                 }),
-                LabStatRow(
+                NeuStatRow(
                   stats: [
-                    LabStat(icon: 'check', label: 'Hadir', value: '${s.hadir}'),
-                    LabStat(icon: 'file', label: 'Izin', value: '${s.izin}'),
-                    LabStat(icon: 'cross', label: 'Alpa', value: '${s.alpa}'),
+                    NeuStat(icon: 'check', label: 'Hadir', value: '${s.hadir}'),
+                    NeuStat(icon: 'file', label: 'Izin', value: '${s.izin}'),
+                    NeuStat(icon: 'cross', label: 'Alpa', value: '${s.alpa}'),
                   ],
                 ),
-                LabProgress(
+                NeuProgress(
                   label: 'Pertemuan tercatat',
                   value: '${s.meetings.length} / 12',
                   fraction: (s.meetings.length / 12).clamp(0.0, 1.0),
                 ),
               ],
             ),
-            LabTabs(
+            NeuTabs(
               labels: const ['Semua', 'Hadir', 'Izin', 'Alpa'],
               index: _tab,
               onChanged: (i) => setState(() => _tab = i),
@@ -174,7 +175,7 @@ class _MeetingCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final m = meeting;
-    return LabCard(
+    return NeuCard(
       gap: 12,
       children: [
         Row(

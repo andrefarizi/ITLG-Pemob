@@ -9,6 +9,8 @@ import '../../shared/ubah_kata_sandi_page.dart';
 import '../../shared/ubah_profil_page.dart';
 import '../laboran_store.dart';
 import '../widgets/laboran_ui.dart';
+import '../../praktikan/widgets/praktikan_ui.dart';
+import '../../aslab/widgets/aslab_ui.dart';
 
 /// Halaman Profil Laboran.
 class LaboranProfilPage extends StatefulWidget {
@@ -93,11 +95,7 @@ class _LaboranProfilPageState extends State<LaboranProfilPage> {
         Container(
           constraints: const BoxConstraints(minHeight: 89),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          decoration: BoxDecoration(
-            color: ItlgColors.surfaceDark,
-            borderRadius: BorderRadius.circular(24),
-            boxShadow: ItlgShadows.outline,
-          ),
+          decoration: PrakNeu.card(radius: 24),
           child: Row(
             children: [
               LabInitialAvatar(
@@ -134,10 +132,7 @@ class _LaboranProfilPageState extends State<LaboranProfilPage> {
                   width: 40,
                   height: 40,
                   alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: LabColors.tile,
-                    borderRadius: BorderRadius.circular(12),
-                                      ),
+                  decoration: PrakNeu.button(radius: 12),
                   child: const LabIcon('pencil',
                       size: 18, color: ItlgColors.primary),
                 ),
@@ -145,7 +140,7 @@ class _LaboranProfilPageState extends State<LaboranProfilPage> {
             ],
           ),
         ),
-        LabCard(
+        NeuCard(
           children: [
             const Align(
               alignment: Alignment.centerLeft,
@@ -182,7 +177,7 @@ class _LaboranProfilPageState extends State<LaboranProfilPage> {
                 value: _p.phone),
           ],
         ),
-        LabCard(
+        NeuCard(
           children: [
             const Align(
               alignment: Alignment.centerLeft,
@@ -197,7 +192,7 @@ class _LaboranProfilPageState extends State<LaboranProfilPage> {
                   title: 'Notifikasi Push',
                   subtitle: 'Laporan kerusakan, ruangan, dan inventaris',
                   minHeight: 64,
-                  trailing: _Toggle(
+                  trailing: AslabToggle(
                     value: store.pushOn,
                     onChanged: _togglePush,
                   ),
@@ -223,7 +218,7 @@ class _LaboranProfilPageState extends State<LaboranProfilPage> {
             ),
           ],
         ),
-        LabOutlineButton(
+        NeuOutlineButton(
           icon: 'sign_out',
           label: 'Keluar dari Akun',
           large: true,
@@ -290,14 +285,10 @@ class _SettingItem extends StatelessWidget {
       child: Container(
         constraints: BoxConstraints(minHeight: minHeight),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: ItlgShadows.outline,
-        ),
+        decoration: PrakNeu.subCard(radius: 12),
         child: Row(
           children: [
-            LabIconTile(icon),
+            NeuIconTile(icon),
             const SizedBox(width: 10),
             Expanded(
               child: LabColumn(
@@ -319,42 +310,3 @@ class _SettingItem extends StatelessWidget {
   }
 }
 
-/// Toggle dengan knop putih.
-class _Toggle extends StatelessWidget {
-  final bool value;
-  final ValueChanged<bool> onChanged;
-  const _Toggle({required this.value, required this.onChanged});
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: () => onChanged(!value),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        curve: Curves.easeOut,
-        width: 40,
-        height: 22,
-        padding: const EdgeInsets.all(2),
-        decoration: BoxDecoration(
-          color: value ? ItlgColors.primary : LabColors.toggleOff,
-          borderRadius: BorderRadius.circular(11),
-        ),
-        child: AnimatedAlign(
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeOut,
-          alignment: value ? Alignment.centerRight : Alignment.centerLeft,
-          child: Container(
-            width: 18,
-            height: 18,
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-              boxShadow: ItlgShadows.outline,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}

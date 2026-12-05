@@ -7,6 +7,7 @@ import '../../../core/services/presensi_sync_service.dart';
 import '../../../core/widgets/itlg_ui.dart';
 import '../../shared/profil_data.dart';
 import '../../laboran/widgets/laboran_ui.dart';
+import '../../praktikan/widgets/praktikan_ui.dart';
 import '../dosen_shell.dart';
 
 /// Halaman Beranda Dosen.
@@ -224,11 +225,7 @@ class _Greeting extends StatelessWidget {
     return Container(
       height: 89,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: ItlgColors.surfaceDark,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: ItlgShadows.outline,
-      ),
+      decoration: PrakNeu.card(radius: 24),
       child: Row(
         children: [
           ListenableBuilder(
@@ -313,15 +310,11 @@ class _MetricCard extends StatelessWidget {
       child: Container(
         constraints: const BoxConstraints(minHeight: 148),
         padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: ItlgColors.surfaceDark,
-          borderRadius: BorderRadius.circular(24),
-          boxShadow: ItlgShadows.outline,
-        ),
+        decoration: PrakNeu.card(radius: 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            LabIconTile(icon),
+            NeuIconTile(icon),
             const SizedBox(height: 10),
             Text(label,
                 style: labText(11, w: kMedium, c: ItlgColors.textSubtle)),
@@ -365,16 +358,16 @@ class _PerformaCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LabCard(
+    return NeuCard(
       children: [
         Row(
           children: [
             const LabSectionTitle(text: 'Performa per Grup'),
             const Spacer(),
-            LabPill(icon: 'calendar', text: weekLabel),
+            NeuPill(icon: 'calendar', text: weekLabel),
           ],
         ),
-        LabInsetBox(
+        NeuInsetBox(
           padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
           child: Column(
             children: [
@@ -612,8 +605,8 @@ class _GroupItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LabListItem(
-      leading: const LabIconTile('people_group'),
+    return NeuListItem(
+      leading: const NeuIconTile('people_group'),
       title: title,
       subtitle: 'Asisten: $assistant',
       titleSize: 12,
@@ -655,17 +648,13 @@ class _MenuCard extends StatelessWidget {
       child: Container(
         constraints: const BoxConstraints(minHeight: 152),
         padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: ItlgColors.surfaceDark,
-          borderRadius: BorderRadius.circular(24),
-          boxShadow: ItlgShadows.outline,
-        ),
+        decoration: PrakNeu.card(radius: 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               children: [
-                LabIconTile(icon),
+                NeuIconTile(icon),
                 const Spacer(),
                 if (badge != null) LabTag.red(badge!),
               ],

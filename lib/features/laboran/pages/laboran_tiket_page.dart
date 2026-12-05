@@ -4,6 +4,7 @@ import '../../../core/services/lab_desk_sync_service.dart';
 import '../../../core/widgets/itlg_ui.dart';
 import '../laboran_store.dart';
 import '../widgets/laboran_ui.dart';
+import '../../praktikan/widgets/praktikan_ui.dart';
 
 /// Halaman Tiket Perbaikan Laboran.
 class LaboranTiketPage extends StatefulWidget {
@@ -54,20 +55,20 @@ class _LaboranTiketPageState extends State<LaboranTiketPage> {
           title: 'Laporan Kerusakan',
           subtitle: 'Laporan kerusakan perangkat dari praktikan dan asisten lab',
         ),
-        LabStatRow(
+        NeuStatRow(
           stats: [
-            LabStat(
+            NeuStat(
                 icon: 'triangle_alert',
                 label: 'Baru',
                 value: '$reportedCount'),
-            LabStat(
+            NeuStat(
                 icon: 'wrench_outline',
                 label: 'Ditangani',
                 value: '$inProgressCount'),
-            LabStat(icon: 'check', label: 'Selesai', value: '$resolvedCount'),
+            NeuStat(icon: 'check', label: 'Selesai', value: '$resolvedCount'),
           ],
         ),
-        LabTabs(
+        NeuTabs(
           labels: ['Baru ($reportedCount)', 'Ditangani', 'Selesai'],
           index: _tab,
           onChanged: (i) => setState(() => _tab = i),
@@ -106,7 +107,7 @@ class _TicketCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LabCard(
+    return NeuCard(
       children: [
         Row(
           children: [
@@ -117,7 +118,7 @@ class _TicketCard extends StatelessWidget {
         ),
         Row(
           children: [
-            LabIconTile(ticket.icon),
+            NeuIconTile(ticket.icon),
             const SizedBox(width: 10),
             Expanded(
               child: LabColumn(
@@ -146,7 +147,7 @@ class _TicketCard extends StatelessWidget {
             LabMeta(icon: 'clock', text: ticket.time),
           ],
         ),
-        LabOutlineButton(
+        NeuOutlineButton(
           icon: 'eye',
           label: 'Lihat & Perbarui Status',
           onTap: onOpen,

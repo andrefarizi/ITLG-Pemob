@@ -170,7 +170,7 @@ class _LaboranTambahPerangkatPageState
     return LabSubPage(
       onLogoTap: widget.onLogoTap,
       children: [
-        LabCard(
+        NeuCard(
           children: [
             LabOverline(
               overline: 'Data Inventaris',
@@ -184,7 +184,7 @@ class _LaboranTambahPerangkatPageState
             ),
           ],
         ),
-        LabCard(
+        NeuCard(
           children: [
             const Align(
               alignment: Alignment.centerLeft,
