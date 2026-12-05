@@ -4,6 +4,7 @@ import '../../../core/services/notification_sync_service.dart';
 import '../../../core/widgets/itlg_ui.dart';
 import '../laboran_store.dart';
 import '../widgets/laboran_ui.dart';
+import '../../praktikan/widgets/praktikan_ui.dart';
 
 /// Halaman Notifikasi Laboran.
 class LaboranNotifikasiPage extends StatefulWidget {
@@ -115,7 +116,7 @@ class _LaboranNotifikasiPageState extends State<LaboranNotifikasiPage> {
                 ),
               ],
             ),
-            LabTabs(
+            NeuTabs(
               labels: ['Semua', 'Belum Dibaca ($unread)', 'Penting'],
               index: _tab,
               onChanged: (i) => setState(() => _tab = i),
@@ -150,15 +151,11 @@ class _NotifCard extends StatelessWidget {
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: ItlgShadows.outline,
-        ),
+        decoration: PrakNeu.button(radius: 12),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            LabIconTile(notif.icon),
+            NeuIconTile(notif.icon),
             const SizedBox(width: 10),
             Expanded(
               child: LabColumn(

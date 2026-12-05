@@ -10,6 +10,7 @@ import '../../../core/services/supabase_service.dart';
 import '../../../core/widgets/itlg_ui.dart';
 import '../laboran_store.dart';
 import '../widgets/laboran_ui.dart';
+import '../../praktikan/widgets/praktikan_ui.dart';
 
 /// Halaman Detail Tiket Laboran.
 class LaboranDetailTiketPage extends StatefulWidget {
@@ -202,7 +203,7 @@ class _LaboranDetailTiketPageState extends State<LaboranDetailTiketPage> {
                 const Spacer(),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
-                  child: LabOutlineButton(
+                  child: NeuOutlineButton(
                     icon: 'download',
                     label: 'Unduh Foto',
                     large: true,
@@ -273,7 +274,7 @@ class _LaboranDetailTiketPageState extends State<LaboranDetailTiketPage> {
     return LabSubPage(
       onLogoTap: widget.onLogoTap,
       children: [
-        LabCard(
+        NeuCard(
           children: [
             Row(
               children: [
@@ -289,11 +290,11 @@ class _LaboranDetailTiketPageState extends State<LaboranDetailTiketPage> {
               ],
             ),
             LabOverline(overline: 'Laporan Kerusakan', title: t.detailTitle),
-            LabStatRow(
+            NeuStatRow(
               gap: 13,
               stats: [
-                LabStat(icon: 'location', label: 'Lokasi', value: t.lokasi),
-                LabStat(
+                NeuStat(icon: 'location', label: 'Lokasi', value: t.lokasi),
+                NeuStat(
                     icon: 'desktop_device',
                     label: 'Kategori',
                     value: t.kategori),
@@ -306,18 +307,18 @@ class _LaboranDetailTiketPageState extends State<LaboranDetailTiketPage> {
             ),
           ],
         ),
-        LabCard(
+        NeuCard(
           children: [
             const Align(
               alignment: Alignment.centerLeft,
               child: LabSectionTitle(icon: 'file', text: 'Detail Kerusakan'),
             ),
             Text(t.detail, style: labText(12, c: Colors.black)),
-            LabInsetBox(
+            NeuInsetBox(
               padding: const EdgeInsets.all(20),
               child: Column(
                 children: [
-                  const LabIconTile('camera'),
+                  const NeuIconTile('camera'),
                   const SizedBox(height: 7),
                   Text(
                       hasPhoto
@@ -336,7 +337,7 @@ class _LaboranDetailTiketPageState extends State<LaboranDetailTiketPage> {
                         label: 'Lihat Foto Penuh',
                         onTap: () => _showPhotoPreview(t.photo, t),
                       ),
-                      right: LabOutlineButton(
+                      right: NeuOutlineButton(
                         icon: 'download',
                         label: 'Unduh',
                         onTap: () => _downloadPhoto(t.photo, t),
@@ -348,7 +349,7 @@ class _LaboranDetailTiketPageState extends State<LaboranDetailTiketPage> {
             ),
           ],
         ),
-        LabCard(
+        NeuCard(
           children: [
             const Align(
               alignment: Alignment.centerLeft,
@@ -387,7 +388,7 @@ class _LaboranDetailTiketPageState extends State<LaboranDetailTiketPage> {
               gap: 8,
               children: [
                 Text('Perbarui Status', style: labText(14)),
-                LabTabs(
+                NeuTabs(
                   labels: _statuses,
                   index: _status,
                   gap: 10,

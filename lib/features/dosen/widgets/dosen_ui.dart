@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/widgets/itlg_ui.dart';
 import '../../laboran/widgets/laboran_ui.dart';
+import '../../praktikan/widgets/praktikan_ui.dart';
 import '../dosen_store.dart';
 
 /// Komponen UI khusus halaman Dosen.
@@ -9,15 +10,9 @@ import '../dosen_store.dart';
 /// Latar gelap di belakang pop-up dan sheet.
 const Color kDosenScrim = Color(0x660A0B0C);
 
-/// Fade 250 ms ease-out, sama dengan transisi overlay.
-Widget _fade(Animation<double> anim, Widget child) => FadeTransition(
-      opacity: CurvedAnimation(parent: anim, curve: Curves.easeOut),
-      child: child,
-    );
 
 // Dialog Nilai Tervalidasi.
 
-/// Widget kartu dialog informasi.
 Future<void> dosenShowResult(
   BuildContext context, {
   required String icon,
@@ -25,197 +20,30 @@ Future<void> dosenShowResult(
   required String message,
   required String button,
   VoidCallback? onPressed,
-}) {
-  return showGeneralDialog<void>(
-    context: context,
-    barrierDismissible: false,
-    barrierLabel: title,
-    barrierColor: kDosenScrim,
-    transitionDuration: const Duration(milliseconds: 250),
-    pageBuilder: (_, __, ___) => const SizedBox.shrink(),
-    transitionBuilder: (dialogContext, anim, _, __) => _fade(
-      anim,
-      Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 370),
-            child: Material(
-              color: Colors.transparent,
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(16, 22, 17, 22),
-                decoration: BoxDecoration(
-                  color: ItlgColors.surfaceDark,
-                  borderRadius: BorderRadius.circular(24),
-                  boxShadow: ItlgShadows.outline,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    SizedBox(
-                      width: 79.5,
-                      height: 79.5,
-                      child: InnerShadowBox(
-                        width: 79.5,
-                        height: 79.5,
-                        radius: 19.875,
-                        shadows: ItlgShadows.innerLarge,
-                        child: Center(
-                          child: LabIcon(icon,
-                              size: 44, color: ItlgColors.primary),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(title,
-                        textAlign: TextAlign.center,
-                        style: labText(22, w: kBold)),
-                    const SizedBox(height: 8),
-                    Text(message,
-                        textAlign: TextAlign.center,
-                        style: labText(14, c: ItlgColors.textMuted)),
-                    const SizedBox(height: 13),
-                    GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () {
-                        Navigator.of(dialogContext).pop();
-                        onPressed?.call();
-                      },
-                      child: Container(
-                        width: double.infinity,
-                        height: 50,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: ItlgColors.primary,
-                          borderRadius: BorderRadius.circular(12),
-                          boxShadow: ItlgShadows.outline,
-                        ),
-                        child: Text(button,
-                            style: labText(16,
-                                w: kBold, c: ItlgColors.surfaceWhite)),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
-}
+}) =>
+    labShowResultDialog(
+      context,
+      icon: icon,
+      title: title,
+      message: message,
+      button: button,
+      onPressed: onPressed,
+    );
 
 // Bottom sheet Pilih Praktikum.
-
-/// Widget bottom sheet pemilih opsi.
 Future<int?> dosenShowPicker(
   BuildContext context, {
   required String title,
   required List<String> options,
   required int selected,
   String? footerHint,
-}) {
-  return showGeneralDialog<int>(
-    context: context,
-    barrierDismissible: true,
-    barrierLabel: title,
-    barrierColor: kDosenScrim,
-    transitionDuration: kItlgSheetDuration,
-    pageBuilder: (_, __, ___) => const SizedBox.shrink(),
-    transitionBuilder: (sheetContext, anim, _, __) => itlgSheetTransition(
-      anim,
-      Align(
-        alignment: Alignment.bottomCenter,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.of(sheetContext).size.height * 0.72,
-          ),
-          child: Material(
-            color: ItlgColors.surfaceWhite,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                  16, 12, 16, 24 + MediaQuery.of(sheetContext).padding.bottom),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 40,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFD9D9D9),
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(title, style: labText(16, w: kBold, c: Colors.black)),
-                  const SizedBox(height: 12),
-                  Flexible(
-                    child: SingleChildScrollView(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          for (var i = 0; i < options.length; i++) ...[
-                            if (i > 0) const SizedBox(height: 8),
-                            GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: () => Navigator.of(sheetContext).pop(i),
-                              child: Container(
-                                height: 48,
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 16),
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(12),
-                                  boxShadow: ItlgShadows.outline,
-                                ),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        options[i],
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: labText(12),
-                                      ),
-                                    ),
-                                    if (i == selected) ...[
-                                      const SizedBox(width: 8),
-                                      const LabIcon('check',
-                                          size: 16, color: ItlgColors.primary),
-                                    ],
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
-                  if (footerHint != null && footerHint.isNotEmpty) ...[
-                    const SizedBox(height: 10),
-                    Text(
-                      footerHint,
-                      textAlign: TextAlign.center,
-                      style: labText(11, w: kMedium, c: ItlgColors.textSubtle),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
-}
+}) =>
+    prakShowPicker(
+      context,
+      title: title,
+      options: options,
+      selected: selected,
+    );
 
 // Elemen formulir
 
@@ -399,12 +227,11 @@ class DosenCheckOption extends StatelessWidget {
                 ),
                 child: const LabIcon('check', size: 14, color: Colors.white),
               )
-            : const InnerShadowBox(
+            : const NeuSubWell(
                 width: 22,
                 height: 22,
                 radius: 6,
-                color: LabColors.tile,
-                shadows: LabShadows.track,
+                child: SizedBox.expand(),
               ),
         const SizedBox(width: 10),
         Expanded(
@@ -424,15 +251,7 @@ class DosenCheckOption extends StatelessWidget {
       onTap: onTap,
       child: Container(
         padding: pad,
-        decoration: BoxDecoration(
-          color: checked ? LabColors.tagRedBg : Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: checked ? ItlgColors.primary : Colors.white,
-            width: checked ? 1.2 : 1.2,
-          ),
-          boxShadow: checked ? LabShadows.subLip : LabShadows.subRaised,
-        ),
+        decoration: PrakNeu.subCard(radius: 12),
         child: content,
       ),
     );
@@ -465,11 +284,14 @@ class DosenSearchField extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: InnerShadowBox(
-            radius: 12,
+          child: Container(
             height: 48,
-            color: LabColors.tile,
-            shadows: LabShadows.search,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: PrakNeu.innerBorder, width: 1),
+              boxShadow: ItlgShadows.outline,
+            ),
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(
               children: [
@@ -509,10 +331,7 @@ class DosenSearchField extends StatelessWidget {
             width: 48,
             height: 48,
             alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: LabColors.tile,
-              borderRadius: BorderRadius.circular(12),
-            ),
+            decoration: PrakNeu.button(radius: 12),
             child: LabIcon('settings_horizontal',
                 size: 15,
                 color:
@@ -611,7 +430,7 @@ class DosenGradeTable extends StatelessWidget {
   Widget build(BuildContext context) {
     final head = labText(11, w: kMedium, c: ItlgColors.textSubtle);
     final cell = labText(12, w: kMedium);
-    return LabInsetBox(
+    return NeuInsetBox(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       child: Column(
         children: [

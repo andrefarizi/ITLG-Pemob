@@ -9,6 +9,7 @@ import '../../../core/services/presensi_sync_service.dart';
 import '../../../core/services/shift_sync_service.dart';
 import '../../../core/widgets/itlg_ui.dart';
 import '../../laboran/widgets/laboran_ui.dart';
+import '../../praktikan/widgets/praktikan_ui.dart';
 import '../../shared/profil_data.dart';
 import '../dosen_store.dart';
 import '../widgets/dosen_ui.dart';
@@ -262,20 +263,12 @@ class _DosenLaporanPageState extends State<DosenLaporanPage> {
     final store = widget.store;
     return LabTabBody(
       children: [
-        LabCard(
-          children: [
-            const LabOverline(
-              overline: 'Pelaporan Praktikum',
-              title: 'Generate Laporan',
-            ),
-            Text(
-              'Unduh rekap akhir pelaksanaan praktikum dan pelaporan nilai '
+        const LabTitle(
+          title: 'Generate Laporan',
+          subtitle: 'Unduh rekap akhir pelaksanaan praktikum dan pelaporan nilai '
               'dengan satu kali klik.',
-              style: labText(12, c: ItlgColors.textMuted),
-            ),
-          ],
         ),
-        LabCard(
+        NeuCard(
           children: [
             const Align(
               alignment: Alignment.centerLeft,
@@ -343,7 +336,7 @@ class _DosenLaporanPageState extends State<DosenLaporanPage> {
           large: true,
           onTap: _generateAndDownload,
         ),
-        LabCard(
+        NeuCard(
           children: [
             Row(
               children: [
@@ -399,9 +392,9 @@ class DosenDownloadItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LabListItem(
+    return NeuListItem(
       flat: true,
-      leading: LabIconTile(download.spreadsheet ? 'table' : 'file'),
+      leading: NeuIconTile(download.spreadsheet ? 'table' : 'file'),
       title: download.name,
       subtitle: download.meta,
       titleSize: 12,
@@ -429,7 +422,7 @@ class _Select extends StatelessWidget {
         GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: onTap,
-          child: InnerShadowBox(
+          child: NeuSubWell(
             radius: 12,
             height: 48,
             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -479,14 +472,17 @@ class _FormatCard extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 300),
         curve: Curves.easeOut,
-        height: 90,
+        constraints: const BoxConstraints(minHeight: 96),
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: selected ? ItlgColors.primary : LabColors.chipIdle,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: selected ? ItlgShadows.primary : ItlgShadows.outline,
-        ),
+        decoration: selected
+            ? BoxDecoration(
+                color: ItlgColors.primary,
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: ItlgShadows.primary,
+              )
+            : PrakNeu.button(radius: 12),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             LabIcon(icon,

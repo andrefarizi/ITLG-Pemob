@@ -7,6 +7,7 @@ import '../../../core/widgets/itlg_ui.dart';
 import '../../aslab/pages/aslab_sanggahan_nilai_page.dart';
 import '../../auth/auth_controller.dart';
 import '../../laboran/widgets/laboran_ui.dart';
+import '../../praktikan/widgets/praktikan_ui.dart';
 import '../dosen_store.dart';
 import '../widgets/dosen_ui.dart';
 import 'dosen_minta_revisi_page.dart';
@@ -127,10 +128,7 @@ class _DosenValidasiPageState extends State<DosenValidasiPage> {
         children: [
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(
-              color: ItlgColors.surfaceDark,
-              borderRadius: BorderRadius.circular(14),
-            ),
+            decoration: BoxDecoration(color: PrakNeu.recessed, borderRadius: BorderRadius.circular(14)),
             child: Column(
               children: [
                 Row(
@@ -250,7 +248,7 @@ class _DosenValidasiPageState extends State<DosenValidasiPage> {
 
         return LabTabBody(
           children: [
-            LabCard(
+            NeuCard(
               children: [
                 Align(
                   alignment: Alignment.centerLeft,
@@ -274,12 +272,7 @@ class _DosenValidasiPageState extends State<DosenValidasiPage> {
                     child: Container(
                       height: 36,
                       padding: const EdgeInsets.symmetric(horizontal: 14),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.white, width: 1.2),
-                        boxShadow: LabShadows.subRaised,
-                      ),
+                      decoration: PrakNeu.button(radius: 12),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -301,19 +294,19 @@ class _DosenValidasiPageState extends State<DosenValidasiPage> {
                     courseName: course.name,
                   ),
                 ),
-                LabStatRow(
+                NeuStatRow(
                   stats: [
-                    LabStat(
+                    NeuStat(
                       icon: 'people_group',
                       label: 'Praktikan',
                       value: '${summary.totalCount}',
                     ),
-                    LabStat(
+                    NeuStat(
                       icon: 'trophy',
                       label: 'Rata-rata',
                       value: summary.avgScore,
                     ),
-                    LabStat(
+                    NeuStat(
                       icon: 'check',
                       label: 'Lulus',
                       value: '${summary.passCount}',
@@ -327,8 +320,8 @@ class _DosenValidasiPageState extends State<DosenValidasiPage> {
               ],
             ),
             // Kartu Pintasan "Sanggahan Nilai"
-            LabListItem(
-              leading: const LabIconTile('triangle_alert'),
+            NeuListItem(
+              leading: const NeuIconTile('triangle_alert'),
               title: 'Sanggahan Nilai',
               subtitle: pendingAppeals > 0
                   ? '$pendingAppeals koreksi nilai menunggu keputusan anda'
@@ -352,7 +345,7 @@ class _DosenValidasiPageState extends State<DosenValidasiPage> {
                 ),
               ),
             ),
-            LabCard(
+            NeuCard(
               children: [
                 Row(
                   children: [
@@ -372,7 +365,7 @@ class _DosenValidasiPageState extends State<DosenValidasiPage> {
                   onTapGrade: (g) => _showGradeDetail(
                       g, courseId, course.name, course.kelas, liveAll),
                 ),
-                LabOutlineButton(
+                NeuOutlineButton(
                   icon: 'chevron_down',
                   label: othersCount > 0
                       ? 'Lihat $othersCount Praktikan Lainnya'
@@ -412,7 +405,7 @@ class _DosenValidasiPageState extends State<DosenValidasiPage> {
                     large: true,
                     onTap: () => _validate(courseId, course.kelas),
                   ),
-                  LabOutlineButton(
+                  NeuOutlineButton(
                     icon: 'pencil',
                     label: 'Minta Revisi ke Asisten',
                     large: true,

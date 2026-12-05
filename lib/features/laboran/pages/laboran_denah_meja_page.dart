@@ -8,6 +8,7 @@ import '../../../core/widgets/itlg_ui.dart';
 import '../../praktikan/praktikan_store.dart';
 import '../laboran_store.dart';
 import '../widgets/laboran_ui.dart';
+import '../../praktikan/widgets/praktikan_ui.dart';
 import 'laboran_detail_tiket_page.dart';
 import 'laboran_tiket_page.dart';
 
@@ -174,13 +175,13 @@ class _LaboranDenahMejaPageState extends State<LaboranDenahMejaPage> {
     return LabSubPage(
       onLogoTap: widget.onLogoTap,
       children: [
-        LabTabs(
+        NeuTabs(
           labels: _labTabs,
           index: _labIdx,
           onChanged: (i) => setState(() => _labIdx = i),
         ),
         // Card 1: Informasi Lab
-        LabCard(
+        NeuCard(
           children: [
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -233,7 +234,7 @@ class _LaboranDenahMejaPageState extends State<LaboranDenahMejaPage> {
         ),
 
         // Card 2: Denah Meja Visual
-        LabCard(
+        NeuCard(
           children: [
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -331,11 +332,7 @@ class _LaboranDenahMejaPageState extends State<LaboranDenahMejaPage> {
         Container(
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            boxShadow: ItlgShadows.outline,
-          ),
+          decoration: PrakNeu.button(radius: 12),
           child: Row(
             children: [
               Container(
@@ -403,7 +400,7 @@ class _LaboranDenahMejaPageState extends State<LaboranDenahMejaPage> {
                 );
               },
             ),
-            LabOutlineButton(
+            NeuOutlineButton(
               icon: 'ticket',
               label: 'Lihat Semua Laporan',
               onTap: () {

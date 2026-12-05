@@ -114,13 +114,13 @@ class _LaboranPresensiAsistenPageState
         return LabSubPage(
           onLogoTap: widget.onLogoTap,
           children: [
-            LabCard(
+            NeuCard(
               children: [
                 LabOverline(
                   overline: todayLabel,
                   title: 'Presensi Asisten',
                 ),
-                LabInsetBox(
+                NeuInsetBox(
                   padding: const EdgeInsets.all(20),
                   child: Column(
                     children: [
@@ -149,7 +149,7 @@ class _LaboranPresensiAsistenPageState
                   ),
                 ),
                 LabButtonPair(
-                  left: LabOutlineButton(
+                  left: NeuOutlineButton(
                     icon: 'qrcode',
                     label: 'Tampilkan QR',
                     onTap: () => labShowQr(
@@ -168,7 +168,7 @@ class _LaboranPresensiAsistenPageState
                 ),
               ],
             ),
-            LabCard(
+            NeuCard(
               children: [
                 Row(
                   children: [
@@ -186,7 +186,7 @@ class _LaboranPresensiAsistenPageState
                       Text('Tidak ada shift asisten hari ini.',
                           style: labText(12, c: ItlgColors.textSubtle)),
                     for (final s in today)
-                      LabListItem(
+                      NeuListItem(
                         flat: true,
                         leading: LabAvatar(s.asistenInitials),
                         title: s.asistenName,
@@ -198,18 +198,18 @@ class _LaboranPresensiAsistenPageState
                 ),
               ],
             ),
-            LabCard(
+            NeuCard(
               children: [
                 Row(
                   children: [
                     const LabSectionTitle(
                         icon: 'chart_bar', text: 'Rekap Kedisiplinan'),
                     const Spacer(),
-                    LabPill(icon: 'calendar', text: bulan[now.month - 1]),
+                    NeuPill(icon: 'calendar', text: bulan[now.month - 1]),
                   ],
                 ),
                 for (final s in assistants)
-                  LabProgress(
+                  NeuProgress(
                     label: s.asistenName,
                     value: '${s.disciplinePct}%',
                     fraction: (s.disciplinePct / 100).clamp(0.0, 1.0),

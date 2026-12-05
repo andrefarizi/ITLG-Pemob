@@ -11,6 +11,7 @@ import '../../praktikan/praktikan_store.dart';
 import '../../shared/profil_data.dart';
 import '../laboran_shell.dart';
 import '../widgets/laboran_ui.dart';
+import '../../praktikan/widgets/praktikan_ui.dart';
 
 /// Halaman Beranda Laboran.
 class LaboranBerandaPage extends StatelessWidget {
@@ -44,7 +45,7 @@ class LaboranBerandaPage extends StatelessWidget {
               children: const [
                 LabHeading(text: 'Status Laboratorium'),
                 Spacer(),
-                LabPill(icon: 'arrow_cycle', text: 'Real-time'),
+                NeuPill(icon: 'arrow_cycle', text: 'Real-time'),
               ],
             ),
             ListenableBuilder(
@@ -247,11 +248,7 @@ class _Greeting extends StatelessWidget {
     return Container(
       height: 89,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: ItlgColors.surfaceDark,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: ItlgShadows.outline,
-      ),
+      decoration: PrakNeu.card(radius: 24),
       child: Row(
         children: [
           ListenableBuilder(
@@ -325,7 +322,7 @@ class _MonitoringCard extends StatelessWidget {
         final now = DateTime.now().toUtc().add(const Duration(hours: 7));
         final clock =
             '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')} WIB';
-        return LabCard(
+        return NeuCard(
           children: [
             Row(
               children: [
@@ -333,24 +330,24 @@ class _MonitoringCard extends StatelessWidget {
                     ? const LabChip.live('Live Monitoring')
                     : const LabChip.idle('Monitoring Standby'),
                 const Spacer(),
-                LabPill(icon: 'clock', text: clock),
+                NeuPill(icon: 'clock', text: clock),
               ],
             ),
             Text('Pantauan Laboratorium',
                 style: labText(22, w: kBold, c: Colors.black)),
-            LabStatRow(
+            NeuStatRow(
               stats: [
-                LabStat(
+                NeuStat(
                   icon: 'desktop_device',
                   label: 'Terpakai',
                   value: session.isActive ? '1 / 4 Lab' : '0 / 4 Lab',
                 ),
-                LabStat(
+                NeuStat(
                   icon: 'shield_check_outline',
                   label: 'On-Duty',
                   value: '${shift.attendedShiftCount} Aslab',
                 ),
-                LabStat(
+                NeuStat(
                   icon: 'people_group',
                   label: 'Hadir',
                   value: session.isActive ? '$pct%' : '-',
@@ -380,7 +377,7 @@ class _LabHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        const LabIconTile('desktop_device'),
+        const NeuIconTile('desktop_device'),
         const SizedBox(width: 10),
         Expanded(
           child: LabColumn(
@@ -423,7 +420,7 @@ class _LabCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LabCard(
+    return NeuCard(
       onTap: onTap,
       children: [
         _LabHeader(
@@ -433,7 +430,7 @@ class _LabCard extends StatelessWidget {
               ? const LabChip.live('Digunakan')
               : const LabChip.idle('Sesi Selesai'),
         ),
-        LabInsetBox(
+        NeuInsetBox(
           child: Row(
             children: [
               LabAvatar(initials),
@@ -456,7 +453,7 @@ class _LabCard extends StatelessWidget {
             ],
           ),
         ),
-        LabProgress(
+        NeuProgress(
           label: 'Kehadiran Mahasiswa',
           value: attendance,
           fraction: fraction,
@@ -484,7 +481,7 @@ class _SimpleLabCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LabCard(
+    return NeuCard(
       onTap: onTap,
       children: [
         _LabHeader(name: name, course: subtitle, chip: chip),
@@ -517,17 +514,13 @@ class _MenuCard extends StatelessWidget {
       child: Container(
         constraints: const BoxConstraints(minHeight: 140),
         padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: ItlgColors.surfaceDark,
-          borderRadius: BorderRadius.circular(24),
-          boxShadow: ItlgShadows.outline,
-        ),
+        decoration: PrakNeu.card(radius: 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               children: [
-                LabIconTile(icon),
+                NeuIconTile(icon),
                 const Spacer(),
                 if (badge != null) LabTag.red(badge!),
               ],

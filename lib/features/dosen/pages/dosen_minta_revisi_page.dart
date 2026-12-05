@@ -4,6 +4,7 @@ import '../../../core/services/nilai_sync_service.dart';
 import '../../../core/services/praktikum_sync_service.dart';
 import '../../auth/auth_controller.dart';
 import '../../laboran/widgets/laboran_ui.dart';
+import '../../praktikan/widgets/praktikan_ui.dart';
 import '../widgets/dosen_ui.dart';
 
 /// Halaman Minta Revisi Dosen.
@@ -93,7 +94,7 @@ class _DosenMintaRevisiPageState extends State<DosenMintaRevisiPage> {
           title: 'Minta Revisi',
           subtitle: 'Kirim catatan revisi nilai ke asisten penilai',
         ),
-        LabCard(
+        NeuCard(
           children: [
             DosenClassTitle(code: course.kelas, courseName: course.name),
             LabMeta(
@@ -102,7 +103,7 @@ class _DosenMintaRevisiPageState extends State<DosenMintaRevisiPage> {
             ),
           ],
         ),
-        LabCard(
+        NeuCard(
           children: [
             const Align(
               alignment: Alignment.centerLeft,
@@ -130,7 +131,7 @@ class _DosenMintaRevisiPageState extends State<DosenMintaRevisiPage> {
               gap: 8,
               children: [
                 Text('Bagian yang Direvisi', style: labText(14)),
-                LabTabs(
+                NeuTabs(
                   labels: _bagian,
                   index: _part,
                   gap: 10,

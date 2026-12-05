@@ -107,7 +107,9 @@ class _LaboranApprovalPageState extends State<LaboranApprovalPage> {
                         }),
                         child: Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 9),
+                            horizontal: 12,
+                            vertical: 9,
+                          ),
                           decoration: BoxDecoration(
                             color: selected == i
                                 ? ItlgColors.primary
@@ -184,10 +186,12 @@ class _LaboranApprovalPageState extends State<LaboranApprovalPage> {
       listenable: _sync,
       builder: (context, _) {
         final all = _sync.roomRequests;
-        final waiting =
-            all.where((r) => r.status == RoomStatus.menunggu).length;
-        final rejected =
-            all.where((r) => r.status == RoomStatus.ditolak).length;
+        final waiting = all
+            .where((r) => r.status == RoomStatus.menunggu)
+            .length;
+        final rejected = all
+            .where((r) => r.status == RoomStatus.ditolak)
+            .length;
         final shown = all.where((r) => r.status == _order[_tab]).toList();
         return LabTabBody(
           children: [
@@ -197,7 +201,7 @@ class _LaboranApprovalPageState extends State<LaboranApprovalPage> {
                   'Permintaan peminjaman ruangan untuk kelas dan praktikum '
                   'pengganti',
             ),
-            LabTabs(
+            NeuTabs(
               labels: [
                 'Menunggu ($waiting)',
                 'Disetujui',
@@ -256,25 +260,19 @@ class _RequestCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = request;
-    return LabCard(
+    return NeuCard(
       children: [
-        Row(
-          children: [
-            _chip(),
-            const Spacer(),
-            LabTag.blue(r.tag),
-          ],
-        ),
+        Row(children: [_chip(), const Spacer(), LabTag.blue(r.tag)]),
         LabOverline(overline: r.lab, title: r.title, titleSize: 16),
-        LabStatRow(
+        NeuStatRow(
           gap: 13,
           stats: [
-            LabStat(icon: 'calendar', label: 'Tanggal', value: r.date),
-            LabStat(icon: 'clock', label: 'Waktu', value: r.time),
+            NeuStat(icon: 'calendar', label: 'Tanggal', value: r.date),
+            NeuStat(icon: 'clock', label: 'Waktu', value: r.time),
           ],
         ),
         LabPerson(initials: r.initials, name: r.name, caption: r.role),
-        LabInsetBox(
+        NeuInsetBox(
           child: LabColumn(
             gap: 10,
             children: [
@@ -285,23 +283,33 @@ class _RequestCard extends StatelessWidget {
         ),
         if (r.status == RoomStatus.ditolak &&
             (rejectionNote?.isNotEmpty ?? false))
-          LabInsetBox(
+          NeuInsetBox(
             child: LabColumn(
               gap: 6,
               children: [
-                Text('Catatan Laboran',
-                    style: labText(12, w: kBold, c: ItlgColors.primary)),
-                Text(rejectionNote!,
-                    style: labText(12, c: ItlgColors.textMuted)),
+                Text(
+                  'Catatan Laboran',
+                  style: labText(12, w: kBold, c: ItlgColors.primary),
+                ),
+                Text(
+                  rejectionNote!,
+                  style: labText(12, c: ItlgColors.textMuted),
+                ),
               ],
             ),
           ),
         if (r.status == RoomStatus.menunggu)
           LabButtonPair(
-            left: LabOutlineButton(
-                icon: 'cross', label: 'Tolak', onTap: onReject),
+            left: NeuOutlineButton(
+              icon: 'cross',
+              label: 'Tolak',
+              onTap: onReject,
+            ),
             right: LabPrimaryButton(
-                icon: 'check', label: 'Setujui', onTap: onApprove),
+              icon: 'check',
+              label: 'Setujui',
+              onTap: onApprove,
+            ),
           ),
       ],
     );
