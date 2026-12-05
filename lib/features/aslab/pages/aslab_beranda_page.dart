@@ -12,7 +12,7 @@ import '../aslab_nav.dart';
 import '../aslab_store.dart';
 import '../widgets/aslab_ui.dart';
 
-/// Figma: "Page Beranda-Aslab".
+/// Halaman Beranda Asisten Lab.
 class AslabBerandaPage extends StatefulWidget {
   final AslabNav nav;
   final ValueChanged<int> onOpenTab;
@@ -53,7 +53,7 @@ class _AslabBerandaPageState extends State<AslabBerandaPage> {
         return LabTabBody(
       children: [
         _greeting(),
-        LabCard(
+        NeuCard(
           children: [
             PrakSpaceRow(
               left: session.isActive
@@ -61,7 +61,7 @@ class _AslabBerandaPageState extends State<AslabBerandaPage> {
                   : const LabChip.info('Sesi Berikutnya'),
               right: session.isActive
                   ? AslabElapsedPill(start: session.startedAt)
-                  : const LabPill(icon: 'clock', text: 'Mulai 08:00'),
+                  : const NeuPill(icon: 'clock', text: 'Mulai 08:00'),
             ),
             Text('Praktikum\n${activeCourse.name}',
                 style: labText(22, w: kBold, c: Colors.black)),
@@ -83,7 +83,7 @@ class _AslabBerandaPageState extends State<AslabBerandaPage> {
                 ),
                 LabMeta(
                   icon: 'people_group',
-                  text: '${activeCourse.kelas} • 24 Praktikan',
+                  text: activeCourse.kelas,
                 ),
               ],
             ),
@@ -165,7 +165,7 @@ class _AslabBerandaPageState extends State<AslabBerandaPage> {
                     final c = praktikumSync.courseById(rec.courseId);
                     final st = AslabStudent(
                         initials, rec.userName, rec.userIdentifier);
-                    return LabListItem(
+                    return NeuListItem(
                       leading: LabAvatar(st.initials),
                       title: st.name,
                       subtitle: 'Tugas ${rec.meetingNumber} • Praktikum ${c.name}',
@@ -181,19 +181,8 @@ class _AslabBerandaPageState extends State<AslabBerandaPage> {
                   },
                 )
             else
-              for (final s in const [kRina, kDimas])
-                LabListItem(
-                  leading: LabAvatar(s.initials),
-                  title: s.name,
-                  subtitle: 'Tugas 4 • Praktikum Pemrograman Mobile',
-                  trailing: const LabIcon('chevron_right',
-                      size: 16, color: ItlgColors.primary),
-                  onTap: () => _nav.penilaianTugas(
-                    context,
-                    student: s,
-                    courseId: 'pemob',
-                  ),
-                ),
+              Text('Belum ada tugas yang perlu dinilai.',
+                  style: labText(12, c: ItlgColors.textSubtle)),
           ],
         ),
       ],
@@ -215,15 +204,11 @@ class _AslabBerandaPageState extends State<AslabBerandaPage> {
     );
   }
 
-  // Kartu sapaan (370 x 89).
+  // Kartu sapaan.
   Widget _greeting() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: ItlgColors.surfaceDark,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: ItlgShadows.outline,
-      ),
+      decoration: PrakNeu.card(radius: 24),
       child: Row(
         children: [
           ListenableBuilder(

@@ -7,10 +7,7 @@ import '../../laboran/widgets/laboran_ui.dart';
 import '../praktikan_nav.dart';
 import '../widgets/praktikan_ui.dart';
 
-/// Figma: "Scan QR Presensi-Praktikan".
-///
-/// Sesuai prototipe: ketuk area kamera atau "Pindai Ulang" untuk lanjut ke
-/// Tanda Tangan. Garis hijau bergerak naik-turun sebagai animasi pindai.
+/// Halaman Scan QR Presensi Praktikan.
 class PraktikanScanQrPage extends StatefulWidget {
   final PraktikanNav nav;
   const PraktikanScanQrPage({super.key, required this.nav});
@@ -83,7 +80,7 @@ class _PraktikanScanQrPageState extends State<PraktikanScanQrPage>
   @override
   Widget build(BuildContext context) {
     final nav = widget.nav;
-    return LabSubPage(
+    return NeuSubPage(
       onLogoTap: nav.home,
       children: [
         const PrakStepper(step: 0),
@@ -97,7 +94,7 @@ class _PraktikanScanQrPageState extends State<PraktikanScanQrPage>
           decoration: BoxDecoration(
             color: PrakColors.camera,
             borderRadius: BorderRadius.circular(24),
-            boxShadow: ItlgShadows.outline,
+            boxShadow: PrakNeu.raised,
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(24),
@@ -130,7 +127,7 @@ class _PraktikanScanQrPageState extends State<PraktikanScanQrPage>
                         height: 200,
                         child: Stack(
                           children: [
-                            // Garis 6 px di luar vektor 192 px -> gambar 198 px.
+                            // Garis di luar vektor -> gambar.
                             Positioned(
                               left: 1,
                               top: 1,
@@ -177,13 +174,13 @@ class _PraktikanScanQrPageState extends State<PraktikanScanQrPage>
             final session = PresensiSyncService.instance.activeSession;
             final course =
                 PraktikumSyncService.instance.courseById(session.courseId);
-            return LabCard(
+            return NeuCard(
               children: [
                 PrakSpaceRow(
                   left: session.isActive
                       ? const LabChip.live('Presensi Berlangsung')
                       : const LabChip.idle('Sesi Ditutup'),
-                  right: LabPill(
+                  right: NeuPill(
                     icon: 'calendar',
                     text: 'Minggu ke-${session.meetingNumber}',
                   ),
@@ -191,7 +188,7 @@ class _PraktikanScanQrPageState extends State<PraktikanScanQrPage>
                 Text('Praktikum\n${course.name}',
                     style: labText(22, w: kBold, c: Colors.black)),
                 const PrakSessionMeta(),
-                LabInsetBox(
+                NeuInsetBox(
                   child: Row(
                     children: [
                       const LabIcon('shield_check_outline',
@@ -218,7 +215,7 @@ class _PraktikanScanQrPageState extends State<PraktikanScanQrPage>
             );
           },
         ),
-        LabOutlineButton(
+        NeuOutlineButton(
           icon: 'arrow_cycle',
           label: 'Pindai Ulang',
           large: true,

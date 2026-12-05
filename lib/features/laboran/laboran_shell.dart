@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/services/device_notification_service.dart';
 import '../../core/widgets/itlg_ui.dart';
 import '../auth/auth_controller.dart';
 import 'laboran_store.dart';
@@ -15,9 +16,7 @@ import 'pages/laboran_profil_page.dart';
 import 'pages/laboran_tiket_page.dart';
 import 'widgets/laboran_ui.dart';
 
-/// Kerangka peran Laboran: header ITLG + navbar 5 tab (Beranda, Tiket,
-/// Ruangan, Inventaris, Profil). Perpindahan tab memakai fade 200 ms seperti
-/// prototipe Figma.
+/// Kerangka navigasi utama peran Laboran.
 class LaboranShell extends StatefulWidget {
   const LaboranShell({super.key});
 
@@ -43,6 +42,27 @@ class _LaboranShellState extends State<LaboranShell> {
     LabNavItem('Profil', 'person'),
   ];
 
+  void _handleNotifTap() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      Navigator.of(context).popUntil((route) => route.isFirst);
+      _openNotifikasi();
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    DeviceNotificationService.instance.requestPermissionOnce();
+    DeviceNotificationService.instance.registerTapHandler(_handleNotifTap);
+  }
+
+  @override
+  void dispose() {
+    DeviceNotificationService.instance.unregisterTapHandler(_handleNotifTap);
+    super.dispose();
+  }
+
   void _openTab(int tab) {
     if (tab != _tab) setState(() => _tab = tab);
   }
@@ -53,11 +73,12 @@ class _LaboranShellState extends State<LaboranShell> {
     _openTab(tab);
   }
 
-  void _openDenahMeja() {
+  void _openDenahMeja([String? lab]) {
     labPush(
       context,
       LaboranDenahMejaPage(
         store: _store,
+        initialLab: lab,
         onLogoTap: () => _openTabFromSubPage(LaboranShell.tabBeranda),
         onOpenTiketTab: () => _openTabFromSubPage(LaboranShell.tabTiket),
       ),
@@ -137,6 +158,7 @@ class _LaboranShellState extends State<LaboranShell> {
           onOpenPresensi: _openPresensi,
           onOpenNotifikasi: _openNotifikasi,
           onOpenDenahMeja: _openDenahMeja,
+          onOpenDenahLab: _openDenahMeja,
         );
     }
   }

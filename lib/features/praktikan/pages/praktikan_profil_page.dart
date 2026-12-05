@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/services/device_notification_service.dart';
 import '../../../core/widgets/itlg_ui.dart';
 import '../../laboran/widgets/laboran_ui.dart';
 import '../../shared/lab_actions.dart';
 import '../../shared/profil_data.dart';
 import '../../shared/ubah_profil_page.dart';
 import '../praktikan_nav.dart';
+import '../widgets/praktikan_ui.dart';
 
-/// Figma: "Profil-Praktikan".
+/// Halaman Profil Praktikan.
 class PraktikanProfilPage extends StatefulWidget {
   final PraktikanNav nav;
   final VoidCallback onLogout;
@@ -33,6 +35,14 @@ class _PraktikanProfilPageState extends State<PraktikanProfilPage> {
   void initState() {
     super.initState();
     _p.addListener(_onProfil);
+    widget.nav.store.pushOn =
+        DeviceNotificationService.instance.isEnabledForRole('praktikan');
+  }
+
+  Future<void> _togglePush(bool v) async {
+    setState(() => widget.nav.store.pushOn = v);
+    await DeviceNotificationService.instance.setEnabledForRole('praktikan', v);
+    if (mounted) setState(() {});
   }
 
   @override
@@ -75,11 +85,7 @@ class _PraktikanProfilPageState extends State<PraktikanProfilPage> {
         Container(
           constraints: const BoxConstraints(minHeight: 89),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          decoration: BoxDecoration(
-            color: ItlgColors.surfaceDark,
-            borderRadius: BorderRadius.circular(24),
-            boxShadow: ItlgShadows.outline,
-          ),
+          decoration: PrakNeu.card(radius: 24),
           child: Row(
             children: [
               LabInitialAvatar(
@@ -116,10 +122,7 @@ class _PraktikanProfilPageState extends State<PraktikanProfilPage> {
                   width: 40,
                   height: 40,
                   alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: LabColors.tile,
-                    borderRadius: BorderRadius.circular(12),
-                                      ),
+                  decoration: PrakNeu.button(radius: 12),
                   child: const LabIcon('pencil',
                       size: 18, color: ItlgColors.primary),
                 ),
@@ -127,7 +130,7 @@ class _PraktikanProfilPageState extends State<PraktikanProfilPage> {
             ],
           ),
         ),
-        LabCard(
+        NeuCard(
           children: [
             const Align(
               alignment: Alignment.centerLeft,
@@ -156,7 +159,7 @@ class _PraktikanProfilPageState extends State<PraktikanProfilPage> {
                 value: _p.phone),
           ],
         ),
-        LabCard(
+        NeuCard(
           children: [
             const Align(
               alignment: Alignment.centerLeft,
@@ -172,17 +175,25 @@ class _PraktikanProfilPageState extends State<PraktikanProfilPage> {
                   subtitle: 'Presensi, pengumuman, dan deadline tugas',
                   trailing: _Toggle(
                     value: store.pushOn,
-                    onChanged: (v) => setState(() => store.pushOn = v),
+                    onChanged: _togglePush,
                   ),
-                  onTap: () => setState(() => store.pushOn = !store.pushOn),
+                  onTap: () => _togglePush(!store.pushOn),
                 ),
                 _SettingItem(
                   icon: 'lock_on',
                   title: 'Ubah Kata Sandi',
-                  subtitle: 'Terakhir diubah 12 Sep 2026',
+                  subtitle: 'Ganti kata sandi akun anda',
                   trailing: const LabIcon('chevron_right',
                       size: 16, color: ItlgColors.primary),
                   onTap: _openChangePassword,
+                ),
+                _SettingItem(
+                  icon: 'triangle_alert',
+                  title: 'Laporan Kerusakan',
+                  subtitle: 'Lapor kendala lab & lihat riwayat',
+                  trailing: const LabIcon('chevron_right',
+                      size: 16, color: ItlgColors.primary),
+                  onTap: () => widget.nav.laporkanKerusakan(context),
                 ),
                 _SettingItem(
                   icon: 'h_help',
@@ -196,7 +207,7 @@ class _PraktikanProfilPageState extends State<PraktikanProfilPage> {
             ),
           ],
         ),
-        LabOutlineButton(
+        NeuOutlineButton(
           icon: 'sign_out',
           label: 'Keluar dari Akun',
           large: true,
@@ -261,14 +272,10 @@ class _SettingItem extends StatelessWidget {
       child: Container(
         constraints: const BoxConstraints(minHeight: 58),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: ItlgShadows.outline,
-        ),
+        decoration: PrakNeu.subCard(radius: 12),
         child: Row(
           children: [
-            LabIconTile(icon),
+            NeuIconTile(icon),
             const SizedBox(width: 10),
             Expanded(
               child: LabColumn(
@@ -290,7 +297,7 @@ class _SettingItem extends StatelessWidget {
   }
 }
 
-/// Toggle 40 x 22 dengan knop putih 18 px.
+/// Toggle dengan knop putih (gaya Light Neumorphism).
 class _Toggle extends StatelessWidget {
   final bool value;
   final ValueChanged<bool> onChanged;
@@ -298,34 +305,44 @@ class _Toggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final knob = AnimatedAlign(
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOut,
+      alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+      child: Container(
+        width: 18,
+        height: 18,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white, width: 1),
+          boxShadow: PrakNeu.subRaised,
+        ),
+      ),
+    );
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => onChanged(!value),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        curve: Curves.easeOut,
-        width: 40,
-        height: 22,
-        padding: const EdgeInsets.all(2),
-        decoration: BoxDecoration(
-          color: value ? ItlgColors.primary : LabColors.toggleOff,
-          borderRadius: BorderRadius.circular(11),
-        ),
-        child: AnimatedAlign(
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeOut,
-          alignment: value ? Alignment.centerRight : Alignment.centerLeft,
-          child: Container(
-            width: 18,
-            height: 18,
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-              boxShadow: ItlgShadows.outline,
+      child: value
+          ? Container(
+              width: 40,
+              height: 22,
+              padding: const EdgeInsets.all(2),
+              decoration: BoxDecoration(
+                color: ItlgColors.primary,
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: knob,
+            )
+          : InnerShadowBox(
+              width: 40,
+              height: 22,
+              radius: 11,
+              color: const Color(0xFFECECEE),
+              shadows: PrakNeu.trackInner,
+              padding: const EdgeInsets.all(2),
+              child: knob,
             ),
-          ),
-        ),
-      ),
     );
   }
 }

@@ -8,7 +8,7 @@ import '../../praktikan/widgets/prak_google_map.dart';
 import '../aslab_nav.dart';
 import '../aslab_store.dart';
 
-/// Figma: "Bukti Presensi-Aslab".
+/// Halaman Bukti Presensi Asisten Lab.
 class AslabBuktiPresensiPage extends StatelessWidget {
   final AslabNav nav;
   final AslabPresence? presence;
@@ -35,25 +35,28 @@ class AslabBuktiPresensiPage extends StatelessWidget {
     );
     final dateShort = meetingObj.date.split(' • ').first;
     final st = presence?.student ?? kRina;
-    final rec = presensi.recordFor(courseId, meetingNumber, st.nim) ??
-        presensi.recordFor(courseId, 4, st.nim) ??
-        presensi.recordFor(courseId, 5, st.nim);
+    // Hanya catatan pertemuan ini (tanpa cadangan dari pertemuan lain).
+    final rec = presensi.recordFor(courseId, meetingNumber, st.nim);
     final lat = rec?.lat ?? 3.5621;
     final lng = rec?.lng ?? 98.6600;
     final dist = rec?.distanceMeters != null
         ? '${rec!.distanceMeters!.round()} meter'
-        : '12 meter';
+        : '-';
     final clock = rec != null
         ? '${rec.recordedAt.toLocal().hour.toString().padLeft(2, '0')}:${rec.recordedAt.toLocal().minute.toString().padLeft(2, '0')} WIB'
-        : '08:02 WIB';
+        : '-';
+    final signatureUrl = (rec != null && rec.hasSignature)
+        ? presensi.signatureUrl(courseId, meetingNumber, st.nim,
+            version: rec.recordedAt)
+        : null;
     final methodText = rec?.method == 'qr'
         ? 'Diverifikasi dengan Pindai QR Presensi'
         : 'Diverifikasi dengan Tombol Hadir + Lokasi';
 
-    return LabSubPage(
+    return NeuSubPage(
       onLogoTap: nav.home,
       children: [
-        LabCard(
+        NeuCard(
           children: [
             PrakSpaceRow(
               left: const LabChip.live('Hadir'),
@@ -81,14 +84,14 @@ class AslabBuktiPresensiPage extends StatelessWidget {
             ),
           ],
         ),
-        LabCard(
+        NeuCard(
           children: [
             const PrakSpaceRow(
               left: LabSectionTitle(icon: 'location', text: 'Lokasi Presensi'),
               right: LabChip.live('Di Dalam Area'),
             ),
             const PrakGoogleMap(inside: true),
-            LabInsetBox(
+            NeuInsetBox(
               child: LabColumn(
                 gap: 10,
                 children: [
@@ -128,15 +131,15 @@ class AslabBuktiPresensiPage extends StatelessWidget {
                 ],
               ),
             ),
-            LabStatRow(
+            NeuStatRow(
               gap: 13,
               stats: [
-                LabStat(
+                NeuStat(
                   icon: 'map_marker_radius_outline',
                   label: 'Jarak dari Lab',
                   value: dist,
                 ),
-                const LabStat(
+                const NeuStat(
                   icon: 'crosshairs_gps',
                   label: 'Akurasi GPS',
                   value: '± 5 meter',
@@ -145,7 +148,7 @@ class AslabBuktiPresensiPage extends StatelessWidget {
             ),
           ],
         ),
-        LabCard(
+        NeuCard(
           children: [
             PrakSpaceRow(
               left: const LabSectionTitle(
@@ -157,14 +160,30 @@ class AslabBuktiPresensiPage extends StatelessWidget {
               child: LayoutBuilder(
                 builder: (context, box) => Stack(
                   children: [
-                    const Positioned.fill(child: LabInsetBox(child: SizedBox())),
-                    Positioned(
-                      left: (box.maxWidth - 230) / 2,
-                      top: 26,
-                      width: 230,
-                      height: 96,
-                      child: Image.asset('assets/praktikan_signature.png',
-                          fit: BoxFit.fill),
+                    const Positioned.fill(child: NeuInsetBox(child: SizedBox())),
+                    // Goresan asli praktikan dari Storage (ukuran kanvas sama).
+                    Positioned.fill(
+                      child: signatureUrl == null
+                          ? Center(
+                              child: Text(
+                                rec == null
+                                    ? 'Belum ada presensi'
+                                    : 'Tanpa tanda tangan',
+                                style: labText(12,
+                                    c: const Color(0xFF6B7280)),
+                              ),
+                            )
+                          : Image.network(
+                              signatureUrl,
+                              fit: BoxFit.contain,
+                              errorBuilder: (_, __, ___) => Center(
+                                child: Text(
+                                  'Gambar tanda tangan tidak ditemukan',
+                                  style: labText(12,
+                                      c: const Color(0xFF6B7280)),
+                                ),
+                              ),
+                            ),
                     ),
                     Positioned(
                       left: 25,
@@ -190,7 +209,7 @@ class AslabBuktiPresensiPage extends StatelessWidget {
             ),
           ],
         ),
-        LabOutlineButton(
+        NeuOutlineButton(
           icon: 'pencil',
           label: 'Ubah Status Kehadiran',
           large: true,

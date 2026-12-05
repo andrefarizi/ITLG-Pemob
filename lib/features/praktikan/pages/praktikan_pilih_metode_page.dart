@@ -11,7 +11,7 @@ import '../praktikan_nav.dart';
 import '../praktikan_store.dart';
 import '../widgets/praktikan_ui.dart';
 
-/// Figma: "Pilih Metode Presensi-Praktikan".
+/// Halaman Pilih Metode Presensi Praktikan.
 class PraktikanPilihMetodePage extends StatefulWidget {
   final PraktikanNav nav;
   const PraktikanPilihMetodePage({super.key, required this.nav});
@@ -64,11 +64,11 @@ class _PraktikanPilihMetodePageState extends State<PraktikanPilihMetodePage> {
             myRec != null && myRec.status == PrakAttend.hadir;
         final remSec = _remainingSeconds(session);
 
-        return LabSubPage(
+        return NeuSubPage(
           onLogoTap: nav.home,
           children: [
             const PrakStepper(step: 0),
-            LabCard(
+            NeuCard(
               children: [
                 PrakSpaceRow(
                   left: alreadyPresent
@@ -76,7 +76,7 @@ class _PraktikanPilihMetodePageState extends State<PraktikanPilihMetodePage> {
                       : (session.isActive
                           ? const LabChip.live('Presensi Berlangsung')
                           : const LabChip.idle('Sesi Ditutup')),
-                  right: LabPill(
+                  right: NeuPill(
                     icon: 'clock',
                     text: session.isActive
                         ? 'Sisa ${prakClock(remSec)}'
@@ -194,7 +194,7 @@ class _MethodCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Opacity(
       opacity: enabled ? 1.0 : 0.58,
-      child: LabCard(
+      child: NeuCard(
         gap: 12,
         onTap: onTap,
         children: [
@@ -207,7 +207,6 @@ class _MethodCard extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: enabled ? ItlgColors.primary : LabColors.divider,
                   borderRadius: BorderRadius.circular(9),
-                  boxShadow: LabShadows.neu,
                 ),
                 child: LabIcon(icon, size: 20, color: Colors.white),
               ),

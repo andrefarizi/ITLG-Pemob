@@ -9,7 +9,7 @@ import '../praktikan_nav.dart';
 import '../praktikan_store.dart';
 import '../widgets/praktikan_ui.dart';
 
-/// Figma: "Detail Absensi-Praktikan".
+/// Halaman Detail Absensi Praktikan.
 class PraktikanDetailAbsensiPage extends StatefulWidget {
   final PraktikanNav nav;
   final PrakCourse course;
@@ -77,43 +77,35 @@ class _PraktikanDetailAbsensiPageState
         .where((m) => _match(_sync.effectiveStatus(c.id, m, userId)))
         .toList();
 
-    return LabSubPage(
+    return NeuSubPage(
       onLogoTap: widget.nav.home,
       children: [
-        LabCard(
+        NeuCard(
           children: [
-            LabColumn(
-              gap: 6,
-              children: [
-                Text(c.kelas,
-                    style: labText(16, w: kBold, c: ItlgColors.primaryDark)),
-                Text('Praktikum\n${c.name}',
-                    style: labText(22, w: kBold, c: Colors.black)),
-              ],
-            ),
-            LabStatRow(
+            Text(c.name, style: labText(20, w: kBold, c: Colors.black)),
+            NeuStatRow(
               stats: [
-                LabStat(
+                NeuStat(
                     icon: 'check', label: 'Hadir', value: '${summary.hadir}'),
-                LabStat(icon: 'file', label: 'Izin', value: '${summary.izin}'),
-                LabStat(
+                NeuStat(icon: 'file', label: 'Izin', value: '${summary.izin}'),
+                NeuStat(
                     icon: 'cross', label: 'Alpa', value: '${summary.alpa}'),
               ],
             ),
-            LabProgress(
-              label: 'Pertemuan terlaksana',
+            NeuProgress(
+              label: 'Pertemuan',
               value: '${summary.doneMeetings} / 12',
               fraction: (summary.doneMeetings / 12).clamp(0.0, 1.0),
             ),
           ],
         ),
-        LabTabs(
+        NeuTabs(
           labels: const ['Semua', 'Hadir', 'Izin', 'Alpa'],
           index: _tab,
           onChanged: (i) => setState(() => _tab = i),
         ),
-        // Figma: semua pertemuan di dalam satu "Kartu Daftar".
-        LabListCard(
+        // Semua pertemuan di dalam satu "Kartu Daftar".
+        NeuListCard(
           children: [
             for (final m in items)
               Builder(
@@ -200,9 +192,9 @@ class _MeetingCard extends StatelessWidget {
   Widget? _extra() {
     switch (status) {
       case PrakAttend.upcoming:
-        return LabOutlineButton(
+        return NeuOutlineButton(
           icon: 'h_file',
-          label: 'Ajukan Izin Pertemuan ${meeting.number}',
+          label: 'Ajukan Izin',
           onTap: onIzin,
         );
       case PrakAttend.hadir:
@@ -212,11 +204,11 @@ class _MeetingCard extends StatelessWidget {
           color: LabColors.green,
         );
       case PrakAttend.izin:
-        return LabInsetBox(
+        return NeuInsetBox(
           child: Row(
             children: [
               Expanded(
-                child: Text('Izin disetujui asisten',
+                child: Text('Izin disetujui',
                     style: labText(12, w: kBold)),
               ),
               const SizedBox(width: 8),
@@ -227,10 +219,8 @@ class _MeetingCard extends StatelessWidget {
                   child: Container(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: ItlgColors.surfaceDark,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+                    decoration:
+                        PrakNeu.recessedBox(radius: 12, color: PrakNeu.canvas),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -254,7 +244,7 @@ class _MeetingCard extends StatelessWidget {
       case PrakAttend.pending:
         return const LabMeta(
           icon: 'clock',
-          text: 'Pengajuan izin sedang diperiksa asisten',
+          text: 'Menunggu persetujuan asisten',
           color: LabColors.warnText,
         );
       case PrakAttend.alpa:
@@ -262,7 +252,7 @@ class _MeetingCard extends StatelessWidget {
           icon: 'cross',
           text: notePair.$2.isNotEmpty
               ? notePair.$2
-              : 'Tidak hadir tanpa keterangan',
+              : 'Tanpa keterangan',
           color: ItlgColors.primary,
         );
     }
@@ -271,7 +261,7 @@ class _MeetingCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final extra = _extra();
-    return LabRowCard(
+    return NeuRowCard(
       gap: 12,
       children: [
         Row(
@@ -284,7 +274,7 @@ class _MeetingCard extends StatelessWidget {
                 children: [
                   Text('Pertemuan ${meeting.number}',
                       style: labText(14, w: kBold)),
-                  Text(meeting.module,
+                  Text(meeting.date.split(' • ').first,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style:
@@ -296,7 +286,6 @@ class _MeetingCard extends StatelessWidget {
             _chip(),
           ],
         ),
-        LabMeta(icon: 'calendar', text: meeting.date),
         if (extra != null) extra,
       ],
     );

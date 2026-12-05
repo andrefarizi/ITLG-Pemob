@@ -2,28 +2,17 @@ import 'package:flutter/material.dart';
 
 import '../../../core/widgets/itlg_ui.dart';
 import '../../laboran/widgets/laboran_ui.dart';
+import '../../praktikan/widgets/praktikan_ui.dart';
 import '../dosen_store.dart';
 
-/// Komponen khusus halaman Dosen Pengampu (Figma: section "04 Dosen
-/// Pengampu"). Komponen umum (kartu, chip, tombol, navbar) ada di
-/// lib/features/laboran/widgets/laboran_ui.dart.
+/// Komponen UI khusus halaman Dosen.
 
-/// Latar gelap di belakang pop-up dan sheet (#0A0B0C, 40%).
+/// Latar gelap di belakang pop-up dan sheet.
 const Color kDosenScrim = Color(0x660A0B0C);
 
-/// Fade 250 ms ease-out, sama dengan transisi overlay di prototipe Figma.
-Widget _fade(Animation<double> anim, Widget child) => FadeTransition(
-      opacity: CurvedAnimation(parent: anim, curve: Curves.easeOut),
-      child: child,
-    );
 
-// =============================================================================
-// Pop-up hasil (Figma: "Pop up Nilai Tervalidasi", "Pop up Revisi Terkirim",
-// "Pop up Pesan Terkirim", "Pop up Laporan Diunduh")
-// =============================================================================
+// Dialog Nilai Tervalidasi.
 
-/// Kartu 370 px: ikon 44 px di kotak cekung 80 px, judul Bold 22, pesan
-/// Regular 14, tombol merah 50 px. Tidak tertutup saat area gelap diketuk.
 Future<void> dosenShowResult(
   BuildContext context, {
   required String icon,
@@ -31,201 +20,34 @@ Future<void> dosenShowResult(
   required String message,
   required String button,
   VoidCallback? onPressed,
-}) {
-  return showGeneralDialog<void>(
-    context: context,
-    barrierDismissible: false,
-    barrierLabel: title,
-    barrierColor: kDosenScrim,
-    transitionDuration: const Duration(milliseconds: 250),
-    pageBuilder: (_, __, ___) => const SizedBox.shrink(),
-    transitionBuilder: (dialogContext, anim, _, __) => _fade(
-      anim,
-      Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 370),
-            child: Material(
-              color: Colors.transparent,
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(16, 22, 17, 22),
-                decoration: BoxDecoration(
-                  color: ItlgColors.surfaceDark,
-                  borderRadius: BorderRadius.circular(24),
-                  boxShadow: ItlgShadows.outline,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    InnerShadowBox(
-                      width: 80,
-                      height: 80,
-                      radius: 19.875,
-                      shadows: ItlgShadows.innerLarge,
-                      child: Center(
-                        child: LabIcon(icon,
-                            size: 44, color: ItlgColors.primary),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(title,
-                        textAlign: TextAlign.center,
-                        style: labText(22, w: kBold)),
-                    const SizedBox(height: 8),
-                    Text(message,
-                        textAlign: TextAlign.center,
-                        style: labText(14, c: ItlgColors.textMuted)),
-                    const SizedBox(height: 13),
-                    GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () {
-                        Navigator.of(dialogContext).pop();
-                        onPressed?.call();
-                      },
-                      child: Container(
-                        height: 50,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: ItlgColors.primary,
-                          borderRadius: BorderRadius.circular(12),
-                          boxShadow: ItlgShadows.outline,
-                        ),
-                        child: Text(button,
-                            style: labText(16,
-                                w: kBold, c: ItlgColors.surfaceWhite)),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
-}
+}) =>
+    labShowResultDialog(
+      context,
+      icon: icon,
+      title: title,
+      message: message,
+      button: button,
+      onPressed: onPressed,
+    );
 
-// =============================================================================
-// Sheet pilihan (Figma: "Sheet Pilih Praktikum", "Sheet Pilih Periode")
-// =============================================================================
-
-/// Panel bawah #FDFEFE radius atas 24: pegangan 40x4, judul Bold 16, opsi
-/// putih 48 px dengan dukungan scroll jika daftar panjang (Figma: "Sheet Pilih Kelas & Sesi (Scroll)").
+// Bottom sheet Pilih Praktikum.
 Future<int?> dosenShowPicker(
   BuildContext context, {
   required String title,
   required List<String> options,
   required int selected,
   String? footerHint,
-}) {
-  return showGeneralDialog<int>(
-    context: context,
-    barrierDismissible: true,
-    barrierLabel: title,
-    barrierColor: kDosenScrim,
-    transitionDuration: const Duration(milliseconds: 250),
-    pageBuilder: (_, __, ___) => const SizedBox.shrink(),
-    transitionBuilder: (sheetContext, anim, _, __) => _fade(
-      anim,
-      Align(
-        alignment: Alignment.bottomCenter,
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.of(sheetContext).size.height * 0.72,
-          ),
-          child: Material(
-            color: ItlgColors.surfaceWhite,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(
-                  16, 12, 16, 24 + MediaQuery.of(sheetContext).padding.bottom),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 40,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFD9D9D9),
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(title, style: labText(16, w: kBold, c: Colors.black)),
-                  const SizedBox(height: 12),
-                  Flexible(
-                    child: SingleChildScrollView(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          for (var i = 0; i < options.length; i++) ...[
-                            if (i > 0) const SizedBox(height: 8),
-                            GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: () => Navigator.of(sheetContext).pop(i),
-                              child: Container(
-                                height: 48,
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 16),
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(12),
-                                  boxShadow: ItlgShadows.outline,
-                                ),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: Text(
-                                        options[i],
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: labText(12),
-                                      ),
-                                    ),
-                                    if (i == selected) ...[
-                                      const SizedBox(width: 8),
-                                      const LabIcon('check',
-                                          size: 16, color: ItlgColors.primary),
-                                    ],
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
-                  if (footerHint != null && footerHint.isNotEmpty) ...[
-                    const SizedBox(height: 10),
-                    Text(
-                      footerHint,
-                      textAlign: TextAlign.center,
-                      style: labText(11, w: kMedium, c: ItlgColors.textSubtle),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    ),
-  );
-}
+}) =>
+    prakShowPicker(
+      context,
+      title: title,
+      options: options,
+      selected: selected,
+    );
 
-// =============================================================================
 // Elemen formulir
-// =============================================================================
 
-/// "TIF 3001 - Kelas C" (Bold 16 merah tua) + judul praktikum Bold 22.
+/// Header informasi kode kelas dan nama praktikum.
 class DosenClassTitle extends StatelessWidget {
   final String kelas;
   final String? code;
@@ -251,7 +73,7 @@ class DosenClassTitle extends StatelessWidget {
   }
 }
 
-/// Label Regular 14 + kolom teks 110 px (#F9FAFB, inner shadow).
+/// Label + kolom teks.
 class DosenTextArea extends StatefulWidget {
   final String label;
   final TextEditingController controller;
@@ -374,8 +196,7 @@ class _DosenTextAreaState extends State<DosenTextArea> {
   }
 }
 
-/// Pilihan bercentang 53 px. Tercentang: kartu putih timbul + kotak merah.
-/// Tidak: kartu putih cekung + kotak abu-abu.
+/// Pilihan bercentang. Tercentang: kartu putih timbul + kotak merah.
 class DosenCheckOption extends StatelessWidget {
   final String title;
   final String subtitle;
@@ -406,12 +227,11 @@ class DosenCheckOption extends StatelessWidget {
                 ),
                 child: const LabIcon('check', size: 14, color: Colors.white),
               )
-            : const InnerShadowBox(
+            : const NeuSubWell(
                 width: 22,
                 height: 22,
                 radius: 6,
-                color: LabColors.tile,
-                shadows: LabShadows.track,
+                child: SizedBox.expand(),
               ),
         const SizedBox(width: 10),
         Expanded(
@@ -429,27 +249,16 @@ class DosenCheckOption extends StatelessWidget {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: checked
-          ? Container(
-              padding: pad,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                boxShadow: ItlgShadows.outline,
-              ),
-              child: content,
-            )
-          : InnerShadowBox(
-              radius: 12,
-              color: Colors.white,
-              padding: pad,
-              child: content,
-            ),
+      child: Container(
+        padding: pad,
+        decoration: PrakNeu.subCard(radius: 12),
+        child: content,
+      ),
     );
   }
 }
 
-/// Kolom cari 48 px (cekung) + tombol filter 48 px (timbul).
+/// Kolom cari (cekung) + tombol filter (timbul).
 class DosenSearchField extends StatelessWidget {
   final String hint;
   final TextEditingController controller;
@@ -475,11 +284,14 @@ class DosenSearchField extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: InnerShadowBox(
-            radius: 12,
+          child: Container(
             height: 48,
-            color: LabColors.tile,
-            shadows: LabShadows.search,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: PrakNeu.innerBorder, width: 1),
+              boxShadow: ItlgShadows.outline,
+            ),
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(
               children: [
@@ -519,11 +331,7 @@ class DosenSearchField extends StatelessWidget {
             width: 48,
             height: 48,
             alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: LabColors.tile,
-              borderRadius: BorderRadius.circular(12),
-              boxShadow: LabShadows.neu,
-            ),
+            decoration: PrakNeu.button(radius: 12),
             child: LabIcon('settings_horizontal',
                 size: 15,
                 color:
@@ -535,7 +343,7 @@ class DosenSearchField extends StatelessWidget {
   }
 }
 
-/// Kotak info biru muda (#DEE9F4) dengan ikon 18 px.
+/// Kotak info biru muda dengan ikon.
 class DosenInfoBox extends StatelessWidget {
   final String icon;
   final String text;
@@ -562,7 +370,7 @@ class DosenInfoBox extends StatelessWidget {
   }
 }
 
-/// Tombol nonaktif abu-abu 50 px (#B5B9BC).
+/// Tombol nonaktif abu-abu.
 class DosenDisabledButton extends StatelessWidget {
   final String icon;
   final String label;
@@ -589,8 +397,7 @@ class DosenDisabledButton extends StatelessWidget {
   }
 }
 
-/// Tabel rekap nilai: kolom 130 / 44 / 52 / 60 dengan jarak 8 (lebar 310).
-/// Huruf mutu "D" (tidak lulus) memakai tag merah.
+/// Widget tabel rekapitulasi nilai praktikan.
 class DosenGradeTable extends StatelessWidget {
   final List<DosenGrade> grades;
   final ValueChanged<DosenGrade>? onTapGrade;
@@ -623,7 +430,7 @@ class DosenGradeTable extends StatelessWidget {
   Widget build(BuildContext context) {
     final head = labText(11, w: kMedium, c: ItlgColors.textSubtle);
     final cell = labText(12, w: kMedium);
-    return LabInsetBox(
+    return NeuInsetBox(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       child: Column(
         children: [

@@ -10,7 +10,7 @@ import '../praktikan_nav.dart';
 import '../praktikan_store.dart';
 import '../widgets/praktikan_ui.dart';
 
-/// Figma: "Kuis Pre-Test-Praktikan".
+/// Halaman Kuis Pre-Test Praktikan.
 class PraktikanKuisPage extends StatefulWidget {
   final PraktikanNav nav;
   final PrakCourse? course;
@@ -100,7 +100,7 @@ class _PraktikanKuisPageState extends State<PraktikanKuisPage> {
 
     final ok = await labShowConfirmDialog(
       context,
-      icon: 'circle_check',
+      icon: 'triangle_alert',
       title: 'Kumpulkan Kuis Sekarang?',
       message: msg,
       cancelLabel: 'Periksa Kembali',
@@ -111,14 +111,22 @@ class _PraktikanKuisPageState extends State<PraktikanKuisPage> {
 
     final auth = AuthController.instance;
     final elapsed = (_initialSeconds - _secondsLeft).clamp(1, _initialSeconds);
-    await _sync.submitKuisAttempt(
-      courseId: _course.id,
-      meetingNumber: _meetingNumber,
-      userIdentifier: auth.userIdentifier,
-      userName: auth.userName,
-      answers: _answers,
-      durationSeconds: elapsed,
-    );
+    try {
+      await _sync.submitKuisAttempt(
+        courseId: _course.id,
+        meetingNumber: _meetingNumber,
+        userIdentifier: auth.userIdentifier,
+        userName: auth.userName,
+        answers: _answers,
+        durationSeconds: elapsed,
+      );
+    } on StateError catch (e) {
+      if (mounted) {
+        setState(() => _submitting = false);
+        labToast(context, e.message);
+      }
+      return;
+    }
     if (!mounted) return;
     widget.nav.hasilKuis(
       context,
@@ -137,10 +145,10 @@ class _PraktikanKuisPageState extends State<PraktikanKuisPage> {
     final answered = _answers.length;
     final percent = ((i + 1) * 100 / total).round();
 
-    return LabSubPage(
+    return NeuSubPage(
       onLogoTap: widget.nav.home,
       children: [
-        LabCard(
+        NeuCard(
           children: [
             PrakSpaceRow(
               left: const Align(
@@ -157,7 +165,7 @@ class _PraktikanKuisPageState extends State<PraktikanKuisPage> {
                       ? 'Kuis ${widget.meeting!.module.replaceFirst(' • ', ' :\n')}'
                       : 'Kuis Modul $_meetingNumber :\n${_course.modulTitle}'),
             ),
-            LabProgress(
+            NeuProgress(
               label: 'Soal ${i + 1} dari $total',
               value: '$percent%',
               fraction: (i + 1) / total,
@@ -165,7 +173,7 @@ class _PraktikanKuisPageState extends State<PraktikanKuisPage> {
             ),
           ],
         ),
-        LabCard(
+        NeuCard(
           children: [
             Text('Soal ${i + 1}',
                 style: labText(12, w: kBold, c: ItlgColors.primary)),
@@ -188,7 +196,7 @@ class _PraktikanKuisPageState extends State<PraktikanKuisPage> {
           children: [
             Expanded(
               flex: 183,
-              child: LabOutlineButton(
+              child: NeuOutlineButton(
                 icon: 'arrow_left',
                 label: 'Sebelumnya',
                 large: true,
@@ -207,7 +215,7 @@ class _PraktikanKuisPageState extends State<PraktikanKuisPage> {
             ),
           ],
         ),
-        LabCard(
+        NeuCard(
           children: [
             PrakSpaceRow(
               left:
@@ -234,7 +242,7 @@ class _PraktikanKuisPageState extends State<PraktikanKuisPage> {
   }
 }
 
-/// Pilihan jawaban: putih timbul, atau merah muda bergaris merah bila dipilih.
+/// Pilihan jawaban: recessed lembut, atau merah muda bergaris merah bila dipilih.
 class _AnswerOption extends StatelessWidget {
   final String letter;
   final String text;
@@ -260,29 +268,39 @@ class _AnswerOption extends StatelessWidget {
           horizontal: selected ? 12.5 : 14,
           vertical: selected ? 12 : 12,
         ),
-        decoration: BoxDecoration(
-          color: selected ? LabColors.tagRedBg : Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: selected
-              ? Border.all(color: ItlgColors.primary, width: 1.5)
-              : null,
-          boxShadow: selected ? const [] : ItlgShadows.outline,
-        ),
+        decoration: selected
+            ? BoxDecoration(
+                color: LabColors.tagRedBg,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: ItlgColors.primary,
+                  width: 1.5,
+                ),
+              )
+            : PrakNeu.subCard(radius: 12),
         child: Row(
           children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              width: 28,
-              height: 28,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: selected ? ItlgColors.primary : LabColors.tile,
-                shape: BoxShape.circle,
-              ),
-              child: Text(letter,
-                  style: labText(12,
-                      w: kBold, c: selected ? Colors.white : ItlgColors.text)),
-            ),
+            selected
+                ? Container(
+                    width: 28,
+                    height: 28,
+                    alignment: Alignment.center,
+                    decoration: const BoxDecoration(
+                      color: ItlgColors.primary,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Text(letter,
+                        style: labText(12, w: kBold, c: Colors.white)),
+                  )
+                : NeuSubWell(
+                    width: 28,
+                    height: 28,
+                    radius: 14,
+                    child: Center(
+                      child: Text(letter,
+                          style: labText(12, w: kBold, c: ItlgColors.text)),
+                    ),
+                  ),
             const SizedBox(width: 12),
             Expanded(child: Text(text, style: labText(14))),
           ],
@@ -292,7 +310,7 @@ class _AnswerOption extends StatelessWidget {
   }
 }
 
-/// Bulatan nomor soal 28 px.
+/// Bulatan nomor soal.
 class _NumberDot extends StatelessWidget {
   final int number;
   final bool current;
@@ -328,12 +346,10 @@ class _NumberDot extends StatelessWidget {
               ),
               child: label,
             )
-          : InnerShadowBox(
+          : NeuSubWell(
               width: 28,
               height: 28,
               radius: 14,
-              color: LabColors.tile,
-              shadows: LabShadows.track,
               child: Center(child: label),
             ),
     );

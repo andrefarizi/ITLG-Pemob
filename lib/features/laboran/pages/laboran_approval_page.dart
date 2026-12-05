@@ -6,7 +6,7 @@ import '../../praktikan/widgets/praktikan_ui.dart';
 import '../laboran_store.dart';
 import '../widgets/laboran_ui.dart';
 
-/// Figma: "Approval Ruangan-Laboran".
+/// Halaman Approval Ruangan Laboran.
 class LaboranApprovalPage extends StatefulWidget {
   final LaboranStore store;
   const LaboranApprovalPage({super.key, required this.store});
@@ -46,15 +46,19 @@ class _LaboranApprovalPageState extends State<LaboranApprovalPage> {
       labToast(context, conflictError);
       return;
     }
-    labToast(
+    await labShowResult(
       context,
-      status == RoomStatus.disetujui
-          ? 'Peminjaman ${request.labName} disetujui & disinkronkan ke BE'
-          : 'Peminjaman ${request.labName} ditolak',
+      icon: status == RoomStatus.disetujui ? 'circle_check' : 'person_cross',
+      title: status == RoomStatus.disetujui
+          ? 'Peminjaman Disetujui'
+          : 'Peminjaman Ditolak',
+      message: status == RoomStatus.disetujui
+          ? 'Peminjam akan menerima notifikasi dan ruangan tercatat di jadwal lab.'
+          : 'Peminjam akan menerima notifikasi bahwa pengajuannya ditolak.',
     );
   }
 
-  /// Figma: "Sheet Alasan Penolakan-Laboran" (5817:3163).
+  /// Bottom sheet Alasan Penolakan (Laboran).
   Future<void> _openRejectSheet(RoomBookingRecord request) async {
     const reasons = [
       ('clipboard', 'Dipakai Ujian'),
@@ -103,7 +107,9 @@ class _LaboranApprovalPageState extends State<LaboranApprovalPage> {
                         }),
                         child: Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 9),
+                            horizontal: 12,
+                            vertical: 9,
+                          ),
                           decoration: BoxDecoration(
                             color: selected == i
                                 ? ItlgColors.primary
@@ -161,7 +167,10 @@ class _LaboranApprovalPageState extends State<LaboranApprovalPage> {
       ),
     );
     final note = noteCtrl.text.trim();
-    noteCtrl.dispose();
+    // Lepas controller setelah animasi tutup sheet selesai; melepasnya
+    Future<void>.delayed(const Duration(milliseconds: 600), () {
+      noteCtrl.dispose();
+    });
     if (confirmed == true && mounted) {
       await _decide(
         request,
@@ -177,10 +186,12 @@ class _LaboranApprovalPageState extends State<LaboranApprovalPage> {
       listenable: _sync,
       builder: (context, _) {
         final all = _sync.roomRequests;
-        final waiting =
-            all.where((r) => r.status == RoomStatus.menunggu).length;
-        final rejected =
-            all.where((r) => r.status == RoomStatus.ditolak).length;
+        final waiting = all
+            .where((r) => r.status == RoomStatus.menunggu)
+            .length;
+        final rejected = all
+            .where((r) => r.status == RoomStatus.ditolak)
+            .length;
         final shown = all.where((r) => r.status == _order[_tab]).toList();
         return LabTabBody(
           children: [
@@ -190,7 +201,7 @@ class _LaboranApprovalPageState extends State<LaboranApprovalPage> {
                   'Permintaan peminjaman ruangan untuk kelas dan praktikum '
                   'pengganti',
             ),
-            LabTabs(
+            NeuTabs(
               labels: [
                 'Menunggu ($waiting)',
                 'Disetujui',
@@ -249,25 +260,19 @@ class _RequestCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final r = request;
-    return LabCard(
+    return NeuCard(
       children: [
-        Row(
-          children: [
-            _chip(),
-            const Spacer(),
-            LabTag.blue(r.tag),
-          ],
-        ),
+        Row(children: [_chip(), const Spacer(), LabTag.blue(r.tag)]),
         LabOverline(overline: r.lab, title: r.title, titleSize: 16),
-        LabStatRow(
+        NeuStatRow(
           gap: 13,
           stats: [
-            LabStat(icon: 'calendar', label: 'Tanggal', value: r.date),
-            LabStat(icon: 'clock', label: 'Waktu', value: r.time),
+            NeuStat(icon: 'calendar', label: 'Tanggal', value: r.date),
+            NeuStat(icon: 'clock', label: 'Waktu', value: r.time),
           ],
         ),
         LabPerson(initials: r.initials, name: r.name, caption: r.role),
-        LabInsetBox(
+        NeuInsetBox(
           child: LabColumn(
             gap: 10,
             children: [
@@ -278,23 +283,33 @@ class _RequestCard extends StatelessWidget {
         ),
         if (r.status == RoomStatus.ditolak &&
             (rejectionNote?.isNotEmpty ?? false))
-          LabInsetBox(
+          NeuInsetBox(
             child: LabColumn(
               gap: 6,
               children: [
-                Text('Catatan Laboran',
-                    style: labText(12, w: kBold, c: ItlgColors.primary)),
-                Text(rejectionNote!,
-                    style: labText(12, c: ItlgColors.textMuted)),
+                Text(
+                  'Catatan Laboran',
+                  style: labText(12, w: kBold, c: ItlgColors.primary),
+                ),
+                Text(
+                  rejectionNote!,
+                  style: labText(12, c: ItlgColors.textMuted),
+                ),
               ],
             ),
           ),
         if (r.status == RoomStatus.menunggu)
           LabButtonPair(
-            left: LabOutlineButton(
-                icon: 'cross', label: 'Tolak', onTap: onReject),
+            left: NeuOutlineButton(
+              icon: 'cross',
+              label: 'Tolak',
+              onTap: onReject,
+            ),
             right: LabPrimaryButton(
-                icon: 'check', label: 'Setujui', onTap: onApprove),
+              icon: 'check',
+              label: 'Setujui',
+              onTap: onApprove,
+            ),
           ),
       ],
     );

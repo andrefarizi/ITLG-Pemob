@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/services/device_notification_service.dart';
 import '../../core/widgets/itlg_ui.dart';
 import '../auth/auth_controller.dart';
 import '../laboran/widgets/laboran_ui.dart';
@@ -12,9 +13,7 @@ import 'pages/aslab_penilaian_page.dart';
 import 'pages/aslab_praktikum_saya_page.dart';
 import 'pages/aslab_profil_page.dart';
 
-/// Kerangka peran Asisten Lab: header ITLG + navbar 5 tab (Beranda,
-/// Praktikum, Penilaian, Absensi, Profil). Komponen tampilannya sama dengan
-/// peran lain (lib/features/laboran/widgets/laboran_ui.dart).
+/// Kerangka navigasi utama peran Asisten Lab.
 class AslabShell extends StatefulWidget {
   const AslabShell({super.key});
 
@@ -34,6 +33,27 @@ class _AslabShellState extends State<AslabShell> {
     LabNavItem('Absensi', 'circle_check'),
     LabNavItem('Profil', 'person'),
   ];
+
+  void _handleNotifTap() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      Navigator.of(context).popUntil((route) => route.isFirst);
+      _nav.notifikasi(context);
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    DeviceNotificationService.instance.requestPermissionOnce();
+    DeviceNotificationService.instance.registerTapHandler(_handleNotifTap);
+  }
+
+  @override
+  void dispose() {
+    DeviceNotificationService.instance.unregisterTapHandler(_handleNotifTap);
+    super.dispose();
+  }
 
   void _openTab(int tab) {
     if (tab != _tab) setState(() => _tab = tab);

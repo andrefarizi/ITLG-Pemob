@@ -4,8 +4,7 @@ import 'package:flutter/services.dart';
 import '../../core/widgets/itlg_ui.dart';
 import '../gyro/gyro_page.dart';
 
-/// Halaman Notifikasi (Figma: "05 Umum — Login & Notifikasi" > "Notifikasi").
-/// Data masih contoh (belum ada backend).
+/// Halaman daftar notifikasi pengguna.
 class NotifikasiPage extends StatefulWidget {
   const NotifikasiPage({super.key});
 
@@ -35,7 +34,7 @@ class NotifikasiItem {
   });
 }
 
-/// Contoh data notifikasi (sesuai desain Figma).
+/// Contoh data notifikasi.
 List<NotifikasiItem> contohNotifikasi() => [
       NotifikasiItem(
         icon: Icons.schedule_rounded,
@@ -265,11 +264,9 @@ class _NotifikasiPageState extends State<NotifikasiPage> {
   }
 }
 
-// =============================================================================
 // Komponen
-// =============================================================================
 
-/// Bar atas: logo ITLG Mobile + tombol "Tanya Gyro" (Figma "Frame 41").
+/// Bar atas: logo ITLG Mobile + tombol "Tanya Gyro".
 class _TopBar extends StatelessWidget {
   const _TopBar();
 
@@ -305,11 +302,12 @@ class _TopBar extends StatelessWidget {
           const Spacer(),
           DecoratedBox(
             decoration: BoxDecoration(
+              color: Colors.white,
               borderRadius: BorderRadius.circular(24),
-              boxShadow: ItlgShadows.outline,
+              border: Border.all(color: const Color(0xFFE5E7EB), width: 1),
             ),
             child: Material(
-              color: Colors.white,
+              color: Colors.transparent,
               borderRadius: BorderRadius.circular(24),
               child: InkWell(
                 borderRadius: BorderRadius.circular(24),
@@ -324,9 +322,9 @@ class _TopBar extends StatelessWidget {
                     children: [
                       Image.asset(
                         'assets/gyro/gyro_avatar.png',
-                        width: 38.12,
-                        height: 38.12,
-                        fit: BoxFit.cover,
+                        width: 34,
+                        height: 34,
+                        fit: BoxFit.contain,
                         filterQuality: FilterQuality.medium,
                         errorBuilder: (_, __, ___) => const Icon(
                           Icons.smart_toy_rounded,
@@ -334,7 +332,7 @@ class _TopBar extends StatelessWidget {
                           color: ItlgColors.secondary,
                         ),
                       ),
-                      const SizedBox(width: 3.55),
+                      const SizedBox(width: 5),
                       Text(
                         'Tanya Gyro',
                         style: ItlgText.style(
@@ -480,7 +478,7 @@ class _NotificationCard extends StatelessWidget {
   }
 }
 
-/// Ubin ikon 36 px ala neumorphism (Figma "Icon Tile").
+/// Ubin ikon ala neumorphism.
 class _IconTile extends StatelessWidget {
   final IconData icon;
   const _IconTile({required this.icon});
@@ -493,14 +491,6 @@ class _IconTile extends StatelessWidget {
       decoration: BoxDecoration(
         color: const Color(0xFFEEF0F3),
         borderRadius: BorderRadius.circular(9),
-        boxShadow: const [
-          BoxShadow(
-              offset: Offset(6, 6), blurRadius: 14, color: Color(0x73A3B1C6)),
-          BoxShadow(
-              offset: Offset(-6, -6),
-              blurRadius: 11,
-              color: Color(0xE6FFFFFF)),
-        ],
       ),
       child: Icon(icon, size: 20, color: ItlgColors.primary),
     );

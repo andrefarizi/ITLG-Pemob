@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../core/services/device_notification_service.dart';
 import '../../core/widgets/itlg_ui.dart';
 import '../auth/auth_controller.dart';
 import '../laboran/widgets/laboran_ui.dart';
@@ -12,9 +13,7 @@ import 'pages/praktikan_profil_page.dart';
 import 'praktikan_nav.dart';
 import 'praktikan_store.dart';
 
-/// Kerangka peran Praktikan: header ITLG + navbar 5 tab (Beranda, Praktikum,
-/// Absensi, Nilai, Profil). Komponen tampilannya sama dengan peran Laboran
-/// & Dosen (lib/features/laboran/widgets/laboran_ui.dart).
+/// Kerangka navigasi utama peran Praktikan.
 class PraktikanShell extends StatefulWidget {
   const PraktikanShell({super.key});
 
@@ -38,6 +37,27 @@ class _PraktikanShellState extends State<PraktikanShell> {
     LabNavItem('Nilai', 'trophy'),
     LabNavItem('Profil', 'person'),
   ];
+
+  void _handleNotifTap() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      Navigator.of(context).popUntil((route) => route.isFirst);
+      _nav.notifikasi(context);
+    });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    DeviceNotificationService.instance.requestPermissionOnce();
+    DeviceNotificationService.instance.registerTapHandler(_handleNotifTap);
+  }
+
+  @override
+  void dispose() {
+    DeviceNotificationService.instance.unregisterTapHandler(_handleNotifTap);
+    super.dispose();
+  }
 
   void _openTab(int tab) {
     if (tab != _tab) setState(() => _tab = tab);

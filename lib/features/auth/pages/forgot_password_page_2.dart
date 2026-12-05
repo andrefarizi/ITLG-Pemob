@@ -8,7 +8,7 @@ import '../../../core/widgets/itlg_ui.dart';
 import '../widgets/auth_design.dart';
 import 'forgot_password_page_3.dart';
 
-/// Lupa Password – langkah 2: OTP (Figma "Lupa Password 2").
+/// Lupa Password – langkah 2: OTP.
 class ForgotPasswordPage2 extends StatefulWidget {
   final String targetIdentifier;
   final String targetEmail;
@@ -114,15 +114,16 @@ class _ForgotPasswordPage2State extends State<ForgotPasswordPage2> {
 
     setState(() => _loading = true);
 
-    // Validasi OTP
+    // Validasi OTP ke Supabase Auth
     final email = widget.targetEmail;
-    final valid = EmailService.instance.verifyOtp(email, _code);
+    final valid = await EmailService.instance.verifyOtp(email, _code);
 
     if (!mounted) return;
     setState(() => _loading = false);
 
     if (!valid) {
-      setState(() => _error = 'Kode OTP salah atau sudah kedaluwarsa');
+      setState(() => _error =
+          EmailService.instance.lastError ?? 'Kode OTP salah atau sudah kedaluwarsa');
       return;
     }
 
@@ -151,7 +152,8 @@ class _ForgotPasswordPage2State extends State<ForgotPasswordPage2> {
         content: Text(
           sent
               ? 'Kode OTP baru dikirim ke ${widget.targetIdentifier}'
-              : 'Gagal mengirim ulang email. Coba lagi.',
+              : (EmailService.instance.lastError ??
+                  'Gagal mengirim ulang email. Coba lagi.'),
         ),
       ),
     );

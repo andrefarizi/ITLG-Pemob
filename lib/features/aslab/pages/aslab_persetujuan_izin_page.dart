@@ -8,7 +8,7 @@ import '../../praktikan/widgets/praktikan_ui.dart';
 import '../aslab_nav.dart';
 import '../widgets/aslab_ui.dart';
 
-/// Figma: "Persetujuan Izin-Aslab".
+/// Halaman Persetujuan Izin Asisten Lab.
 class AslabPersetujuanIzinPage extends StatefulWidget {
   final AslabNav nav;
   const AslabPersetujuanIzinPage({super.key, required this.nav});
@@ -42,18 +42,39 @@ class _AslabPersetujuanIzinPageState extends State<AslabPersetujuanIzinPage> {
   }
 
   Future<void> _decide(LeaveRequestRecord l, bool approve) async {
-    await _sync.decideLeaveRequest(
-      leave: l,
-      approve: approve,
-      decidedBy: AuthController.instance.userName,
-    );
+    try {
+      await _sync.decideLeaveRequest(
+        leave: l,
+        approve: approve,
+        decidedBy: AuthController.instance.userName,
+      );
+    } on StateError catch (e) {
+      if (!mounted) return;
+      setState(() {});
+      labToast(context, e.message);
+      return;
+    }
     if (!mounted) return;
-    labToast(
-      context,
-      approve
-          ? 'Pengajuan ${l.userName} disetujui'
-          : 'Pengajuan ${l.userName} ditolak',
-    );
+    if (approve) {
+      final isQr = l.leaveType.toLowerCase().contains('qr') ||
+          l.leaveType.toLowerCase().contains('kendala');
+      await labShowResult(
+        context,
+        icon: 'circle_check',
+        title: isQr ? 'Ditandai Hadir' : 'Izin Disetujui',
+        message: isQr
+            ? 'Status kehadiran praktikan pada pertemuan ini berubah menjadi Hadir.'
+            : 'Status kehadiran praktikan pada pertemuan ini berubah menjadi Izin.',
+      );
+    } else {
+      await labShowResult(
+        context,
+        icon: 'person_cross',
+        title: 'Permintaan Ditolak',
+        message:
+            'Pemohon akan menerima notifikasi bahwa permintaannya ditolak.',
+      );
+    }
   }
 
   @override
@@ -61,14 +82,14 @@ class _AslabPersetujuanIzinPageState extends State<AslabPersetujuanIzinPage> {
     final leaves = _sync.leaves;
     final items = leaves.where((l) => l.status == _tab).toList();
     final pending = leaves.where((l) => l.status == 0).length;
-    return LabSubPage(
+    return NeuSubPage(
       onLogoTap: widget.nav.home,
       children: [
         const LabTitle(
           title: 'Persetujuan Izin',
           subtitle: 'Pengajuan izin dan presensi susulan dari praktikan',
         ),
-        LabTabs(
+        NeuTabs(
           labels: ['Menunggu ($pending)', 'Disetujui', 'Ditolak'],
           index: _tab,
           onChanged: (i) => setState(() => _tab = i),
@@ -115,7 +136,7 @@ class _LeaveCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LabCard(
+    return NeuCard(
       children: [
         PrakSpaceRow(left: _chip(), right: LabTag.blue(leave.leaveType)),
         LabPerson(
@@ -123,20 +144,20 @@ class _LeaveCard extends StatelessWidget {
           name: leave.userName,
           caption: '${leave.userIdentifier} • Kom C (Sesi C1 / C2)',
         ),
-        LabStatRow(
+        NeuStatRow(
           gap: 13,
           stats: [
-            LabStat(
+            NeuStat(
                 icon: 'calendar',
                 label: 'Pertemuan',
                 value: leave.pertemuanLabel),
-            LabStat(
+            NeuStat(
                 icon: 'clock',
                 label: 'Diajukan',
                 value: leave.submittedLabel),
           ],
         ),
-        LabInsetBox(
+        NeuInsetBox(
           child: LabColumn(
             gap: 10,
             cross: CrossAxisAlignment.start,
@@ -147,14 +168,14 @@ class _LeaveCard extends StatelessWidget {
                 AslabFilePill(
                   icon: 'attach',
                   text: leave.fileName!,
-                  background: ItlgColors.surfaceDark,
+                  background: PrakNeu.canvas,
                 ),
             ],
           ),
         ),
         if (leave.status == 0)
           LabButtonPair(
-            left: LabOutlineButton(
+            left: NeuOutlineButton(
                 icon: 'cross', label: 'Tolak', onTap: onReject),
             right: LabPrimaryButton(
                 icon: 'check', label: leave.approveLabel, onTap: onApprove),

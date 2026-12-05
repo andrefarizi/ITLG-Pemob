@@ -1,13 +1,8 @@
 import 'package:flutter/material.dart';
 
-/// Komponen bersama yang mengikuti Design System Figma "ITLG MOBILE".
-///
-/// Dipakai oleh halaman Masuk, Lupa Password, dan Notifikasi supaya warna,
-/// bayangan, dan tipografinya seragam.
+/// Komponen UI bersama untuk autentikasi dan notifikasi.
 
-// =============================================================================
 // Token
-// =============================================================================
 
 class ItlgColors {
   ItlgColors._();
@@ -52,36 +47,34 @@ class ItlgText {
 class ItlgShadows {
   ItlgShadows._();
 
-  /// Effect style "Outline Shadow".
+  /// Efek bayangan luar kartu dan tombol.
   static const List<BoxShadow> outline = [
-    BoxShadow(offset: Offset(1, 1), blurRadius: 3, color: Color(0x0F000000)),
-    BoxShadow(offset: Offset(4, 5), blurRadius: 6, color: Color(0x0D000000)),
-    BoxShadow(offset: Offset(8, 12), blurRadius: 8, color: Color(0x08000000)),
-    BoxShadow(offset: Offset(14, 21), blurRadius: 10, color: Color(0x03000000)),
+    BoxShadow(offset: Offset(1, 1), blurRadius: 1.7, color: Color(0x0F000000)),
+    BoxShadow(offset: Offset(4, 5), blurRadius: 4.3, color: Color(0x0D000000)),
+    BoxShadow(offset: Offset(8, 12), blurRadius: 6.1, color: Color(0x08000000)),
+    BoxShadow(offset: Offset(14, 21), blurRadius: 7.8, color: Color(0x03000000)),
   ];
 
-  /// Outline Shadow + cahaya merah di bawah tombol/chip primer.
+  /// Efek bayangan tombol utama berwarna merah.
   static const List<BoxShadow> primary = [
     ...outline,
-    BoxShadow(offset: Offset(0, 4), blurRadius: 4, color: Color(0x40850909)),
+    BoxShadow(offset: Offset(0, 4), blurRadius: 2.6, color: Color(0x40850909)),
   ];
 
-  /// Effect style "inner shadow".
+  /// Efek bayangan dalam untuk kolom input.
   static const List<BoxShadow> inner = [
-    BoxShadow(offset: Offset(4, 4), blurRadius: 4, color: Color(0x1F000000)),
-    BoxShadow(offset: Offset(0, -2), blurRadius: 4, color: Color(0x0D000000)),
+    BoxShadow(offset: Offset(4, 4), blurRadius: 2.6, color: Color(0x1F000000)),
+    BoxShadow(offset: Offset(0, -2), blurRadius: 2.6, color: Color(0x0D000000)),
   ];
 
-  /// Inner shadow yang lebih besar (ikon popup 80x80).
+  /// Efek bayangan dalam ukuran besar untuk kotak ikon.
   static const List<BoxShadow> innerLarge = [
-    BoxShadow(offset: Offset(6, 6), blurRadius: 6, color: Color(0x1F000000)),
-    BoxShadow(offset: Offset(0, -3), blurRadius: 6, color: Color(0x0D000000)),
+    BoxShadow(offset: Offset(6, 6), blurRadius: 4.3, color: Color(0x1F000000)),
+    BoxShadow(offset: Offset(0, -3), blurRadius: 4.3, color: Color(0x0D000000)),
   ];
 }
 
-// =============================================================================
-// Inner shadow (Flutter tidak punya inner shadow bawaan)
-// =============================================================================
+// Widget pembungkus efek bayangan dalam
 
 class InnerShadowBox extends StatelessWidget {
   final double radius;
@@ -153,11 +146,9 @@ class _InnerShadowPainter extends CustomPainter {
       old.radius != radius || old.shadows != shadows;
 }
 
-// =============================================================================
 // Kartu, tombol, input
-// =============================================================================
 
-/// Kartu abu-abu (#F5F5F5) radius 24 dengan Outline Shadow.
+/// Widget kartu kontainer utama.
 class ItlgCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;
@@ -187,44 +178,58 @@ class ItlgCard extends StatelessWidget {
   }
 }
 
-/// Tombol "← Kembali" (116 x 40) di pojok kiri atas.
+/// Durasi standar animasi bottom sheet.
+const Duration kItlgSheetDuration = Duration(milliseconds: 280);
+
+/// Transisi bottom sheet: meluncur dari bawah saat dibuka dan turun saat
+/// ditutup. Dipakai pada `transitionBuilder` milik `showGeneralDialog`.
+Widget itlgSheetTransition(Animation<double> anim, Widget child) {
+  return SlideTransition(
+    position: Tween<Offset>(begin: const Offset(0, 1), end: Offset.zero)
+        .animate(
+      CurvedAnimation(
+        parent: anim,
+        curve: Curves.easeOutCubic,
+        reverseCurve: Curves.easeInCubic,
+      ),
+    ),
+    child: child,
+  );
+}
+
+/// Tombol navigasi kembali berbentuk lingkaran.
 class ItlgBackButton extends StatelessWidget {
   final VoidCallback? onTap;
-  const ItlgBackButton({super.key, this.onTap});
+  final double size;
+
+  const ItlgBackButton({
+    super.key,
+    this.onTap,
+    this.size = 40,
+  });
 
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(12),
+      decoration: const BoxDecoration(
+        shape: BoxShape.circle,
         boxShadow: ItlgShadows.outline,
       ),
       child: Material(
         color: ItlgColors.surfaceDark,
-        borderRadius: BorderRadius.circular(12),
+        shape: const CircleBorder(),
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
-          borderRadius: BorderRadius.circular(12),
+          customBorder: const CircleBorder(),
           onTap: onTap ?? () => Navigator.of(context).maybePop(),
           child: SizedBox(
-            height: 40,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.arrow_back_rounded,
-                      size: 24, color: ItlgColors.primary),
-                  const SizedBox(width: 7),
-                  Text(
-                    'Kembali',
-                    style: ItlgText.style(
-                      size: 16,
-                      weight: FontWeight.w700,
-                      color: ItlgColors.primary,
-                      height: 1.2,
-                    ),
-                  ),
-                ],
+            width: size,
+            height: size,
+            child: const Center(
+              child: Icon(
+                Icons.arrow_back_ios_new_rounded,
+                size: 18,
+                color: ItlgColors.primary,
               ),
             ),
           ),
@@ -234,13 +239,13 @@ class ItlgBackButton extends StatelessWidget {
   }
 }
 
-/// Tombol primer merah 50 px (Label Text Bold 16).
+/// Tombol aksi utama.
 class ItlgPrimaryButton extends StatelessWidget {
   final String label;
   final IconData? leadingIcon;
   final IconData? trailingIcon;
 
-  /// Ikon PNG hasil ekspor Figma (22 px) di kanan label.
+  /// Path aset ikon di sebelah kanan label.
   final String? trailingAsset;
   final VoidCallback? onPressed;
   final bool loading;
@@ -321,23 +326,26 @@ class ItlgPrimaryButton extends StatelessWidget {
   }
 }
 
-/// Label + kolom input 48 px (#F9FAFB, radius 12, inner shadow).
+/// Widget kolom input teks beserta label.
 class ItlgTextField extends StatefulWidget {
   final String label;
   final String hint;
   final IconData icon;
 
-  /// Ikon PNG hasil ekspor Figma (20 px); menggantikan [icon] bila diisi.
+  /// Path aset ikon kustom pada kolom input.
   final String? iconAsset;
   final TextEditingController? controller;
   final FocusNode? focusNode;
   final bool obscure;
 
-  /// Tampilkan tombol mata untuk melihat kata sandi (tidak ada di desain Masuk).
+  /// Opsi tampilkan tombol visibilitas kata sandi.
   final bool showObscureToggle;
   final TextInputType? keyboardType;
   final TextInputAction? textInputAction;
   final String? errorText;
+
+  /// Menandai border merah tanpa harus menampilkan teks error di bawah kolom.
+  final bool hasErrorBorder;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
 
@@ -354,6 +362,7 @@ class ItlgTextField extends StatefulWidget {
     this.keyboardType,
     this.textInputAction,
     this.errorText,
+    this.hasErrorBorder = false,
     this.onChanged,
     this.onSubmitted,
   });
@@ -401,7 +410,8 @@ class _ItlgTextFieldState extends State<ItlgTextField> {
 
   @override
   Widget build(BuildContext context) {
-    final hasError = widget.errorText != null;
+    final hasErrorText = widget.errorText != null;
+    final hasError = hasErrorText || widget.hasErrorBorder;
     final activeBorderColor = hasError
         ? ItlgColors.error
         : (_isFocused ? ItlgColors.primary : const Color(0xFFE2E8F0));
@@ -534,7 +544,7 @@ class _ItlgTextFieldState extends State<ItlgTextField> {
             ),
           ),
         ),
-        if (hasError) ...[
+        if (hasErrorText) ...[
           const SizedBox(height: 6),
           Text(
             widget.errorText!,
@@ -546,7 +556,7 @@ class _ItlgTextFieldState extends State<ItlgTextField> {
   }
 }
 
-/// Baris "Teks biasa ........ Tautan biru >" (mis. "Sudah Ingat Akun?").
+/// Baris teks dengan tautan aksi di sisi kanan.
 class ItlgLinkRow extends StatelessWidget {
   final String text;
   final String link;
@@ -589,11 +599,9 @@ class ItlgLinkRow extends StatelessWidget {
   }
 }
 
-// =============================================================================
-// Logo ITLG (vektor dari Figma)
-// =============================================================================
+// Komponen gambar vektor logo ITLG
 
-/// Logo ITLG berwarna (biru & biru tua).
+/// Widget ikon logo ITLG.
 class ItlgLogoMark extends StatelessWidget {
   final double size;
   final Color lightColor;
@@ -618,7 +626,7 @@ class ItlgLogoMark extends StatelessWidget {
   }
 }
 
-/// Logo ITLG + tulisan "ITLG / Information Technology Laboratory Group".
+/// Widget logo lengkap dengan nama institusi.
 class ItlgWordmark extends StatelessWidget {
   final double height;
   const ItlgWordmark({super.key, this.height = 53});

@@ -3,15 +3,9 @@ import 'package:flutter/material.dart';
 import '../../../core/widgets/itlg_ui.dart';
 import '../../laboran/widgets/laboran_ui.dart';
 import '../praktikan_store.dart';
+import 'praktikan_ui.dart';
 
-/// Denah 30 meja (6 baris x 5 meja: 3 kiri + lorong + 2 kanan) di kotak putih
-/// cekung (sesuai desain Figma 5712:2948). Dipakai di Pilih Meja, Meja Kamu
-/// (Praktikan) dan Denah Meja (Laboran).
-///
-/// - Tersedia: putih timbul.
-/// - Terisi: abu-abu cekung.
-/// - Dipilih / meja kamu: merah dengan cahaya.
-/// - Rusak: merah muda.
+/// Widget grid denah 30 meja laboratorium (6 baris x 5 kolom).
 class PrakDeskMap extends StatelessWidget {
   final Map<int, PrakDesk> desks;
   final int? selected;
@@ -28,19 +22,15 @@ class PrakDeskMap extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InnerShadowBox(
-      radius: 12,
-      color: Colors.white,
+    return NeuSubWell(
+      radius: 14,
       padding: const EdgeInsets.all(14),
       child: Column(
         children: [
           Container(
             height: 25,
             alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: ItlgColors.surfaceDark,
-              borderRadius: BorderRadius.circular(8),
-            ),
+            decoration: PrakNeu.subCard(radius: 8),
             child: Text(
               'Meja Asisten & Layar Proyektor',
               maxLines: 1,
@@ -102,11 +92,11 @@ class _Desk extends StatelessWidget {
           width: 40,
           height: 40,
           radius: 10,
-          color: LabColors.tile,
-          shadows: LabShadows.track,
+          color: const Color(0xFFF2F2F4),
+          shadows: PrakNeu.innerSoft,
           child: Center(
             child: Text(label,
-                style: labText(12, w: kBold, c: LabColors.divider)),
+                style: labText(12, w: kBold, c: ItlgColors.textSubtle)),
           ),
         ),
       );
@@ -114,19 +104,23 @@ class _Desk extends StatelessWidget {
 
     final Color bg;
     final Color fg;
-    final List<BoxShadow> shadow;
+    final Border? border;
+    final List<BoxShadow>? shadows;
     if (selected) {
       bg = ItlgColors.primary;
       fg = Colors.white;
-      shadow = ItlgShadows.primary;
+      border = null;
+      shadows = PrakShadows.daySelected;
     } else if (status == PrakDesk.broken) {
       bg = LabColors.tagRedBg;
       fg = ItlgColors.primary;
-      shadow = const [];
+      border = null;
+      shadows = null;
     } else {
       bg = Colors.white;
       fg = ItlgColors.text;
-      shadow = ItlgShadows.outline;
+      border = Border.all(color: Colors.white, width: 1.2);
+      shadows = PrakNeu.subRaised;
     }
 
     return GestureDetector(
@@ -141,7 +135,8 @@ class _Desk extends StatelessWidget {
         decoration: BoxDecoration(
           color: bg,
           borderRadius: BorderRadius.circular(10),
-          boxShadow: shadow,
+          border: border,
+          boxShadow: shadows,
         ),
         child: Text(label, style: labText(12, w: kBold, c: fg)),
       ),
@@ -170,7 +165,7 @@ class PrakDeskLegend extends StatelessWidget {
   }
 }
 
-/// Kotak 14 px + keterangan Medium 11.
+/// Kotak + keterangan.
 class _Legend extends StatelessWidget {
   /// 0 tersedia, 1 terisi, 2 dipilih, 3 rusak.
   final int kind;
@@ -179,25 +174,22 @@ class _Legend extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Widget box = kind == 1
-        ? const InnerShadowBox(
-            width: 14,
-            height: 14,
-            radius: 4,
-            color: LabColors.tile,
-            shadows: LabShadows.track,
-          )
-        : Container(
-            width: 14,
-            height: 14,
-            decoration: BoxDecoration(
-              color: kind == 0
-                  ? Colors.white
-                  : (kind == 2 ? ItlgColors.primary : LabColors.tagRedBg),
-              borderRadius: BorderRadius.circular(4),
-              boxShadow: kind == 0 ? ItlgShadows.outline : const [],
-            ),
-          );
+    final Widget box = Container(
+      width: 14,
+      height: 14,
+      decoration: BoxDecoration(
+        color: switch (kind) {
+          0 => Colors.white,
+          1 => const Color(0xFFF5F5F5),
+          2 => ItlgColors.primary,
+          _ => LabColors.tagRedBg,
+        },
+        borderRadius: BorderRadius.circular(4),
+        border: kind == 0 || kind == 1
+            ? Border.all(color: PrakNeu.innerBorder, width: 1)
+            : null,
+      ),
+    );
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../praktikan/praktikan_store.dart';
+
 import '../../../core/services/file_download_service.dart';
 import '../../../core/services/nilai_sync_service.dart';
 import '../../../core/services/praktikum_sync_service.dart';
@@ -7,12 +9,13 @@ import '../../../core/services/presensi_sync_service.dart';
 import '../../../core/services/shift_sync_service.dart';
 import '../../../core/widgets/itlg_ui.dart';
 import '../../laboran/widgets/laboran_ui.dart';
+import '../../praktikan/widgets/praktikan_ui.dart';
 import '../../shared/profil_data.dart';
 import '../dosen_store.dart';
 import '../widgets/dosen_ui.dart';
 import 'dosen_riwayat_page.dart';
 
-/// Pop-up setelah mengunduh laporan (Figma: "Pop up Laporan Diunduh").
+/// Dialog Laporan Diunduh.
 void dosenShowDownloaded(
   BuildContext context, {
   String? location,
@@ -21,25 +24,33 @@ void dosenShowDownloaded(
       context,
       icon: 'download',
       title: 'Laporan Diunduh',
-      message: location != null && location.isNotEmpty
-          ? 'Berkas laporan tersimpan di $location.'
-          : 'Berkas laporan tersimpan di folder Unduhan perangkat anda.',
+      message: 'Berkas laporan tersimpan di folder Unduhan perangkat anda.',
       button: 'Selesai',
     );
 
 /// Unduh berkas laporan nyata (XLSX atau PDF) ke folder `Download/ITLG Mobile/`
-/// berdasarkan data live BE.
 Future<DeviceDownloadResult> dosenDownloadReportFile({
   required String fileName,
   required String periode,
   required Set<int> sections,
   required DosenStore store,
+  String? courseName,
 }) {
   final prak = PraktikumSyncService.instance;
   final presensi = PresensiSyncService.instance;
   final nilai = NilaiSyncService.instance;
   final shift = ShiftSyncService.instance;
-  final nim = ProfilData.praktikan.idValue;
+  // Hanya praktikum yang dipilih (bila ada), dengan data SELURUH kelas.
+  // Unduh ulang dari riwayat hanya membawa nama berkas: simpulkan praktikum
+  // dari nama berkas ("Laporan_Pemrograman_Mobile_...") agar isinya sama.
+  final inferred = courseName ??
+      prak.courses
+          .where((c) => fileName.contains(c.name.replaceAll(' ', '_')))
+          .map((c) => c.name)
+          .firstOrNull;
+  final courses = inferred == null
+      ? prak.courses
+      : prak.courses.where((c) => c.name == inferred).toList();
 
   final lines = <String>[
     'LAPORAN PRAKTIKUM ITLG - FASILKOM-TI USU',
@@ -53,24 +64,53 @@ Future<DeviceDownloadResult> dosenDownloadReportFile({
     ['Praktikum', 'Asisten', 'Kehadiran (%)', 'Rata-rata Nilai', 'Status Validasi', 'Rating Asisten'],
   ];
 
-  for (final c in prak.courses) {
-    final s = presensi.summaryForCourse(c, nim);
-    final denom = s.doneMeetings > 0 ? s.doneMeetings : 4;
-    final attPct = ((s.hadir * 100) / denom).round();
-    final avg = prak.effectiveAverageForCourse(c, nim);
+  for (final c in courses) {
+    final recs = presensi.recordsForCourse(c.id);
+    final hadir = recs.where((r) => r.status == PrakAttend.hadir).length;
+    final izin = recs.where((r) => r.status == PrakAttend.izin).length;
+    final alpa = recs.where((r) => r.status == PrakAttend.alpa).length;
+    final attPct = recs.isEmpty ? null : ((hadir * 100) / recs.length).round();
+    final avgNum = prak.classAverageScoreForCourse(c.id);
+    final avg =
+        avgNum == null ? '-' : avgNum.toStringAsFixed(1).replaceAll('.', ',');
     final val = nilai.validationFor(c.id);
     final valStatus = val.isValidated
         ? 'Tervalidasi'
-        : (val.status == 'revision' ? 'Perlu Revisi' : 'Menunggu');
+        : (val.isRevisionRequested ? 'Revisi Diminta' : 'Menunggu');
     final rating = prak.averageRatingLabelForCourse(c.id);
+    final attLabel = attPct == null ? '-' : '$attPct%';
 
-    rows.add([c.name, c.asisten, '$attPct%', avg, valStatus, '$rating / 5']);
+    rows.add([
+      c.name,
+      c.asisten,
+      attLabel,
+      avg,
+      valStatus,
+      rating == '-' ? '-' : '$rating / 5',
+    ]);
     lines.add('${c.name} (${c.kelas}) | Asisten: ${c.asisten}');
     if (sections.contains(0)) {
-      lines.add('  - Kehadiran: $attPct% (${s.hadir} Hadir, ${s.izin} Izin, ${s.alpa} Alpa)');
+      lines.add(
+          '  - Kehadiran: $attLabel ($hadir Hadir, $izin Izin, $alpa Alpa dari ${recs.length} catatan)');
     }
     if (sections.contains(1)) {
       lines.add('  - Rata-rata Nilai: $avg | Validasi Dosen: $valStatus');
+    }
+  }
+
+  // Pelaporan Nilai Akhir: rincian per praktikan dari data nyata.
+  if (sections.contains(1)) {
+    for (final c in courses) {
+      final grades = nilai.liveDosenGrades(const [], courseId: c.id);
+      if (grades.isEmpty) continue;
+      lines.add('------------------------------------------------------------');
+      lines.add('NILAI AKHIR ${c.name.toUpperCase()}:');
+      rows.add([]);
+      rows.add(['${c.name} • Praktikan', 'NIM', 'Tugas', 'Presensi', 'Akhir', 'Huruf']);
+      for (final g in grades) {
+        lines.add('  - ${g.name} (${g.nim}): tugas ${g.tugas}, presensi ${g.presensi}, akhir ${g.akhir} (${g.huruf})');
+        rows.add([g.name, g.nim, g.tugas, g.presensi, g.akhir, g.huruf]);
+      }
     }
   }
 
@@ -102,8 +142,7 @@ Future<DeviceDownloadResult> dosenDownloadReportFile({
   );
 }
 
-/// Figma: "Generate Laporan-Dosen" (halaman tab, tombol Kembali
-/// disembunyikan di Figma).
+/// Halaman Generate Laporan Dosen.
 class DosenLaporanPage extends StatefulWidget {
   final DosenStore store;
   final VoidCallback onHome;
@@ -164,6 +203,8 @@ class _DosenLaporanPageState extends State<DosenLaporanPage> {
       periode: periode,
       sections: store.isiLaporan,
       store: store,
+      courseName:
+          store.praktikumOptions[store.praktikumIndex].split(' • ').first,
     );
     if (!mounted) return;
     if (!res.success) {
@@ -222,20 +263,12 @@ class _DosenLaporanPageState extends State<DosenLaporanPage> {
     final store = widget.store;
     return LabTabBody(
       children: [
-        LabCard(
-          children: [
-            const LabOverline(
-              overline: 'Pelaporan Praktikum',
-              title: 'Generate Laporan',
-            ),
-            Text(
-              'Unduh rekap akhir pelaksanaan praktikum dan pelaporan nilai '
+        const LabTitle(
+          title: 'Generate Laporan',
+          subtitle: 'Unduh rekap akhir pelaksanaan praktikum dan pelaporan nilai '
               'dengan satu kali klik.',
-              style: labText(12, c: ItlgColors.textMuted),
-            ),
-          ],
         ),
-        LabCard(
+        NeuCard(
           children: [
             const Align(
               alignment: Alignment.centerLeft,
@@ -303,7 +336,7 @@ class _DosenLaporanPageState extends State<DosenLaporanPage> {
           large: true,
           onTap: _generateAndDownload,
         ),
-        LabCard(
+        NeuCard(
           children: [
             Row(
               children: [
@@ -359,8 +392,9 @@ class DosenDownloadItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LabListItem(
-      leading: LabIconTile(download.spreadsheet ? 'table' : 'file'),
+    return NeuListItem(
+      flat: true,
+      leading: NeuIconTile(download.spreadsheet ? 'table' : 'file'),
       title: download.name,
       subtitle: download.meta,
       titleSize: 12,
@@ -371,7 +405,7 @@ class DosenDownloadItem extends StatelessWidget {
   }
 }
 
-/// Label + kolom pilihan 48 px (inner shadow) dengan panah bawah.
+/// Label + kolom pilihan dengan panah bawah.
 class _Select extends StatelessWidget {
   final String label;
   final String value;
@@ -388,7 +422,7 @@ class _Select extends StatelessWidget {
         GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: onTap,
-          child: InnerShadowBox(
+          child: NeuSubWell(
             radius: 12,
             height: 48,
             padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -414,7 +448,7 @@ class _Select extends StatelessWidget {
   }
 }
 
-/// Kartu format berkas 90 px. Terpilih: merah dengan cahaya.
+/// Kartu format berkas. Terpilih: merah dengan cahaya.
 class _FormatCard extends StatelessWidget {
   final String icon;
   final String title;
@@ -438,14 +472,17 @@ class _FormatCard extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 300),
         curve: Curves.easeOut,
-        height: 90,
+        constraints: const BoxConstraints(minHeight: 96),
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: selected ? ItlgColors.primary : LabColors.chipIdle,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: selected ? ItlgShadows.primary : ItlgShadows.outline,
-        ),
+        decoration: selected
+            ? BoxDecoration(
+                color: ItlgColors.primary,
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: ItlgShadows.primary,
+              )
+            : PrakNeu.button(radius: 12),
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             LabIcon(icon,

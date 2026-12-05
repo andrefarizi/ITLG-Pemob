@@ -7,13 +7,13 @@ import '../../../core/widgets/itlg_ui.dart';
 import '../../aslab/pages/aslab_sanggahan_nilai_page.dart';
 import '../../auth/auth_controller.dart';
 import '../../laboran/widgets/laboran_ui.dart';
+import '../../praktikan/widgets/praktikan_ui.dart';
 import '../dosen_store.dart';
 import '../widgets/dosen_ui.dart';
 import 'dosen_minta_revisi_page.dart';
 import 'dosen_rekap_nilai_page.dart';
 
-/// Figma: "Validasi Nilai Akhir-Dosen". Status "Tervalidasi" disimpan di
-/// BE melalui [NilaiSyncService] dan langsung terkunci di Aslab & Praktikan.
+/// Halaman Validasi Nilai Akhir Dosen.
 class DosenValidasiPage extends StatefulWidget {
   final DosenStore store;
 
@@ -54,11 +54,33 @@ class _DosenValidasiPageState extends State<DosenValidasiPage> {
   }
 
   Future<void> _validate(String courseId, String kelasLabel) async {
-    widget.store.validated = true;
-    await NilaiSyncService.instance.validateCourse(
-      courseId: courseId,
-      validatedBy: AuthController.instance.userName,
+    final nilai = NilaiSyncService.instance;
+    if (nilai.pendingDosenAppealCount > 0) {
+      labToast(context,
+          'Putuskan dulu sanggahan nilai yang menunggu sebelum validasi',
+          error: true);
+      return;
+    }
+    // Validasi mengunci nilai & tidak bisa dibatalkan dari aplikasi.
+    final ok = await labShowConfirmDialog(
+      context,
+      icon: 'circle_check',
+      title: 'Validasi Nilai Akhir?',
+      message: 'Nilai $kelasLabel akan dikunci dan tidak dapat diubah asisten '
+          'setelah divalidasi.',
+      confirmLabel: 'Validasi',
     );
+    if (!ok || !mounted) return;
+    try {
+      await nilai.validateCourse(
+        courseId: courseId,
+        validatedBy: AuthController.instance.userName,
+      );
+    } on StateError catch (e) {
+      if (mounted) labToast(context, e.message);
+      return;
+    }
+    widget.store.validated = true;
     if (!mounted) return;
     dosenShowResult(
       context,
@@ -70,7 +92,7 @@ class _DosenValidasiPageState extends State<DosenValidasiPage> {
     );
   }
 
-  /// Figma: "Sheet Rincian Nilai per Modul-Dosen" (5818:3260).
+  /// Bottom sheet Rincian Nilai per Modul (Dosen).
   void _showGradeDetail(
     DosenGrade g,
     String courseId,
@@ -95,7 +117,7 @@ class _DosenValidasiPageState extends State<DosenValidasiPage> {
             null;
     final infoText = lowest != null
         ? '${lowest.label} paling rendah (${lowest.score}).${hasAppeal ? ' Nilai tugas sedang dalam sanggahan.' : ' Nilai sudah disinkronkan dari penilaian asisten.'}'
-        : 'Rincian nilai per modul tersinkron langsung dari database.';
+        : 'Rincian nilai per modul tersinkron otomatis.';
 
     labShowCustomSheet<void>(
       context,
@@ -106,10 +128,7 @@ class _DosenValidasiPageState extends State<DosenValidasiPage> {
         children: [
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(
-              color: ItlgColors.surfaceDark,
-              borderRadius: BorderRadius.circular(14),
-            ),
+            decoration: BoxDecoration(color: PrakNeu.recessed, borderRadius: BorderRadius.circular(14)),
             child: Column(
               children: [
                 Row(
@@ -229,7 +248,7 @@ class _DosenValidasiPageState extends State<DosenValidasiPage> {
 
         return LabTabBody(
           children: [
-            LabCard(
+            NeuCard(
               children: [
                 Align(
                   alignment: Alignment.centerLeft,
@@ -253,11 +272,7 @@ class _DosenValidasiPageState extends State<DosenValidasiPage> {
                     child: Container(
                       height: 36,
                       padding: const EdgeInsets.symmetric(horizontal: 14),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(12),
-                        boxShadow: ItlgShadows.outline,
-                      ),
+                      decoration: PrakNeu.button(radius: 12),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -279,19 +294,19 @@ class _DosenValidasiPageState extends State<DosenValidasiPage> {
                     courseName: course.name,
                   ),
                 ),
-                LabStatRow(
+                NeuStatRow(
                   stats: [
-                    LabStat(
+                    NeuStat(
                       icon: 'people_group',
                       label: 'Praktikan',
                       value: '${summary.totalCount}',
                     ),
-                    LabStat(
+                    NeuStat(
                       icon: 'trophy',
                       label: 'Rata-rata',
                       value: summary.avgScore,
                     ),
-                    LabStat(
+                    NeuStat(
                       icon: 'check',
                       label: 'Lulus',
                       value: '${summary.passCount}',
@@ -304,9 +319,9 @@ class _DosenValidasiPageState extends State<DosenValidasiPage> {
                 ),
               ],
             ),
-            // Figma: Kartu Pintasan "Sanggahan Nilai" (5479:1349)
-            LabListItem(
-              leading: const LabIconTile('triangle_alert'),
+            // Kartu Pintasan "Sanggahan Nilai"
+            NeuListItem(
+              leading: const NeuIconTile('triangle_alert'),
               title: 'Sanggahan Nilai',
               subtitle: pendingAppeals > 0
                   ? '$pendingAppeals koreksi nilai menunggu keputusan anda'
@@ -330,7 +345,7 @@ class _DosenValidasiPageState extends State<DosenValidasiPage> {
                 ),
               ),
             ),
-            LabCard(
+            NeuCard(
               children: [
                 Row(
                   children: [
@@ -350,9 +365,11 @@ class _DosenValidasiPageState extends State<DosenValidasiPage> {
                   onTapGrade: (g) => _showGradeDetail(
                       g, courseId, course.name, course.kelas, liveAll),
                 ),
-                LabOutlineButton(
+                NeuOutlineButton(
                   icon: 'chevron_down',
-                  label: 'Lihat $othersCount Praktikan Lainnya',
+                  label: othersCount > 0
+                      ? 'Lihat $othersCount Praktikan Lainnya'
+                      : 'Lihat Rekap Lengkap',
                   onTap: () => labPush(
                     context,
                     DosenRekapNilaiPage(
@@ -388,7 +405,7 @@ class _DosenValidasiPageState extends State<DosenValidasiPage> {
                     large: true,
                     onTap: () => _validate(courseId, course.kelas),
                   ),
-                  LabOutlineButton(
+                  NeuOutlineButton(
                     icon: 'pencil',
                     label: 'Minta Revisi ke Asisten',
                     large: true,

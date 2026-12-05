@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/services/praktikum_sync_service.dart';
+import '../../../core/services/presensi_sync_service.dart';
 import '../../../core/widgets/itlg_ui.dart';
 import '../../auth/auth_controller.dart';
 import '../../laboran/widgets/laboran_ui.dart';
@@ -8,10 +9,7 @@ import '../praktikan_nav.dart';
 import '../praktikan_store.dart';
 import '../widgets/praktikan_ui.dart';
 
-/// Figma: "Detail Praktikum-Praktikan (Kuis & Rating)".
-///
-/// Kartu judul, tab (Semua Pertemuan / Materi / Tugas), daftar pertemuan
-/// dalam satu kartu (ketuk → Detail Pertemuan), lalu kartu Rating Asisten.
+/// Halaman Detail Praktikum Praktikan.
 class PraktikanDetailPraktikumPage extends StatefulWidget {
   final PraktikanNav nav;
   final PrakCourse course;
@@ -73,7 +71,7 @@ class _PraktikanDetailPraktikumPageState
     final c = _course;
     final nav = widget.nav;
     final doneCount = _meetings.length;
-    return LabSubPage(
+    return NeuSubPage(
       onLogoTap: nav.home,
       children: [
         _header(c, doneCount),
@@ -126,7 +124,7 @@ class _PraktikanDetailPraktikumPageState
             );
             final count = _sync.ratingCountForCourse(c.id);
             final avgLabel = _sync.averageRatingLabelForCourse(c.id);
-            return LabCard(
+            return NeuCard(
               children: [
                 PrakSpaceRow(
                   left: const LabSectionTitle(
@@ -145,7 +143,7 @@ class _PraktikanDetailPraktikumPageState
                           'dan tersinkron langsung ke sistem.',
                   style: labText(12, c: ItlgColors.textMuted),
                 ),
-                LabOutlineButton(
+                NeuOutlineButton(
                   icon: 'star',
                   label: myRating != null
                       ? 'Ubah Rating Asisten'
@@ -161,7 +159,7 @@ class _PraktikanDetailPraktikumPageState
     );
   }
 
-  /// "Modul 4 • Figma Management" → "Modul 4 : Figma Management".
+  /// "Modul 4 • Management" → "Modul 4: Management".
   static String _title(PrakMeeting m) => m.module.replaceFirst(' • ', ' : ');
 
   /// "Sen, 28 Sep 2026 • 13:00–14:40 WIB" → "Sen, 28 Sep 2026".
@@ -184,7 +182,9 @@ class _PraktikanDetailPraktikumPageState
         return _MeetingRow(
           number: m.number,
           title: materiLabel,
-          subtitle: 'PDF • diunggah asisten',
+          subtitle: m.materiFile.isNotEmpty
+              ? m.materiFile
+              : (m.number == 4 ? c.materiFile : 'Belum ada berkas materi'),
           trailing: Text('Lihat',
               style: labText(13, w: kSemiBold, c: ItlgColors.primary)),
           onTap: () => nav.detailMateri(context, course: c, meeting: m),
@@ -208,27 +208,30 @@ class _PraktikanDetailPraktikumPageState
           onTap: () => nav.editTugas(context, course: c, meeting: m),
         );
       default:
+        final session = PresensiSyncService.instance.activeSession;
+        final live = session.isActive &&
+            session.courseId == c.id &&
+            session.meetingNumber == m.number;
         return _MeetingRow(
           number: m.number,
           title: _title(m),
           subtitle: _date(m),
-          trailing: pending > 0
-              ? PrakSoftChip.warn('$pending belum selesai')
-              : const PrakSoftChip.done('Selesai'),
+          trailing: live
+              ? const PrakSoftChip('Berlangsung',
+                  bg: LabColors.tagBlueBg, fg: LabColors.blueDark)
+              : (pending > 0
+                  ? PrakSoftChip.warn('$pending belum selesai')
+                  : const PrakSoftChip.done('Selesai')),
           onTap: () => nav.detailPertemuan(context, c, m),
         );
     }
   }
 
-  // Kartu judul (370 x 268).
+  // Kartu judul.
   Widget _header(PrakCourse c, int doneCount) {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 23, 13, 28),
-      decoration: BoxDecoration(
-        color: ItlgColors.surfaceDark,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: ItlgShadows.outline,
-      ),
+      decoration: PrakNeu.card(radius: 24),
       child: LabColumn(
         gap: 16,
         children: [
@@ -291,8 +294,7 @@ class _PraktikanDetailPraktikumPageState
   }
 }
 
-/// Kartu abu-abu berisi baris-baris bergaris pemisah (Figma: "Kartu Daftar
-/// Pertemuan", padding 4/16).
+/// Kartu daftar pertemuan praktikum.
 class _ListCard extends StatelessWidget {
   final List<Widget> children;
   const _ListCard({required this.children});
@@ -301,11 +303,7 @@ class _ListCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      decoration: BoxDecoration(
-        color: ItlgColors.surfaceDark,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: ItlgShadows.outline,
-      ),
+      decoration: PrakNeu.card(radius: 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -313,7 +311,7 @@ class _ListCard extends StatelessWidget {
             DecoratedBox(
               decoration: BoxDecoration(
                 border: i < children.length - 1
-                    ? const Border(bottom: BorderSide(color: LabColors.line))
+                    ? const Border(bottom: BorderSide(color: PrakNeu.divider))
                     : null,
               ),
               child: children[i],
@@ -324,8 +322,7 @@ class _ListCard extends StatelessWidget {
   }
 }
 
-/// Baris pertemuan: kotak nomor merah 36 px, judul Bold 14, keterangan
-/// Regular 12, chip, chevron.
+/// Widget baris item pertemuan praktikum.
 class _MeetingRow extends StatelessWidget {
   final int number;
   final String title;
@@ -382,7 +379,7 @@ class _MeetingRow extends StatelessWidget {
   }
 }
 
-/// Kotak cekung 64 px: label kecil + nilai Bold 14.
+/// Kotak cekung: label kecil + nilai (sculpted light well).
 class _InfoBox extends StatelessWidget {
   final String icon;
   final double iconSize;
@@ -400,10 +397,9 @@ class _InfoBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InnerShadowBox(
-      radius: 12,
+    return NeuSubWell(
       height: 64,
-      color: ItlgColors.surfaceDark,
+      radius: 12,
       padding: const EdgeInsets.fromLTRB(15, 12, 10, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -431,7 +427,7 @@ class _InfoBox extends StatelessWidget {
   }
 }
 
-/// Tab lebar tetap (144 / 86 / 86) seperti di Figma.
+/// Tab lebar tetap (144 / 86 / 86).
 class _FixedTab extends StatelessWidget {
   final String label;
   final double width;
@@ -457,11 +453,12 @@ class _FixedTab extends StatelessWidget {
         height: 39,
         padding: const EdgeInsets.symmetric(horizontal: 10),
         alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: selected ? ItlgColors.primary : LabColors.chipIdle,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: selected ? ItlgShadows.primary : ItlgShadows.outline,
-        ),
+        decoration: selected
+            ? BoxDecoration(
+                color: ItlgColors.primary,
+                borderRadius: BorderRadius.circular(12),
+              )
+            : PrakNeu.button(radius: 12),
         child: Text(
           label,
           maxLines: 1,

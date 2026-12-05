@@ -3,11 +3,12 @@ import 'package:flutter/material.dart';
 import '../../../core/services/nilai_sync_service.dart';
 import '../../../core/services/shift_sync_service.dart';
 import '../../laboran/widgets/laboran_ui.dart';
+import '../../praktikan/widgets/praktikan_ui.dart';
 import '../dosen_store.dart';
 import '../widgets/dosen_ui.dart';
 import 'dosen_peringatan_page.dart';
 
-/// Figma: "Hubungi Asisten-Dosen (Yoga / Lia / Bagas)".
+/// Halaman Hubungi Asisten Dosen.
 class DosenHubungiPage extends StatefulWidget {
   final DosenStudent student;
   final VoidCallback? onLogoTap;
@@ -60,19 +61,28 @@ class _DosenHubungiPageState extends State<DosenHubungiPage> {
   Future<void> _send() async {
     if (_sending) return;
     final text = _message.text.trim();
-    if (text.isEmpty) {
-      labToast(context, 'Pesan untuk asisten tidak boleh kosong');
+    if (text.length < 10) {
+      labToast(context, 'Tulis pesan untuk asisten minimal 10 karakter',
+          error: true);
       return;
     }
     setState(() => _sending = true);
     FocusScope.of(context).unfocus();
-    await _sync.sendAssistantFollowUp(
-      studentNim: widget.student.nim,
-      studentName: widget.student.name,
-      assistantName: _selectedAssistant,
-      followUpType: _followUps[_followUp],
-      message: text,
-    );
+    try {
+      await _sync.sendAssistantFollowUp(
+        studentNim: widget.student.nim,
+        studentName: widget.student.name,
+        assistantName: _selectedAssistant,
+        followUpType: _followUps[_followUp],
+        message: text,
+      );
+    } on StateError catch (e) {
+      if (mounted) {
+        setState(() => _sending = false);
+        labToast(context, e.message);
+      }
+      return;
+    }
     if (!mounted) return;
     setState(() => _sending = false);
     dosenShowResult(
@@ -101,13 +111,14 @@ class _DosenHubungiPageState extends State<DosenHubungiPage> {
               title: 'Hubungi Asisten',
               subtitle: 'Kirim pesan tindak lanjut untuk praktikan berisiko',
             ),
-            LabCard(
+            NeuCard(
               children: [
                 const Align(
                   alignment: Alignment.centerLeft,
                   child: LabSectionTitle(icon: 'chat_bubble', text: 'Penerima'),
                 ),
-                LabListItem(
+                NeuListItem(
+                  flat: true,
                   leading: LabAvatar(initials),
                   title: _selectedAssistant,
                   subtitle: 'Asisten Lab • ${s.kelas} (ketuk untuk ganti)',
@@ -122,7 +133,7 @@ class _DosenHubungiPageState extends State<DosenHubungiPage> {
               ],
             ),
             DosenStudentCard(student: s),
-            LabCard(
+            NeuCard(
               children: [
                 const Align(
                   alignment: Alignment.centerLeft,
@@ -132,7 +143,7 @@ class _DosenHubungiPageState extends State<DosenHubungiPage> {
                   gap: 8,
                   children: [
                     Text('Tindak Lanjut', style: labText(14)),
-                    LabTabs(
+                    NeuTabs(
                       labels: _followUps,
                       index: _followUp,
                       gap: 10,
@@ -154,9 +165,9 @@ class _DosenHubungiPageState extends State<DosenHubungiPage> {
               large: true,
               onTap: _send,
             ),
-            // Figma: Kartu "Riwayat Arahan" (5601:3086)
+            // Kartu "Riwayat Arahan"
             if (history.isNotEmpty)
-              LabCard(
+              NeuCard(
                 gap: 12,
                 children: [
                   const Align(
@@ -165,8 +176,9 @@ class _DosenHubungiPageState extends State<DosenHubungiPage> {
                         icon: 'clock', text: 'Riwayat Arahan'),
                   ),
                   for (final f in history)
-                    LabListItem(
-                      leading: const LabIconTile('chat_bubble'),
+                    NeuListItem(
+                      flat: true,
+                      leading: const NeuIconTile('chat_bubble'),
                       title: '${f.followUpType} • ${f.formattedClock}',
                       subtitle: 'Ke ${f.assistantName} • ${f.message}',
                       titleSize: 12,

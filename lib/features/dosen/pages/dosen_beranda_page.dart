@@ -7,9 +7,10 @@ import '../../../core/services/presensi_sync_service.dart';
 import '../../../core/widgets/itlg_ui.dart';
 import '../../shared/profil_data.dart';
 import '../../laboran/widgets/laboran_ui.dart';
+import '../../praktikan/widgets/praktikan_ui.dart';
 import '../dosen_shell.dart';
 
-/// Figma: "Page Beranda-Dosen".
+/// Halaman Beranda Dosen.
 class DosenBerandaPage extends StatelessWidget {
   final ValueChanged<int> onOpenTab;
   final VoidCallback onOpenNotifikasi;
@@ -32,57 +33,33 @@ class DosenBerandaPage extends StatelessWidget {
       listenable: Listenable.merge([praktikumSync, nilaiSync, presensiSync]),
       builder: (context, _) {
         final courses = praktikumSync.courses;
-        final nim = ProfilData.praktikan.idValue;
-        final avgSum = courses.fold<double>(
-          0,
-          (sum, c) =>
-              sum +
-              (double.tryParse(praktikumSync
-                      .effectiveAverageForCourse(c, nim)
-                      .replaceAll(',', '.')) ??
-                  85.0),
-        );
-        final avgAllText = courses.isEmpty
-            ? '84,2'
-            : (avgSum / courses.length).toStringAsFixed(1).replaceAll('.', ',');
+        // Statistik SELURUH kelas dari data nyata
+        final attendPcts = [
+          for (final c in courses) presensiSync.attendancePercentForCourse(c.id),
+        ].whereType<int>().toList();
+        final attendAllPct = attendPcts.isEmpty
+            ? null
+            : (attendPcts.reduce((a, b) => a + b) / attendPcts.length).round();
+        final recordTotal = courses.fold<int>(
+            0, (sum, c) => sum + presensiSync.recordCountForCourse(c.id));
+        final attendTrend = recordTotal == 0
+            ? 'Belum ada catatan presensi'
+            : 'Dari $recordTotal catatan presensi';
 
-        final attendSum = courses.fold<double>(0, (sum, c) {
-          final s = presensiSync.summaryForCourse(c, nim);
-          final denom = s.doneMeetings > 0 ? s.doneMeetings : 4;
-          return sum + ((s.hadir * 100) / denom);
-        });
-        final attendAllPct =
-            courses.isEmpty ? 91 : (attendSum / courses.length).round();
-        final avgAllNum = courses.isEmpty ? 84.2 : (avgSum / courses.length);
-
-        // Hitung tren kehadiran & rata-rata nilai secara dinamis dari data BE
-        final attendDelta = attendAllPct - 85;
-        final attendTrend = attendDelta > 0
-            ? '+$attendDelta% dari minggu lalu'
-            : (attendDelta < 0
-                ? '$attendDelta% dari minggu lalu'
-                : 'Stabil dari minggu lalu');
-
-        final m3Scores = <double>[];
-        for (final c in courses) {
-          for (final g in praktikumSync.effectiveGradesForCourse(c, nim)) {
-            if (g.modul == 3 && g.score != null) {
-              final v = double.tryParse(g.score!.replaceAll(',', '.'));
-              if (v != null) m3Scores.add(v);
-            }
-          }
-        }
-        final m3Avg = m3Scores.isEmpty
-            ? 84.0
-            : m3Scores.reduce((a, b) => a + b) / m3Scores.length;
-        final scoreDelta = avgAllNum - m3Avg;
-        final scoreDeltaStr =
-            scoreDelta.abs().toStringAsFixed(1).replaceAll('.', ',');
-        final scoreTrend = scoreDelta > 0.05
-            ? '+$scoreDeltaStr dari modul 3'
-            : (scoreDelta < -0.05
-                ? '-$scoreDeltaStr dari modul 3'
-                : 'Stabil dari modul 3');
+        final avgs = [
+          for (final c in courses) praktikumSync.classAverageScoreForCourse(c.id),
+        ].whereType<double>().toList();
+        final avgAllNum = avgs.isEmpty
+            ? null
+            : avgs.reduce((a, b) => a + b) / avgs.length;
+        final avgAllText = avgAllNum == null
+            ? '-'
+            : avgAllNum.toStringAsFixed(1).replaceAll('.', ',');
+        final gradedTotal = courses.fold<int>(
+            0, (sum, c) => sum + praktikumSync.gradedCountForCourse(c.id));
+        final scoreTrend = gradedTotal == 0
+            ? 'Belum ada tugas dinilai'
+            : 'Dari $gradedTotal tugas dinilai';
 
         // Susun titik data grafik batang live untuk tiap grup praktikum
         String shortLabel(String courseId, String fallbackName) {
@@ -102,22 +79,15 @@ class DosenBerandaPage extends StatelessWidget {
 
         final chartPoints = <_ChartPoint>[
           for (final c in courses)
-            () {
-              final s = presensiSync.summaryForCourse(c, nim);
-              final denom = s.doneMeetings > 0 ? s.doneMeetings : 4;
-              final attPct = ((s.hadir * 100) / denom).clamp(0.0, 100.0);
-              final avgScore = (double.tryParse(praktikumSync
-                          .effectiveAverageForCourse(c, nim)
-                          .replaceAll(',', '.')) ??
-                      85.0)
-                  .clamp(0.0, 100.0);
-              return _ChartPoint(
-                shortName: shortLabel(c.id, c.name),
-                fullName: c.name,
-                kehadiranPct: attPct,
-                nilaiAvg: avgScore,
-              );
-            }(),
+            _ChartPoint(
+              shortName: shortLabel(c.id, c.name),
+              fullName: c.name,
+              kehadiranPct:
+                  (presensiSync.attendancePercentForCourse(c.id) ?? 0).toDouble(),
+              nilaiAvg: (praktikumSync.classAverageScoreForCourse(c.id) ?? 0)
+                  .clamp(0.0, 100.0)
+                  .toDouble(),
+            ),
         ];
 
         final activeWeek = presensiSync.activeSession.meetingNumber;
@@ -131,7 +101,7 @@ class DosenBerandaPage extends StatelessWidget {
                 _MetricCard(
                   icon: 'people_group',
                   label: 'Tingkat Kehadiran',
-                  value: '$attendAllPct%',
+                  value: attendAllPct == null ? '-' : '$attendAllPct%',
                   valueColor: ItlgColors.primary,
                   trend: attendTrend,
                   onTap: toPeringatan,
@@ -148,15 +118,14 @@ class DosenBerandaPage extends StatelessWidget {
             ),
             _PerformaCard(
               points: chartPoints,
-              weekLabel: 'Minggu ke-$activeWeek',
+              weekLabel: 'Pertemuan $activeWeek',
             ),
             LabColumn(
               gap: 12,
               children: [
                 Row(
                   children: [
-                    const LabHeading(
-                        icon: 'people_group', text: 'Grup Praktikum Diampu'),
+                    const LabHeading(text: 'Grup Praktikum Diampu'),
                     const Spacer(),
                     Text('${courses.length} Grup',
                         style: labText(12, c: ItlgColors.primary)),
@@ -165,13 +134,13 @@ class DosenBerandaPage extends StatelessWidget {
                 for (final c in courses)
                   Builder(
                     builder: (_) {
-                      final s = presensiSync.summaryForCourse(c, nim);
-                      final denom = s.doneMeetings > 0 ? s.doneMeetings : 4;
-                      final pct = ((s.hadir * 100) / denom).round();
-                      final avg = praktikumSync
-                          .effectiveAverageForCourse(c, nim)
-                          .split(',')
-                          .first;
+                      final pctVal =
+                          presensiSync.attendancePercentForCourse(c.id);
+                      final avgVal =
+                          praktikumSync.classAverageScoreForCourse(c.id);
+                      final pct = pctVal == null ? '-' : '$pctVal';
+                      final avg =
+                          avgVal == null ? '-' : avgVal.round().toString();
                       final ratingCount =
                           praktikumSync.ratingCountForCourse(c.id);
                       final ratingLabel =
@@ -181,7 +150,7 @@ class DosenBerandaPage extends StatelessWidget {
                         assistant: ratingCount > 0
                             ? '${c.asisten} • ★ $ratingLabel'
                             : c.asisten,
-                        attendance: '$pct%',
+                        attendance: pct == '-' ? '-' : '$pct%',
                         score: avg,
                         onTap: () {
                           nilaiSync.selectCourse(c.id);
@@ -197,7 +166,7 @@ class DosenBerandaPage extends StatelessWidget {
               children: [
                 const Align(
                   alignment: Alignment.centerLeft,
-                  child: LabHeading(icon: 'grid', text: 'Menu Dosen'),
+                  child: LabHeading(text: 'Menu Dosen'),
                 ),
                 _EqualRow(
                   children: [
@@ -227,7 +196,7 @@ class DosenBerandaPage extends StatelessWidget {
   }
 }
 
-/// Dua kartu sejajar (jarak 14) dengan tinggi yang sama.
+/// Dua kartu sejajar dengan tinggi yang sama.
 class _EqualRow extends StatelessWidget {
   final List<Widget> children;
   const _EqualRow({required this.children});
@@ -256,11 +225,7 @@ class _Greeting extends StatelessWidget {
     return Container(
       height: 89,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: ItlgColors.surfaceDark,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: ItlgShadows.outline,
-      ),
+      decoration: PrakNeu.card(radius: 24),
       child: Row(
         children: [
           ListenableBuilder(
@@ -319,7 +284,7 @@ class _Greeting extends StatelessWidget {
   }
 }
 
-/// Kartu metrik 148 px: ikon, label, angka Bold 27, tren hijau.
+/// Kartu metrik: ikon, label, angka, tren hijau.
 class _MetricCard extends StatelessWidget {
   final String icon;
   final String label;
@@ -345,15 +310,11 @@ class _MetricCard extends StatelessWidget {
       child: Container(
         constraints: const BoxConstraints(minHeight: 148),
         padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: ItlgColors.surfaceDark,
-          borderRadius: BorderRadius.circular(24),
-          boxShadow: ItlgShadows.outline,
-        ),
+        decoration: PrakNeu.card(radius: 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            LabIconTile(icon),
+            NeuIconTile(icon),
             const SizedBox(height: 10),
             Text(label,
                 style: labText(11, w: kMedium, c: ItlgColors.textSubtle)),
@@ -391,55 +352,88 @@ class _PerformaCard extends StatelessWidget {
     required this.weekLabel,
   });
 
-  // Area grafik batang maksimum 110 px sesuai desain Figma.
-  static const double _maxBarHeight = 110.0;
+  // Skala tinggi batang maksimum (100%) dan ruang label angka di atas batang.
+  static const double _maxBarHeight = 104.0;
+  static const double _plotHeight = 126.0;
 
   @override
   Widget build(BuildContext context) {
-    return LabCard(
+    return NeuCard(
       children: [
         Row(
           children: [
-            const LabSectionTitle(icon: 'chart_bar', text: 'Performa per Grup'),
+            const LabSectionTitle(text: 'Performa per Grup'),
             const Spacer(),
-            LabPill(icon: 'calendar', text: weekLabel),
+            NeuPill(icon: 'calendar', text: weekLabel),
           ],
         ),
-        LabInsetBox(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+        NeuInsetBox(
+          padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
           child: Column(
             children: [
               SizedBox(
-                height: 129,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
+                height: _plotHeight,
+                child: Stack(
                   children: [
-                    for (var i = 0; i < points.length; i++) ...[
-                      if (i > 0) const SizedBox(width: 8),
-                      Expanded(
-                        child: GestureDetector(
-                          behavior: HitTestBehavior.opaque,
-                          onTap: () {
-                            final p = points[i];
-                            final avgStr = p.nilaiAvg
-                                .toStringAsFixed(1)
-                                .replaceAll('.', ',');
-                            labToast(
-                              context,
-                              '${p.fullName} • Hadir ${p.kehadiranPct.round()}% • Nilai $avgStr',
-                            );
-                          },
-                          child: _BarGroup(
-                            label: points[i].shortName,
-                            kehadiran: (points[i].kehadiranPct / 100.0) *
-                                _maxBarHeight,
-                            nilai: (points[i].nilaiAvg / 100.0) * _maxBarHeight,
-                          ),
+                    for (final step in const [0.0, 0.25, 0.5, 0.75, 1.0])
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: step * _maxBarHeight,
+                        child: Container(
+                          height: 1,
+                          color: const Color(0xFFE5E7EB),
                         ),
                       ),
-                    ],
+                    Positioned.fill(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          for (var i = 0; i < points.length; i++) ...[
+                            if (i > 0) const SizedBox(width: 8),
+                            Expanded(
+                              child: GestureDetector(
+                                behavior: HitTestBehavior.opaque,
+                                onTap: () {
+                                  final p = points[i];
+                                  final avgStr = p.nilaiAvg
+                                      .toStringAsFixed(1)
+                                      .replaceAll('.', ',');
+                                  labToast(
+                                    context,
+                                    '${p.fullName} • Hadir ${p.kehadiranPct.round()}% • Nilai $avgStr',
+                                  );
+                                },
+                                child: _BarGroup(
+                                  kehadiranPct: points[i].kehadiranPct,
+                                  nilaiAvg: points[i].nilaiAvg,
+                                  maxBarHeight: _maxBarHeight,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
                   ],
                 ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  for (var i = 0; i < points.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        points[i].shortName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: labText(11, w: kSemiBold, c: ItlgColors.textMuted),
+                      ),
+                    ),
+                  ],
+                ],
               ),
               const SizedBox(height: 12),
               Row(
@@ -459,45 +453,93 @@ class _PerformaCard extends StatelessWidget {
 }
 
 class _BarGroup extends StatelessWidget {
-  final String label;
-  final double kehadiran;
-  final double nilai;
+  final double kehadiranPct;
+  final double nilaiAvg;
+  final double maxBarHeight;
 
   const _BarGroup({
-    required this.label,
-    required this.kehadiran,
-    required this.nilai,
+    required this.kehadiranPct,
+    required this.nilaiAvg,
+    required this.maxBarHeight,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final hadirText = kehadiranPct > 0 ? '${kehadiranPct.round()}%' : '-';
+    final nilaiText = nilaiAvg > 0 ? '${nilaiAvg.round()}' : '-';
+    final hadirHeight =
+        kehadiranPct > 0 ? (kehadiranPct / 100.0) * maxBarHeight : 2.0;
+    final nilaiHeight =
+        nilaiAvg > 0 ? (nilaiAvg / 100.0) * maxBarHeight : 2.0;
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Flexible(
+          child: _BarWithValue(
+            valueText: hadirText,
+            height: hadirHeight,
+            active: kehadiranPct > 0,
+            color: ItlgColors.primary,
+          ),
+        ),
+        const SizedBox(width: 5),
+        Flexible(
+          child: _BarWithValue(
+            valueText: nilaiText,
+            height: nilaiHeight,
+            active: nilaiAvg > 0,
+            color: ItlgColors.secondary,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _BarWithValue extends StatelessWidget {
+  final String valueText;
+  final double height;
+  final bool active;
+  final Color color;
+
+  const _BarWithValue({
+    required this.valueText,
+    required this.height,
+    required this.active,
+    required this.color,
   });
 
   @override
   Widget build(BuildContext context) {
     return Column(
       mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.end,
       children: [
-        SizedBox(
-          height: 110,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              _Bar(height: kehadiran, color: ItlgColors.primary),
-              const SizedBox(width: 4),
-              _Bar(height: nilai, color: ItlgColors.secondary),
-            ],
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            valueText,
+            maxLines: 1,
+            style: labText(
+              10,
+              w: kBold,
+              c: active ? color : ItlgColors.textSubtle,
+            ),
           ),
         ),
-        const SizedBox(height: 6),
-        Text(label,
-            maxLines: 1,
-            style: labText(11, w: kMedium, c: ItlgColors.textSubtle)),
+        const SizedBox(height: 4),
+        _Bar(
+          height: height,
+          color: active ? color : const Color(0xFFD1D5DB),
+        ),
       ],
     );
   }
 }
 
-/// Batang 14 px yang tumbuh dari bawah saat halaman dibuka: jeda 100 ms lalu
-/// 600 ms ease-out, sama dengan frame "Page Beranda-Dosen (Animasi Grafik)"
-/// di prototipe Figma.
+/// Batang grafik analitik dengan sudut atas membulat halus (radius 6).
 class _Bar extends StatelessWidget {
   final double height;
   final Color color;
@@ -510,11 +552,11 @@ class _Bar extends StatelessWidget {
       duration: const Duration(milliseconds: 700),
       curve: const Interval(1 / 7, 1, curve: Curves.easeOut),
       builder: (context, h, _) => Container(
-        width: 14,
+        width: 18,
         height: h,
         decoration: BoxDecoration(
           color: color,
-          borderRadius: BorderRadius.circular(4),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
         ),
       ),
     );
@@ -563,8 +605,8 @@ class _GroupItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LabListItem(
-      leading: const LabIconTile('people_group'),
+    return NeuListItem(
+      leading: const NeuIconTile('people_group'),
       title: title,
       subtitle: 'Asisten: $assistant',
       titleSize: 12,
@@ -606,17 +648,13 @@ class _MenuCard extends StatelessWidget {
       child: Container(
         constraints: const BoxConstraints(minHeight: 152),
         padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: ItlgColors.surfaceDark,
-          borderRadius: BorderRadius.circular(24),
-          boxShadow: ItlgShadows.outline,
-        ),
+        decoration: PrakNeu.card(radius: 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               children: [
-                LabIconTile(icon),
+                NeuIconTile(icon),
                 const Spacer(),
                 if (badge != null) LabTag.red(badge!),
               ],

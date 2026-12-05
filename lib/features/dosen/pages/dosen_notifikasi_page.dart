@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/services/nilai_sync_service.dart';
+
 import '../../../core/services/notification_sync_service.dart';
 import '../../../core/widgets/itlg_ui.dart';
 import '../../laboran/widgets/laboran_ui.dart';
+import '../../praktikan/widgets/praktikan_ui.dart';
 import '../dosen_store.dart';
 
-/// Figma: "Notifikasi-Dosen".
+/// Halaman Notifikasi Dosen.
 class DosenNotifikasiPage extends StatefulWidget {
   final DosenStore store;
   final ValueChanged<DosenNotifTarget> onOpen;
@@ -59,6 +62,12 @@ class _DosenNotifikasiPageState extends State<DosenNotifikasiPage> {
 
   void _open(AppNotificationRecord n) {
     _sync.markRead(n.id);
+    // Buka praktikum yang dirujuk notifikasi (mis. sanggahan Desain Interaksi),
+    // bukan praktikum yang kebetulan sedang terpilih.
+    final cid = n.courseId;
+    if (cid != null && cid.isNotEmpty) {
+      NilaiSyncService.instance.selectCourse(cid);
+    }
     widget.onOpen(_targetFor(n.targetKey));
   }
 
@@ -113,7 +122,7 @@ class _DosenNotifikasiPageState extends State<DosenNotifikasiPage> {
                 ),
               ],
             ),
-            LabTabs(
+            NeuTabs(
               labels: ['Semua', 'Belum Dibaca ($unread)', 'Penting'],
               index: _tab,
               onChanged: (i) => setState(() => _tab = i),
@@ -148,15 +157,11 @@ class _NotifCard extends StatelessWidget {
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: ItlgShadows.outline,
-        ),
+        decoration: PrakNeu.button(radius: 12),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            LabIconTile(notif.icon),
+            NeuIconTile(notif.icon),
             const SizedBox(width: 10),
             Expanded(
               child: LabColumn(

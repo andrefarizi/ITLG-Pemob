@@ -8,7 +8,7 @@ import '../../praktikan/widgets/praktikan_ui.dart';
 import '../aslab_nav.dart';
 import '../widgets/aslab_ui.dart';
 
-/// Figma: "Riwayat Tukar Shift-Aslab".
+/// Halaman Riwayat Tukar Shift Asisten Lab.
 class AslabRiwayatTukarShiftPage extends StatefulWidget {
   final AslabNav nav;
   const AslabRiwayatTukarShiftPage({super.key, required this.nav});
@@ -42,11 +42,7 @@ class _AslabRiwayatTukarShiftPageState
         children: [
           Container(
             padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(18),
-              boxShadow: ItlgShadows.outline,
-            ),
+            decoration: PrakNeu.recessedBox(radius: 18),
             child: LabColumn(
               gap: 12,
               children: [
@@ -79,7 +75,7 @@ class _AslabRiwayatTukarShiftPageState
                     ),
                   ],
                 ),
-                LabInsetBox(
+                NeuInsetBox(
                   child: AslabSwapRow(
                     left: ('Jadwal ${swap.requesterFirstName}',
                         swap.fromShiftLabel),
@@ -100,18 +96,30 @@ class _AslabRiwayatTukarShiftPageState
           ),
           if (swap.isPending && isIncoming)
             LabButtonPair(
-              left: LabOutlineButton(
+              left: NeuOutlineButton(
                 icon: 'cross',
                 label: 'Tolak',
                 onTap: () async {
                   Navigator.of(context).pop();
-                  await _sync.decideSwap(
-                    swapCode: swap.swapCode,
-                    accept: false,
-                    decidedByName: AuthController.instance.userName,
-                  );
+                  try {
+                    await _sync.decideSwap(
+                      swapCode: swap.swapCode,
+                      accept: false,
+                      decidedByName: AuthController.instance.userName,
+                    );
+                  } on StateError catch (e) {
+                    if (mounted) labToast(context, e.message);
+                    return;
+                  }
                   if (mounted) {
-                    labToast(context, 'Permintaan $displayCode ditolak');
+                    await labShowResultDialog(
+                      context,
+                      icon: 'person_cross',
+                      title: 'Permintaan Ditolak',
+                      message:
+                          'Pemohon akan menerima notifikasi bahwa permintaannya ditolak.',
+                      button: 'Selesai',
+                    );
                   }
                 },
               ),
@@ -120,18 +128,23 @@ class _AslabRiwayatTukarShiftPageState
                 label: 'Setujui Penukaran',
                 onTap: () async {
                   Navigator.of(context).pop();
-                  await _sync.decideSwap(
-                    swapCode: swap.swapCode,
-                    accept: true,
-                    decidedByName: AuthController.instance.userName,
-                  );
+                  try {
+                    await _sync.decideSwap(
+                      swapCode: swap.swapCode,
+                      accept: true,
+                      decidedByName: AuthController.instance.userName,
+                    );
+                  } on StateError catch (e) {
+                    if (mounted) labToast(context, e.message);
+                    return;
+                  }
                   if (!mounted) return;
                   await labShowResultDialog(
                     context,
                     icon: 'circle_check',
                     title: 'Tukar Jadwal Diterima',
                     message:
-                        'Jadwal mengajar kamu sudah diperbarui dan pemohon akan menerima notifikasi.',
+                        'Jadwal mengajar anda sudah diperbarui dan pemohon akan menerima notifikasi.',
                     button: 'Selesai',
                   );
                 },
@@ -143,10 +156,16 @@ class _AslabRiwayatTukarShiftPageState
               label: 'Batalkan Permintaan Tukar Jadwal',
               onTap: () async {
                 Navigator.of(context).pop();
-                final ok = await _sync.cancelSwap(
-                  swapCode: swap.swapCode,
-                  requesterName: AuthController.instance.userName,
-                );
+                final bool ok;
+                try {
+                  ok = await _sync.cancelSwap(
+                    swapCode: swap.swapCode,
+                    requesterName: AuthController.instance.userName,
+                  );
+                } on StateError catch (e) {
+                  if (mounted) labToast(context, e.message);
+                  return;
+                }
                 if (mounted) {
                   labToast(
                     context,
@@ -172,25 +191,25 @@ class _AslabRiwayatTukarShiftPageState
         final approved = _sync.approvedSwapCount;
         final rejected = _sync.rejectedSwapCount;
 
-        return LabSubPage(
+        return NeuSubPage(
           onLogoTap: widget.nav.home,
           children: [
             const LabTitle(
               title: 'Riwayat Tukar Jadwal',
               subtitle: 'Catatan penukaran jadwal mengajar anda dan asisten lain',
             ),
-            LabStatRow(
+            NeuStatRow(
               stats: [
-                LabStat(
+                NeuStat(
                     icon: 'arrow_right_left', label: 'Total', value: '$total'),
-                LabStat(
+                NeuStat(
                     icon: 'circle_check',
                     label: 'Disetujui',
                     value: '$approved'),
-                LabStat(icon: 'cross', label: 'Ditolak', value: '$rejected'),
+                NeuStat(icon: 'cross', label: 'Ditolak', value: '$rejected'),
               ],
             ),
-            LabTabs(
+            NeuTabs(
               labels: const ['Semua', 'Jadwal Saya', 'Asisten Lain'],
               index: _tab,
               onChanged: (i) => setState(() => _tab = i),
@@ -229,7 +248,7 @@ class _SwapCard extends StatelessWidget {
       chip = const LabChip.warn('Menunggu');
     }
 
-    return LabCard(
+    return NeuCard(
       onTap: onTap,
       children: [
         PrakSpaceRow(
@@ -256,7 +275,7 @@ class _SwapCard extends StatelessWidget {
             ),
           ],
         ),
-        LabInsetBox(
+        NeuInsetBox(
           child: AslabSwapRow(
             left: ('Jadwal ${swap.requesterFirstName}', swap.fromShiftLabel),
             right: ('Jadwal ${swap.targetFirstName}', swap.toShiftLabel),

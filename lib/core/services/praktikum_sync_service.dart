@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../features/aslab/aslab_store.dart';
 import '../../features/praktikan/praktikan_store.dart';
 import 'notification_sync_service.dart';
+import 'file_upload_service.dart';
 import 'supabase_service.dart';
 
 /// Data pengumpulan tugas praktikan yang tersinkron ke Supabase & Aslab.
@@ -43,10 +44,19 @@ class TugasSubmissionRecord {
     final files = <PrakFile>[];
     for (final f in rawFiles) {
       if (f is Map) {
-        files.add(PrakFile(
-          (f['name'] ?? 'Berkas Tugas').toString(),
-          (f['meta'] ?? 'Diunggah').toString(),
-        ));
+        final name = (f['name'] ?? 'Berkas Tugas').toString();
+        final path = f['path']?.toString();
+        FileUploadService.instance.registerRemote(name, path);
+        files.add(
+          PrakFile(
+            name,
+            (f['meta'] ?? 'Diunggah').toString().replaceAll(
+              'Tersimpan di BE',
+              'Tersimpan di server',
+            ),
+            path: path,
+          ),
+        );
       }
     }
     return TugasSubmissionRecord(
@@ -115,7 +125,7 @@ class KuisAttemptRecord {
       durationSeconds: (json['duration_seconds'] as num?)?.toInt() ?? 0,
       submittedAt: json['submitted_at'] != null
           ? (DateTime.tryParse(json['submitted_at'].toString()) ??
-              DateTime.now())
+                DateTime.now())
           : DateTime.now(),
     );
   }
@@ -166,9 +176,7 @@ class AsistenRatingRecord {
   }
 }
 
-/// Service backend & sinkronisasi real-time untuk fitur Praktikum (4 mata
-/// kuliah Semester Ganjil 2026/2027: Pemrograman Mobile, Desain Interaksi,
-/// Analisis Desain Jaringan, dan Machine Learning) antar Praktikan & Aslab.
+/// Layanan sinkronisasi data praktikum, tugas, dan kuis.
 class PraktikumSyncService extends ChangeNotifier {
   static final PraktikumSyncService instance = PraktikumSyncService._internal();
   PraktikumSyncService._internal() {
@@ -189,20 +197,21 @@ class PraktikumSyncService extends ChangeNotifier {
 
   List<PrakCourse> get courses => List.unmodifiable(_courses);
 
-  List<KuisAttemptRecord> get allQuizAttempts =>
-      List.unmodifiable(_quizAttempts.values.toList()
-        ..sort((a, b) => b.submittedAt.compareTo(a.submittedAt)));
+  List<KuisAttemptRecord> get allQuizAttempts => List.unmodifiable(
+    _quizAttempts.values.toList()
+      ..sort((a, b) => b.submittedAt.compareTo(a.submittedAt)),
+  );
 
-  List<TugasSubmissionRecord> get allSubmissions =>
-      List.unmodifiable(_submissions.values
-          .where((s) => s.isSubmitted)
-          .toList()
-        ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt)));
+  List<TugasSubmissionRecord> get allSubmissions => List.unmodifiable(
+    _submissions.values.where((s) => s.isSubmitted).toList()
+      ..sort((a, b) => b.updatedAt.compareTo(a.updatedAt)),
+  );
 
-  /// Daftar nilai efektif praktikan per mata kuliah (menggabungkan nilai
-  /// terbaru dari Aslab untuk semua modul 1..4 termasuk hasil revisi sanggahan).
+  /// Daftar nilai efektif praktikan per mata kuliah.
   List<PrakGrade> effectiveGradesForCourse(
-      PrakCourse course, String userIdentifier) {
+    PrakCourse course,
+    String userIdentifier,
+  ) {
     return [
       for (final g in course.grades)
         () {
@@ -240,19 +249,13 @@ class PraktikumSyncService extends ChangeNotifier {
   }
 
   /// Konversi 4 praktikum sinkron ke model [AslabCourse] agar halaman
-  /// Praktikum Saya & Absensi milik Aslab memakai sumber data yang sama.
   List<AslabCourse> get aslabCourses {
     return [
       for (final c in _courses)
         () {
           final sortedMeetings = List<PrakMeeting>.from(c.meetings)
             ..sort((a, b) => b.number.compareTo(a.number));
-          final activeMeetings = sortedMeetings
-              .where((m) =>
-                  m.materiTitle.isNotEmpty ||
-                  m.tugasTitle.isNotEmpty ||
-                  m.kuisTitle.isNotEmpty)
-              .toList();
+          final activeMeetings = sortedMeetings;
           return AslabCourse(
             id: c.id,
             name: c.name,
@@ -272,19 +275,21 @@ class PraktikumSyncService extends ChangeNotifier {
                       AslabItem(
                         0,
                         m.materiTitle,
-                        '${m.materiFile.isNotEmpty ? m.materiFile : 'PDF • 3,2 MB'} • dilihat 21 / 24',
+                        m.materiFile.isNotEmpty
+                            ? m.materiFile
+                            : 'Belum ada berkas',
                       ),
                     if (m.tugasTitle.isNotEmpty)
                       AslabItem(
                         1,
                         m.tugasTitle,
-                        '${m.tugasDeadline.isNotEmpty ? m.tugasDeadline : c.tugasDeadline} • ${(20 + submissionsForCourse(c.id, m.number).length).clamp(0, 24)} / 24 terkumpul',
+                        '${m.tugasDeadline.isNotEmpty ? m.tugasDeadline : c.tugasDeadline} • ${submissionsForCourse(c.id, m.number).length} terkumpul',
                       ),
                     if (m.kuisTitle.isNotEmpty)
                       AslabItem(
                         2,
                         m.kuisTitle,
-                        '${questionsForCourse(c.id).length} soal • 10 menit • ${(22 + _quizAttempts.values.where((q) => q.courseId == c.id && q.meetingNumber == m.number).length).clamp(0, 24)} / 24 mengerjakan',
+                        '${questionsForCourse(c.id).length} soal • 10 menit • ${_quizAttempts.values.where((q) => q.courseId == c.id && q.meetingNumber == m.number).length} mengerjakan',
                       ),
                   ],
                 ),
@@ -316,7 +321,6 @@ class PraktikumSyncService extends ChangeNotifier {
   }
 
   /// Simpan nilai & feedback dari Aslab (Penilaian Tugas) ke Supabase dan
-  /// sinkronkan langsung ke sisi Praktikan & Dosen.
   Future<void> gradeTugasSubmission({
     required String courseId,
     required int meetingNumber,
@@ -328,12 +332,36 @@ class PraktikumSyncService extends ChangeNotifier {
     final now = DateTime.now();
     final key = _subKey(courseId, meetingNumber, userIdentifier);
     final old = _submissions[key];
+
+    // Simpan perubahan ke database
+    final client = SupabaseService.instance.client;
+    if (client != null) {
+      try {
+        await client.from('tugas_submissions').upsert({
+          'course_id': courseId,
+          'meeting_number': meetingNumber,
+          'user_identifier': userIdentifier,
+          'user_name': userName,
+          'status': 'graded',
+          'score': score,
+          'feedback': feedback,
+          'updated_at': now.toUtc().toIso8601String(),
+        }, onConflict: 'course_id,meeting_number,user_identifier');
+        _backendAvailable = true;
+      } catch (e) {
+        debugPrint('[PraktikumSync] gradeTugasSubmission error: $e');
+        throw StateError(
+          'Nilai gagal disimpan. Periksa koneksi internet lalu coba lagi.',
+        );
+      }
+    }
+
     _submissions[key] = TugasSubmissionRecord(
       courseId: courseId,
       meetingNumber: meetingNumber,
       userIdentifier: userIdentifier,
       userName: userName,
-      files: old?.files ?? const [PrakFile('laporan_tugas.pdf', 'PDF • 1,2 MB')],
+      files: old?.files ?? const [],
       repoUrl: old?.repoUrl ?? '',
       note: old?.note ?? '',
       status: 'graded',
@@ -346,10 +374,14 @@ class PraktikumSyncService extends ChangeNotifier {
     final cName = courseById(courseId).name;
     NotificationSyncService.instance.push(
       role: 'praktikan',
+      targetUser: userIdentifier,
       icon: 'trophy',
       title: 'Nilai Modul $meetingNumber Tersedia',
       body: 'Praktikum $cName: nilai anda $score / 100 telah dipublikasikan',
       targetKey: 'detailNilai',
+      courseId: courseId,
+      meetingNumber: meetingNumber,
+      courseName: cName,
       important: true,
     );
     NotificationSyncService.instance.push(
@@ -358,58 +390,46 @@ class PraktikumSyncService extends ChangeNotifier {
       title: 'Penilaian Modul $meetingNumber Diperbarui',
       body: '$userName ($cName) dinilai $score / 100 oleh asisten',
       targetKey: 'validasi',
+      courseId: courseId,
+      meetingNumber: meetingNumber,
+      courseName: cName,
     );
-
-    final client = SupabaseService.instance.client;
-    if (client != null) {
-      try {
-        await client.from('tugas_submissions').upsert(
-          {
-            'course_id': courseId,
-            'meeting_number': meetingNumber,
-            'user_identifier': userIdentifier,
-            'user_name': userName,
-            'status': 'graded',
-            'score': score,
-            'feedback': feedback,
-            'updated_at': now.toIso8601String(),
-          },
-          onConflict: 'course_id,meeting_number,user_identifier',
-        );
-        _backendAvailable = true;
-      } catch (e) {
-        debugPrint('[PraktikumSync] gradeTugasSubmission error: $e');
-      }
-    }
   }
 
   PrakCourse courseById(String id) {
-    return _courses.firstWhere(
-      (c) => c.id == id,
-      orElse: () => _courses.first,
-    );
+    return _courses.firstWhere((c) => c.id == id, orElse: () => _courses.first);
   }
 
   String _subKey(String courseId, int meetingNumber, String userId) =>
       '$courseId:$meetingNumber:$userId';
 
   TugasSubmissionRecord? submissionFor(
-      String courseId, int meetingNumber, String userId) {
+    String courseId,
+    int meetingNumber,
+    String userId,
+  ) {
     return _submissions[_subKey(courseId, meetingNumber, userId)];
   }
 
   List<TugasSubmissionRecord> submissionsForCourse(
-      String courseId, int meetingNumber) {
+    String courseId,
+    int meetingNumber,
+  ) {
     return _submissions.values
-        .where((s) =>
-            s.courseId == courseId &&
-            s.meetingNumber == meetingNumber &&
-            s.isSubmitted)
+        .where(
+          (s) =>
+              s.courseId == courseId &&
+              s.meetingNumber == meetingNumber &&
+              s.isSubmitted,
+        )
         .toList();
   }
 
   KuisAttemptRecord? quizAttemptFor(
-      String courseId, int meetingNumber, String userId) {
+    String courseId,
+    int meetingNumber,
+    String userId,
+  ) {
     return _quizAttempts[_subKey(courseId, meetingNumber, userId)];
   }
 
@@ -425,9 +445,7 @@ class PraktikumSyncService extends ChangeNotifier {
   }
 
   List<AsistenRatingRecord> allRatingsForCourse(String courseId) {
-    return _ratingRecords.values
-        .where((r) => r.courseId == courseId)
-        .toList()
+    return _ratingRecords.values.where((r) => r.courseId == courseId).toList()
       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
   }
 
@@ -443,31 +461,53 @@ class PraktikumSyncService extends ChangeNotifier {
 
   String averageRatingLabelForCourse(String courseId) {
     final avg = averageRatingForCourse(courseId);
-    if (avg <= 0) return '4,8';
+    if (avg <= 0) return '-';
     return avg.toStringAsFixed(1).replaceAll('.', ',');
   }
 
   /// Rata-rata penilaian seluruh praktikum yang diterima asisten.
   String overallAsistenRatingLabel() {
-    if (_ratingRecords.isEmpty) return '4,8';
-    final sum = _ratingRecords.values
-        .fold<double>(0, (acc, r) => acc + r.average);
-    return (sum / _ratingRecords.length).toStringAsFixed(1).replaceAll('.', ',');
+    if (_ratingRecords.isEmpty) return '-';
+    final sum = _ratingRecords.values.fold<double>(
+      0,
+      (acc, r) => acc + r.average,
+    );
+    return (sum / _ratingRecords.length)
+        .toStringAsFixed(1)
+        .replaceAll('.', ',');
   }
 
   /// Jumlah item yang belum selesai pada pertemuan aktif (Tugas + Kuis).
+  double? classAverageScoreForCourse(String courseId) {
+    final scores = [
+      for (final r in _submissions.values)
+        if (r.courseId == courseId && r.status == 'graded' && r.score != null)
+          r.score!.toDouble(),
+    ];
+    if (scores.isEmpty) return null;
+    return scores.reduce((a, b) => a + b) / scores.length;
+  }
+
+  /// Jumlah tugas yang sudah dinilai di praktikum ini.
+  int gradedCountForCourse(String courseId) => _submissions.values
+      .where((r) => r.courseId == courseId && r.status == 'graded')
+      .length;
+
   int pendingItemsCount(String courseId, int meetingNumber, String userId) {
     if (meetingNumber < 4) return 0;
+    final m = meetingFor(courseId, meetingNumber);
+    final hasTugas =
+        meetingNumber == 4 || (m != null && m.tugasTitle.isNotEmpty);
+    final hasKuis = meetingNumber == 4 || (m != null && m.kuisTitle.isNotEmpty);
     var pending = 0;
     final sub = submissionFor(courseId, meetingNumber, userId);
-    if (sub == null || !sub.isSubmitted) pending++;
+    if (hasTugas && (sub == null || !sub.isSubmitted)) pending++;
     final attempt = quizAttemptFor(courseId, meetingNumber, userId);
-    if (attempt == null) pending++;
+    if (hasKuis && attempt == null) pending++;
     return pending;
   }
 
-  /// Soal kuis spesifik untuk masing-masing dari 4 praktikum (termasuk soal
-  /// baru yang diterbitkan Aslab).
+  /// Soal kuis spesifik untuk masing-masing dari 4 praktikum.
   List<PrakQuestion> questionsForCourse(String courseId) {
     final custom = _customQuestionsByCourse[courseId];
     if (custom != null && custom.isNotEmpty) {
@@ -501,16 +541,12 @@ class PraktikumSyncService extends ChangeNotifier {
             ['Group', 'Instance', 'Vector', 'Boolean'],
             1,
           ),
-          PrakQuestion(
-            'Perbedaan utama Frame dan Group di Figma adalah...',
-            [
-              'Frame mendukung layout grid, clipping, dan constraints',
-              'Group memiliki background warna sendiri',
-              'Frame tidak bisa diberi Auto Layout',
-              'Group hanya untuk teks',
-            ],
-            0,
-          ),
+          PrakQuestion('Perbedaan utama Frame dan Group di Figma adalah...', [
+            'Frame mendukung layout grid, clipping, dan constraints',
+            'Group memiliki background warna sendiri',
+            'Frame tidak bisa diberi Auto Layout',
+            'Group hanya untuk teks',
+          ], 0),
           PrakQuestion(
             'Tahapan sketsa struktur tata letak tanpa warna/detail visual tinggi disebut...',
             ['High-Fidelity', 'Wireframing', 'Usability Test', 'Handoff'],
@@ -551,7 +587,12 @@ class PraktikumSyncService extends ChangeNotifier {
           ),
           PrakQuestion(
             'Metode menghubungkan beberapa VLAN melalui satu interface fisik router dengan sub-interface disebut...',
-            ['Port Security', 'Router-on-a-Stick', 'Spanning Tree', 'NAT Overload'],
+            [
+              'Port Security',
+              'Router-on-a-Stick',
+              'Spanning Tree',
+              'NAT Overload',
+            ],
             1,
           ),
           PrakQuestion(
@@ -599,7 +640,12 @@ class PraktikumSyncService extends ChangeNotifier {
         return const [
           PrakQuestion(
             'Jenis pembelajaran mesin yang dilatih menggunakan data berlabel (input dan target diketahui) disebut...',
-            ['Unsupervised Learning', 'Supervised Learning', 'Reinforcement Only', 'Clustering'],
+            [
+              'Unsupervised Learning',
+              'Supervised Learning',
+              'Reinforcement Only',
+              'Clustering',
+            ],
             1,
           ),
           PrakQuestion(
@@ -622,16 +668,12 @@ class PraktikumSyncService extends ChangeNotifier {
             ['scikit-learn', 'Flask', 'PyGame', 'BeautifulSoup'],
             0,
           ),
-          PrakQuestion(
-            'Fungsi train_test_split() digunakan untuk...',
-            [
-              'Menghapus seluruh kolom numerik',
-              'Membagi dataset menjadi data latih dan data uji',
-              'Memvisualisasikan grafik batang',
-              'Menyimpan model ke PDF',
-            ],
-            1,
-          ),
+          PrakQuestion('Fungsi train_test_split() digunakan untuk...', [
+            'Menghapus seluruh kolom numerik',
+            'Membagi dataset menjadi data latih dan data uji',
+            'Memvisualisasikan grafik batang',
+            'Menyimpan model ke PDF',
+          ], 1),
           PrakQuestion(
             'Teknik mengubah fitur kategorikal menjadi kolom biner (0/1) disebut...',
             ['One-Hot Encoding', 'Gradient Descent', 'Dropout', 'Pruning'],
@@ -639,7 +681,12 @@ class PraktikumSyncService extends ChangeNotifier {
           ),
           PrakQuestion(
             'Pada Decision Tree, kriteria yang umum dipakai untuk mengukur kemurnian split adalah...',
-            ['Gini Impurity / Entropy', 'Euclidean Mean', 'Cosine Only', 'Batch Size'],
+            [
+              'Gini Impurity / Entropy',
+              'Euclidean Mean',
+              'Cosine Only',
+              'Batch Size',
+            ],
             0,
           ),
           PrakQuestion(
@@ -649,7 +696,12 @@ class PraktikumSyncService extends ChangeNotifier {
           ),
           PrakQuestion(
             'Tahapan menangani missing values dan scaling fitur sebelum melatih model termasuk proses...',
-            ['Data Preprocessing', 'Deployment', 'Hyperparameter Only', 'Inference'],
+            [
+              'Data Preprocessing',
+              'Deployment',
+              'Hyperparameter Only',
+              'Inference',
+            ],
             0,
           ),
         ];
@@ -667,7 +719,12 @@ class PraktikumSyncService extends ChangeNotifier {
           ),
           PrakQuestion(
             'Widget manakah yang digunakan untuk membangun ulang tampilan ketika nilai state berubah?',
-            ['StatelessWidget', 'StatefulWidget', 'InheritedWidget', 'Container'],
+            [
+              'StatelessWidget',
+              'StatefulWidget',
+              'InheritedWidget',
+              'Container',
+            ],
             1,
           ),
           PrakQuestion(
@@ -682,7 +739,12 @@ class PraktikumSyncService extends ChangeNotifier {
           ),
           PrakQuestion(
             'Kelas pada Provider yang memberi tahu listener ketika data berubah adalah...',
-            ['ChangeNotifier', 'StreamBuilder', 'FutureBuilder', 'BuildContext'],
+            [
+              'ChangeNotifier',
+              'StreamBuilder',
+              'FutureBuilder',
+              'BuildContext',
+            ],
             0,
           ),
           PrakQuestion(
@@ -695,11 +757,12 @@ class PraktikumSyncService extends ChangeNotifier {
             ['Builder', 'Consumer', 'Container', 'Scaffold'],
             1,
           ),
-          PrakQuestion(
-            'State yang hanya dipakai oleh satu widget disebut...',
-            ['App state', 'Global state', 'Ephemeral state', 'Shared state'],
-            2,
-          ),
+          PrakQuestion('State yang hanya dipakai oleh satu widget disebut...', [
+            'App state',
+            'Global state',
+            'Ephemeral state',
+            'Shared state',
+          ], 2),
           PrakQuestion(
             'Method untuk membersihkan controller saat widget dihapus dari tree adalah...',
             ['dispose()', 'reassemble()', 'initState()', 'build()'],
@@ -719,7 +782,7 @@ class PraktikumSyncService extends ChangeNotifier {
           asisten: 'Andi Pratama',
           asistenInitials: 'AP',
           kelas: 'TIF 3001 - Kom C (C1 & C2)',
-          room: 'Lab Komputer 1',
+          room: 'Lab Jaringan 1',
           jadwalDaftar: 'Sen • C1 08:00 | C2 10:00',
           jadwalDetail: 'Sen, C1 08:00–09:40 • C2 10:00–11:40',
           jadwalAbsensi: 'Sen, C1 08:00–09:40 | C2 10:00–11:40',
@@ -801,7 +864,8 @@ class PraktikumSyncService extends ChangeNotifier {
               title: 'Widget Dasar Flutter',
               date: 'Sen, 14 September 2026',
               score: '92',
-              note: 'Laporan lengkap dan kode berjalan tanpa error. Pertahankan!',
+              note:
+                  'Laporan lengkap dan kode berjalan tanpa error. Pertahankan!',
               components: [
                 ('Kebenaran Program', '38', '40'),
                 ('Tampilan & Navigasi', '36', '40'),
@@ -813,7 +877,8 @@ class PraktikumSyncService extends ChangeNotifier {
               title: 'Pengenalan Flutter',
               date: 'Sen, 07 September 2026',
               score: '85',
-              note: 'Instalasi dan proyek pertama berhasil. Lengkapi tangkapan layar pada laporan.',
+              note:
+                  'Instalasi dan proyek pertama berhasil. Lengkapi tangkapan layar pada laporan.',
               components: [
                 ('Kebenaran Program', '35', '40'),
                 ('Tampilan & Navigasi', '34', '40'),
@@ -898,7 +963,8 @@ class PraktikumSyncService extends ChangeNotifier {
               title: 'Prototyping Dasar',
               date: 'Sel, 22 September 2026',
               score: '85',
-              note: 'Alur prototipe sudah jelas. Rapikan penamaan frame dan konsistensi komponen.',
+              note:
+                  'Alur prototipe sudah jelas. Rapikan penamaan frame dan konsistensi komponen.',
               components: [
                 ('Kebenaran Prototipe', '34', '40'),
                 ('Tampilan & Navigasi', '35', '40'),
@@ -910,7 +976,8 @@ class PraktikumSyncService extends ChangeNotifier {
               title: 'Wireframing',
               date: 'Sel, 15 September 2026',
               score: '82',
-              note: 'Wireframe lengkap, namun hierarki konten di halaman utama perlu diperjelas.',
+              note:
+                  'Wireframe lengkap, namun hierarki konten di halaman utama perlu diperjelas.',
               components: [
                 ('Kebenaran Prototipe', '33', '40'),
                 ('Tampilan & Navigasi', '33', '40'),
@@ -922,7 +989,8 @@ class PraktikumSyncService extends ChangeNotifier {
               title: 'Pengenalan Figma',
               date: 'Sel, 08 September 2026',
               score: '86,5',
-              note: 'Eksplorasi tools sudah baik. Lengkapi dokumentasi pada laporan.',
+              note:
+                  'Eksplorasi tools sudah baik. Lengkapi dokumentasi pada laporan.',
               components: [
                 ('Kebenaran Prototipe', '35', '40'),
                 ('Tampilan & Navigasi', '34,5', '40'),
@@ -1007,7 +1075,8 @@ class PraktikumSyncService extends ChangeNotifier {
               title: 'Subnetting & VLSM',
               date: 'Rab, 23 September 2026',
               score: '88',
-              note: 'Perhitungan blok VLSM tepat dan pengujian ping antar subnet berhasil.',
+              note:
+                  'Perhitungan blok VLSM tepat dan pengujian ping antar subnet berhasil.',
               components: [
                 ('Kebenaran Topologi', '36', '40'),
                 ('Konfigurasi & Pengujian', '35', '40'),
@@ -1046,7 +1115,7 @@ class PraktikumSyncService extends ChangeNotifier {
           asisten: 'Rizky Harahap',
           asistenInitials: 'RH',
           kelas: 'TIF 3004 - Kom C (C1 & C2)',
-          room: 'Lab AI & Data',
+          room: 'Lab Jaringan 3',
           jadwalDaftar: 'Kam • C1 13:00 | C2 15:00',
           jadwalDetail: 'Kam, C1 13:00–14:40 • C2 15:00–16:40',
           jadwalAbsensi: 'Kam, C1 13:00–14:40 | C2 15:00–16:40',
@@ -1192,7 +1261,9 @@ class PraktikumSyncService extends ChangeNotifier {
         for (final r in meetingRows) {
           final m = Map<String, dynamic>.from(r);
           final cid = (m['course_id'] ?? '').toString();
-          meetingsByCourse.putIfAbsent(cid, () => []).add(
+          meetingsByCourse
+              .putIfAbsent(cid, () => [])
+              .add(
                 PrakMeeting(
                   number: (m['meeting_number'] as num?)?.toInt() ?? 1,
                   module: (m['module_title'] ?? '').toString(),
@@ -1218,20 +1289,22 @@ class PraktikumSyncService extends ChangeNotifier {
           final id = (row['id'] ?? '').toString();
           final fallback = existingById[id];
           final meetings = meetingsByCourse[id] ?? fallback?.meetings ?? [];
-          final hadir =
-              meetings.where((x) => x.status == PrakAttend.hadir).length;
-          final izin =
-              meetings.where((x) => x.status == PrakAttend.izin).length;
+          final hadir = meetings
+              .where((x) => x.status == PrakAttend.hadir)
+              .length;
+          final izin = meetings
+              .where((x) => x.status == PrakAttend.izin)
+              .length;
 
           updated.add(
             PrakCourse(
               id: id,
               name: (row['name'] ?? fallback?.name ?? '').toString(),
-              asisten: (row['asisten_name'] ?? fallback?.asisten ?? '').toString(),
-              asistenInitials: (row['asisten_initials'] ??
-                      fallback?.asistenInitials ??
-                      'AS')
+              asisten: (row['asisten_name'] ?? fallback?.asisten ?? '')
                   .toString(),
+              asistenInitials:
+                  (row['asisten_initials'] ?? fallback?.asistenInitials ?? 'AS')
+                      .toString(),
               kelas: (row['code'] ?? fallback?.kelas ?? '').toString(),
               room: (row['room'] ?? fallback?.room ?? '').toString(),
               jadwalDaftar:
@@ -1244,23 +1317,23 @@ class PraktikumSyncService extends ChangeNotifier {
                   (row['jadwal_absensi'] ?? fallback?.jadwalAbsensi ?? '')
                       .toString(),
               jam: (row['jam'] ?? fallback?.jam ?? '').toString(),
-              modulTitle:
-                  (row['modul_title'] ?? fallback?.modulTitle ?? '').toString(),
-              modulDesc:
-                  (row['modul_desc'] ?? fallback?.modulDesc ?? '').toString(),
-              materiTitle:
-                  (row['materi_title'] ?? fallback?.materiTitle ?? '')
-                      .toString(),
-              materiFile:
-                  (row['materi_file'] ?? fallback?.materiFile ?? '').toString(),
-              tugasTitle:
-                  (row['tugas_title'] ?? fallback?.tugasTitle ?? '').toString(),
-              tugasDeadline: (row['tugas_deadline'] ??
-                      fallback?.tugasDeadline ??
-                      'Batas 10:30 WIB, 29 Sep 2026')
+              modulTitle: (row['modul_title'] ?? fallback?.modulTitle ?? '')
                   .toString(),
-              preTest:
-                  (row['pre_test_title'] ?? fallback?.preTest ?? '').toString(),
+              modulDesc: (row['modul_desc'] ?? fallback?.modulDesc ?? '')
+                  .toString(),
+              materiTitle: (row['materi_title'] ?? fallback?.materiTitle ?? '')
+                  .toString(),
+              materiFile: (row['materi_file'] ?? fallback?.materiFile ?? '')
+                  .toString(),
+              tugasTitle: (row['tugas_title'] ?? fallback?.tugasTitle ?? '')
+                  .toString(),
+              tugasDeadline:
+                  (row['tugas_deadline'] ??
+                          fallback?.tugasDeadline ??
+                          'Batas 10:30 WIB, 29 Sep 2026')
+                      .toString(),
+              preTest: (row['pre_test_title'] ?? fallback?.preTest ?? '')
+                  .toString(),
               postTest: (row['post_test_title'] ?? fallback?.postTest ?? '')
                   .toString(),
               hadir: hadir > 0 ? hadir : (fallback?.hadir ?? 3),
@@ -1274,30 +1347,35 @@ class PraktikumSyncService extends ChangeNotifier {
           );
         }
         if (updated.isNotEmpty) {
-          final needsKomCMigration = updated.any((c) =>
-              !c.kelas.contains('Kom C') ||
-              (c.id == 'desain' && c.jadwalDaftar.startsWith('Sen')));
+          final needsKomCMigration = updated.any(
+            (c) =>
+                !c.kelas.contains('Kom C') ||
+                (c.id == 'desain' && c.jadwalDaftar.startsWith('Sen')),
+          );
           if (needsKomCMigration) {
             // Migrasi otomatis data lama (Kelas C / Desain Senin) ke Kom C (C1 & C2) beda hari
             _seedDefaults();
             try {
-              final nowIso = DateTime.now().toIso8601String();
+              final nowIso = DateTime.now().toUtc().toIso8601String();
               for (final c in _courses) {
-                await client.from('praktikum_courses').update({
-                  'code': c.kelas,
-                  'jadwal_daftar': c.jadwalDaftar,
-                  'jadwal_detail': c.jadwalDetail,
-                  'jadwal_absensi': c.jadwalAbsensi,
-                  'jam': c.jam,
-                  'updated_at': nowIso,
-                }).eq('id', c.id);
+                await client
+                    .from('praktikum_courses')
+                    .update({
+                      'code': c.kelas,
+                      'jadwal_daftar': c.jadwalDaftar,
+                      'jadwal_detail': c.jadwalDetail,
+                      'jadwal_absensi': c.jadwalAbsensi,
+                      'jam': c.jam,
+                      'updated_at': nowIso,
+                    })
+                    .eq('id', c.id);
               }
               final desainCourse = courseById('desain');
               for (final m in desainCourse.meetings) {
-                await client.from('praktikum_meetings').update({
-                  'date_label': m.date,
-                  'updated_at': nowIso,
-                }).eq('id', 'desain-m${m.number}');
+                await client
+                    .from('praktikum_meetings')
+                    .update({'date_label': m.date, 'updated_at': nowIso})
+                    .eq('id', 'desain-m${m.number}');
               }
             } catch (e) {
               debugPrint('[PraktikumSync] Migrasi Kom C C1/C2 gagal: $e');
@@ -1314,9 +1392,14 @@ class PraktikumSyncService extends ChangeNotifier {
       // Ambil pengumpulan tugas
       final subRows = await client.from('tugas_submissions').select();
       for (final r in subRows) {
-        final rec =
-            TugasSubmissionRecord.fromJson(Map<String, dynamic>.from(r));
-        _submissions[_subKey(rec.courseId, rec.meetingNumber, rec.userIdentifier)] =
+        final rec = TugasSubmissionRecord.fromJson(
+          Map<String, dynamic>.from(r),
+        );
+        _submissions[_subKey(
+              rec.courseId,
+              rec.meetingNumber,
+              rec.userIdentifier,
+            )] =
             rec;
       }
 
@@ -1324,8 +1407,42 @@ class PraktikumSyncService extends ChangeNotifier {
       final quizRows = await client.from('kuis_attempts').select();
       for (final r in quizRows) {
         final rec = KuisAttemptRecord.fromJson(Map<String, dynamic>.from(r));
-        _quizAttempts[
-            _subKey(rec.courseId, rec.meetingNumber, rec.userIdentifier)] = rec;
+        _quizAttempts[_subKey(
+              rec.courseId,
+              rec.meetingNumber,
+              rec.userIdentifier,
+            )] =
+            rec;
+      }
+
+      // Ambil soal kuis buatan Aslab (tabel opsional; abaikan bila belum ada)
+      try {
+        final qRows = await client
+            .from('quiz_questions')
+            .select()
+            .order('position', ascending: true);
+        final byCourse = <String, List<PrakQuestion>>{};
+        for (final r in qRows) {
+          final m = Map<String, dynamic>.from(r);
+          final opts =
+              (m['options'] as List?)?.map((e) => e.toString()).toList() ??
+              const <String>[];
+          if (opts.length < 2) continue;
+          byCourse
+              .putIfAbsent(m['course_id'].toString(), () => [])
+              .add(
+                PrakQuestion(
+                  (m['question'] ?? '').toString(),
+                  opts,
+                  (m['answer_index'] as num?)?.toInt() ?? 0,
+                ),
+              );
+        }
+        for (final e in byCourse.entries) {
+          _customQuestionsByCourse[e.key] = e.value;
+        }
+      } catch (e) {
+        debugPrint('[PraktikumSync] quiz_questions belum tersedia: $e');
       }
 
       // Ambil penilaian asisten dari praktikan
@@ -1338,11 +1455,13 @@ class PraktikumSyncService extends ChangeNotifier {
 
       notifyListeners();
       debugPrint(
-          '[PraktikumSync] Berhasil sinkronisasi ${_courses.length} praktikum dari Supabase.');
+        '[PraktikumSync] Berhasil sinkronisasi ${_courses.length} praktikum dari Supabase.',
+      );
     } catch (e) {
       _backendAvailable = false;
       debugPrint(
-          '[PraktikumSync] Menggunakan 4 praktikum lokal (Supabase belum dijalankan / offline): $e');
+        '[PraktikumSync] Menggunakan 4 praktikum lokal (Supabase belum dijalankan / offline): $e',
+      );
     }
   }
 
@@ -1389,9 +1508,7 @@ class PraktikumSyncService extends ChangeNotifier {
     }
   }
 
-  // ---------------------------------------------------------------------------
   // Aksi Backend: Pengumpulan Tugas, Kuis, Rating Asisten, & Materi Aslab
-  // ---------------------------------------------------------------------------
 
   Future<void> saveTugasSubmission({
     required String courseId,
@@ -1414,43 +1531,61 @@ class PraktikumSyncService extends ChangeNotifier {
       status: 'submitted',
       updatedAt: now,
     );
+    final previous =
+        _submissions[_subKey(courseId, meetingNumber, userIdentifier)];
     _submissions[_subKey(courseId, meetingNumber, userIdentifier)] = rec;
     notifyListeners();
 
     final cName = courseById(courseId).name;
-    NotificationSyncService.instance.push(
-      role: 'aslab',
-      icon: 'clipboard',
-      title: 'Tugas Baru Dikumpulkan',
-      body: '$userName ($userIdentifier) mengunggah Tugas $meetingNumber • $cName',
-      targetKey: 'evaluasi',
-      important: true,
-    );
 
     final client = SupabaseService.instance.client;
     if (client != null) {
       try {
-        await client.from('tugas_submissions').upsert(
-          {
-            'course_id': courseId,
-            'meeting_number': meetingNumber,
-            'user_identifier': userIdentifier,
-            'user_name': userName,
-            'files_json': [
-              for (final f in files) {'name': f.name, 'meta': f.meta}
-            ],
-            'repo_url': repoUrl,
-            'note': note,
-            'status': 'submitted',
-            'updated_at': now.toIso8601String(),
-          },
-          onConflict: 'course_id,meeting_number,user_identifier',
-        );
+        await client.from('tugas_submissions').upsert({
+          'course_id': courseId,
+          'meeting_number': meetingNumber,
+          'user_identifier': userIdentifier,
+          'user_name': userName,
+          'files_json': [
+            for (final f in files)
+              {
+                'name': f.name,
+                'meta': f.meta,
+                if (f.path != null) 'path': f.path,
+              },
+          ],
+          'repo_url': repoUrl,
+          'note': note,
+          'status': 'submitted',
+          'updated_at': now.toUtc().toIso8601String(),
+        }, onConflict: 'course_id,meeting_number,user_identifier');
         _backendAvailable = true;
       } catch (e) {
         debugPrint('[PraktikumSync] saveTugasSubmission error: $e');
+        if (previous == null) {
+          _submissions.remove(_subKey(courseId, meetingNumber, userIdentifier));
+        } else {
+          _submissions[_subKey(courseId, meetingNumber, userIdentifier)] =
+              previous;
+        }
+        notifyListeners();
+        throw StateError(
+          'Tugas gagal dikumpulkan. Periksa koneksi lalu coba lagi.',
+        );
       }
     }
+
+    NotificationSyncService.instance.push(
+      role: 'aslab',
+      icon: 'clipboard',
+      title: 'Tugas Baru Dikumpulkan',
+      body:
+          '$userName ($userIdentifier) mengunggah Tugas $meetingNumber • $cName',
+      courseId: courseId,
+      meetingNumber: meetingNumber,
+      targetKey: 'evaluasi',
+      important: true,
+    );
   }
 
   Future<void> cancelTugasSubmission({
@@ -1466,7 +1601,10 @@ class PraktikumSyncService extends ChangeNotifier {
       try {
         await client
             .from('tugas_submissions')
-            .update({'status': 'cancelled', 'updated_at': DateTime.now().toIso8601String()})
+            .update({
+              'status': 'cancelled',
+              'updated_at': DateTime.now().toUtc().toIso8601String(),
+            })
             .eq('course_id', courseId)
             .eq('meeting_number', meetingNumber)
             .eq('user_identifier', userIdentifier);
@@ -1484,8 +1622,7 @@ class PraktikumSyncService extends ChangeNotifier {
     required Map<int, int> answers,
     required int durationSeconds,
   }) async {
-    // Idempotent: jika praktikan sudah pernah mengirim kuis untuk modul ini,
-    // kembalikan hasil sebelumnya tanpa menimpa.
+    // Idempotent: jika praktikan sudah pernah mengirim kuis untuk modul ini
     final key = _subKey(courseId, meetingNumber, userIdentifier);
     final existing = _quizAttempts[key];
     if (existing != null) {
@@ -1498,7 +1635,9 @@ class PraktikumSyncService extends ChangeNotifier {
       if (answers[i] == questions[i].answer) correct++;
     }
     final wrong = questions.length - correct;
-    final score = questions.isEmpty ? 0 : ((correct * 100) / questions.length).round();
+    final score = questions.isEmpty
+        ? 0
+        : ((correct * 100) / questions.length).round();
     final now = DateTime.now();
 
     final rec = KuisAttemptRecord(
@@ -1513,43 +1652,57 @@ class PraktikumSyncService extends ChangeNotifier {
       durationSeconds: durationSeconds,
       submittedAt: now,
     );
+    const KuisAttemptRecord? previous = null;
     _quizAttempts[_subKey(courseId, meetingNumber, userIdentifier)] = rec;
     notifyListeners();
 
     final cName = courseById(courseId).name;
-    NotificationSyncService.instance.push(
-      role: 'aslab',
-      icon: 'question',
-      title: 'Kuis Diselesaikan • $userName',
-      body: '$cName Modul $meetingNumber • Skor $score ($correct/${questions.length} benar)',
-      targetKey: 'hasilKuis',
-    );
 
     final client = SupabaseService.instance.client;
     if (client != null) {
       try {
-        await client.from('kuis_attempts').upsert(
-          {
-            'course_id': courseId,
-            'meeting_number': meetingNumber,
-            'user_identifier': userIdentifier,
-            'user_name': userName,
-            'answers_json': {
-              for (final e in answers.entries) e.key.toString(): e.value
-            },
-            'score': score,
-            'correct_count': correct,
-            'wrong_count': wrong,
-            'duration_seconds': durationSeconds,
-            'submitted_at': now.toIso8601String(),
+        await client.from('kuis_attempts').upsert({
+          'course_id': courseId,
+          'meeting_number': meetingNumber,
+          'user_identifier': userIdentifier,
+          'user_name': userName,
+          'answers_json': {
+            for (final e in answers.entries) e.key.toString(): e.value,
           },
-          onConflict: 'course_id,meeting_number,user_identifier',
-        );
+          'score': score,
+          'correct_count': correct,
+          'wrong_count': wrong,
+          'duration_seconds': durationSeconds,
+          'submitted_at': now.toUtc().toIso8601String(),
+        }, onConflict: 'course_id,meeting_number,user_identifier');
         _backendAvailable = true;
       } catch (e) {
         debugPrint('[PraktikumSync] submitKuisAttempt error: $e');
+        if (previous == null) {
+          _quizAttempts.remove(
+            _subKey(courseId, meetingNumber, userIdentifier),
+          );
+        } else {
+          _quizAttempts[_subKey(courseId, meetingNumber, userIdentifier)] =
+              previous;
+        }
+        notifyListeners();
+        throw StateError(
+          'Jawaban kuis gagal dikirim. Periksa koneksi lalu coba lagi.',
+        );
       }
     }
+
+    NotificationSyncService.instance.push(
+      role: 'aslab',
+      icon: 'question',
+      title: 'Kuis Diselesaikan • $userName',
+      body:
+          '$cName Modul $meetingNumber • Skor $score ($correct/${questions.length} benar)',
+      courseId: courseId,
+      meetingNumber: meetingNumber,
+      targetKey: 'hasilKuis',
+    );
     return rec;
   }
 
@@ -1603,20 +1756,17 @@ class PraktikumSyncService extends ChangeNotifier {
     final client = SupabaseService.instance.client;
     if (client != null) {
       try {
-        await client.from('asisten_ratings').upsert(
-          {
-            'course_id': courseId,
-            'asisten_name': asistenName,
-            'user_identifier': userIdentifier,
-            'rating_materi': normalized[0],
-            'rating_penjelasan': normalized[1],
-            'rating_waktu': normalized[2],
-            'rating_kesigapan': normalized[3],
-            'comment': comment,
-            'created_at': now.toIso8601String(),
-          },
-          onConflict: 'course_id,user_identifier',
-        );
+        await client.from('asisten_ratings').upsert({
+          'course_id': courseId,
+          'asisten_name': asistenName,
+          'user_identifier': userIdentifier,
+          'rating_materi': normalized[0],
+          'rating_penjelasan': normalized[1],
+          'rating_waktu': normalized[2],
+          'rating_kesigapan': normalized[3],
+          'comment': comment,
+          'created_at': now.toUtc().toIso8601String(),
+        }, onConflict: 'course_id,user_identifier');
         _backendAvailable = true;
       } catch (e) {
         debugPrint('[PraktikumSync] submitAsistenRating error: $e');
@@ -1626,18 +1776,54 @@ class PraktikumSyncService extends ChangeNotifier {
   }
 
   /// Simpan soal kuis kustom yang dibuat Aslab agar langsung muncul di sisi
-  /// Praktikan saat mengerjakan kuis.
-  void saveQuizQuestionsFromAslab({
+  /// Simpan soal kuis buatan Aslab ke `public.quiz_questions` (per praktikum,
+  /// urutan = `position`) agar terlihat di perangkat praktikan mana pun.
+  /// Bila tabel belum dibuat di Supabase, soal tetap dipakai di perangkat ini
+  /// dan galat dilaporkan.
+  Future<void> saveQuizQuestionsFromAslab({
     required String courseId,
     required List<PrakQuestion> questions,
-  }) {
+    int meetingNumber = 0,
+  }) async {
     if (questions.isEmpty) return;
+    final client = SupabaseService.instance.client;
+    if (client != null) {
+      try {
+        final now = DateTime.now().toUtc().toIso8601String();
+        await client.from('quiz_questions').upsert([
+          for (var i = 0; i < questions.length; i++)
+            {
+              'course_id': courseId,
+              'meeting_number': meetingNumber,
+              'position': i,
+              'question': questions[i].text,
+              'options': questions[i].options,
+              'answer_index': questions[i].answer,
+              'updated_at': now,
+            },
+        ], onConflict: 'course_id,position');
+        // Soal lama yang melebihi jumlah soal baru dihapus.
+        await client
+            .from('quiz_questions')
+            .delete()
+            .eq('course_id', courseId)
+            .gte('position', questions.length);
+        _backendAvailable = true;
+      } catch (e) {
+        debugPrint('[PraktikumSync] saveQuizQuestionsFromAslab error: $e');
+        _customQuestionsByCourse[courseId] = List<PrakQuestion>.from(questions);
+        notifyListeners();
+        throw StateError(
+          'Judul kuis tersimpan, tetapi soal gagal disimpan ke server '
+          '(tabel quiz_questions belum tersedia atau koneksi terputus).',
+        );
+      }
+    }
     _customQuestionsByCourse[courseId] = List<PrakQuestion>.from(questions);
     notifyListeners();
   }
 
   /// Sinkronisasi dari Aslab: Tambah / perbarui materi, tugas, atau kuis pada
-  /// suatu pertemuan agar langsung terlihat di halaman Praktikan.
   Future<void> upsertMeetingContentFromAslab({
     required String courseId,
     required int meetingNumber,
@@ -1648,6 +1834,98 @@ class PraktikumSyncService extends ChangeNotifier {
     String? fileName,
     String? deadline,
   }) async {
+    // Simpan perubahan ke database
+    final client = SupabaseService.instance.client;
+    if (client != null) {
+      try {
+        final nowIso = DateTime.now().toUtc().toIso8601String();
+        final payload = <String, dynamic>{
+          'id': '$courseId-m$meetingNumber',
+          'course_id': courseId,
+          'meeting_number': meetingNumber,
+          'date_label': dateLabel,
+          'updated_at': nowIso,
+        };
+        // Pertemuan baru: jangan biarkan default tabel
+        final isNew = !_courses.any(
+          (c) =>
+              c.id == courseId &&
+              c.meetings.any((m) => m.number == meetingNumber),
+        );
+        if (isNew) {
+          payload.addAll({
+            'module_title': 'Modul $meetingNumber • $title',
+            'attend_status': 'upcoming',
+            'materi_title': '',
+            'materi_file': '',
+            'tugas_title': '',
+            'tugas_deadline': '',
+            'kuis_title': '',
+          });
+        }
+        if (kind == 0) {
+          payload['module_title'] = 'Modul $meetingNumber • $title';
+          payload['materi_title'] = title;
+          if (description.isNotEmpty) payload['description'] = description;
+          if (fileName != null && fileName.isNotEmpty) {
+            payload['materi_file'] = fileName;
+          }
+        } else if (kind == 1) {
+          payload['tugas_title'] = title;
+          if (description.isNotEmpty) payload['description'] = description;
+          if (deadline != null && deadline.isNotEmpty) {
+            payload['tugas_deadline'] = deadline;
+          }
+        } else {
+          payload['kuis_title'] = title;
+          if (description.isNotEmpty) payload['description'] = description;
+        }
+        if (isNew) {
+          await client
+              .from('praktikum_meetings')
+              .upsert(payload, onConflict: 'course_id,meeting_number');
+        } else {
+          // Baris sudah ada: UPDATE saja. UPSERT tanpa `module_title` selalu
+          payload.remove('id');
+          await client
+              .from('praktikum_meetings')
+              .update(payload)
+              .eq('course_id', courseId)
+              .eq('meeting_number', meetingNumber);
+        }
+
+        if (meetingNumber == 4) {
+          final coursePatch = <String, dynamic>{'updated_at': nowIso};
+          if (kind == 0) {
+            coursePatch['modul_title'] = title;
+            coursePatch['materi_title'] = title;
+            if (description.isNotEmpty) coursePatch['modul_desc'] = description;
+            if (fileName != null && fileName.isNotEmpty) {
+              coursePatch['materi_file'] = fileName;
+            }
+          } else if (kind == 1) {
+            coursePatch['tugas_title'] = title;
+            if (deadline != null && deadline.isNotEmpty) {
+              coursePatch['tugas_deadline'] = deadline;
+            }
+          } else {
+            coursePatch['pre_test_title'] = title;
+          }
+          await client
+              .from('praktikum_courses')
+              .update(coursePatch)
+              .eq('id', courseId);
+        }
+
+        _backendAvailable = true;
+      } catch (e) {
+        debugPrint('[PraktikumSync] upsertMeetingContentFromAslab error: $e');
+        throw StateError(
+          'Materi gagal disimpan ke server. Periksa koneksi lalu coba lagi.',
+        );
+      }
+    }
+
     final idx = _courses.indexWhere((c) => c.id == courseId);
     if (idx != -1) {
       final c = _courses[idx];
@@ -1695,7 +1973,6 @@ class PraktikumSyncService extends ChangeNotifier {
       }
 
       // Ikut perbarui ringkasan mata kuliah bila yang diedit adalah pertemuan 4
-      // (pertemuan aktif) agar semua layar Praktikan & Aslab langsung sinkron.
       if (meetingNumber == 4) {
         _courses[idx] = PrakCourse(
           id: c.id,
@@ -1741,112 +2018,89 @@ class PraktikumSyncService extends ChangeNotifier {
         body:
             'Praktikum $cName • Pertemuan $meetingNumber telah diperbarui asisten',
         targetKey: kind == 2 ? 'kuis' : 'editTugas',
+        courseId: courseId,
+        meetingNumber: meetingNumber,
+        courseName: cName,
         important: true,
       );
     }
+  }
+
+  /// Membuat pertemuan baru dari sisi Aslab.
+  Future<void> createMeetingFromAslab({
+    required String courseId,
+    required int meetingNumber,
+    required String topic,
+    required String dateLabel,
+  }) async {
+    final courseIndex = _courses.indexWhere((course) => course.id == courseId);
+    if (courseIndex == -1) {
+      throw StateError('Praktikum tidak ditemukan.');
+    }
+    if (meetingNumber < 1 || meetingNumber > 12) {
+      throw StateError('Nomor pertemuan harus antara 1 dan 12.');
+    }
+    if (_courses[courseIndex].meetings.any(
+      (meeting) => meeting.number == meetingNumber,
+    )) {
+      throw StateError('Pertemuan $meetingNumber sudah tersedia.');
+    }
+
+    final nowIso = DateTime.now().toUtc().toIso8601String();
+    final payload = <String, dynamic>{
+      'id': '$courseId-m$meetingNumber',
+      'course_id': courseId,
+      'meeting_number': meetingNumber,
+      'module_title': 'Modul $meetingNumber • $topic',
+      'date_label': dateLabel,
+      'attend_status': 'upcoming',
+      'materi_title': '',
+      'materi_file': '',
+      'tugas_title': '',
+      'tugas_deadline': '',
+      'kuis_title': '',
+      'updated_at': nowIso,
+    };
 
     final client = SupabaseService.instance.client;
     if (client != null) {
       try {
-        final nowIso = DateTime.now().toIso8601String();
-        final payload = <String, dynamic>{
-          'id': '$courseId-m$meetingNumber',
-          'course_id': courseId,
-          'meeting_number': meetingNumber,
-          'date_label': dateLabel,
-          'updated_at': nowIso,
-        };
-        if (kind == 0) {
-          payload['module_title'] = 'Modul $meetingNumber • $title';
-          payload['materi_title'] = title;
-          if (description.isNotEmpty) payload['description'] = description;
-          if (fileName != null && fileName.isNotEmpty) {
-            payload['materi_file'] = fileName;
-          }
-        } else if (kind == 1) {
-          payload['tugas_title'] = title;
-          if (description.isNotEmpty) payload['description'] = description;
-          if (deadline != null && deadline.isNotEmpty) {
-            payload['tugas_deadline'] = deadline;
-          }
-        } else {
-          payload['kuis_title'] = title;
-          if (description.isNotEmpty) payload['description'] = description;
-        }
-        await client.from('praktikum_meetings').upsert(
-          payload,
-          onConflict: 'course_id,meeting_number',
-        );
-
-        if (meetingNumber == 4) {
-          final coursePatch = <String, dynamic>{'updated_at': nowIso};
-          if (kind == 0) {
-            coursePatch['modul_title'] = title;
-            coursePatch['materi_title'] = title;
-            if (description.isNotEmpty) coursePatch['modul_desc'] = description;
-            if (fileName != null && fileName.isNotEmpty) {
-              coursePatch['materi_file'] = fileName;
-            }
-          } else if (kind == 1) {
-            coursePatch['tugas_title'] = title;
-            if (deadline != null && deadline.isNotEmpty) {
-              coursePatch['tugas_deadline'] = deadline;
-            }
-          } else {
-            coursePatch['pre_test_title'] = title;
-          }
-          await client
-              .from('praktikum_courses')
-              .update(coursePatch)
-              .eq('id', courseId);
-        }
-
+        await client.from('praktikum_meetings').insert(payload);
         _backendAvailable = true;
       } catch (e) {
-        debugPrint('[PraktikumSync] upsertMeetingContentFromAslab error: $e');
+        debugPrint('[PraktikumSync] createMeetingFromAslab error: $e');
+        throw StateError(
+          'Pertemuan gagal disimpan ke server. Periksa koneksi lalu coba lagi.',
+        );
       }
     }
+
+    final course = _courses[courseIndex];
+    course.meetings.add(
+      PrakMeeting(
+        number: meetingNumber,
+        module: 'Modul $meetingNumber • $topic',
+        date: dateLabel,
+        status: PrakAttend.upcoming,
+      ),
+    );
+    notifyListeners();
   }
 
   /// Hapus modul / tugas / kuis pada suatu pertemuan dari sisi Aslab dan
-  /// sinkronkan penghapusan ke Supabase + Praktikan.
   Future<void> deleteMeetingContentFromAslab({
     required String courseId,
     required int meetingNumber,
     required int kind, // 0 modul, 1 tugas, 2 kuis
   }) async {
-    final idx = _courses.indexWhere((c) => c.id == courseId);
-    if (idx != -1) {
-      final c = _courses[idx];
-      final mIdx = c.meetings.indexWhere((m) => m.number == meetingNumber);
-      if (mIdx != -1) {
-        final old = c.meetings[mIdx];
-        c.meetings[mIdx] = PrakMeeting(
-          number: old.number,
-          module: old.module,
-          date: old.date,
-          status: old.status,
-          noteIcon: old.noteIcon,
-          note: old.note,
-          izinFile: old.izinFile,
-          description: old.description,
-          materiTitle: kind == 0 ? '' : old.materiTitle,
-          materiFile: kind == 0 ? '' : old.materiFile,
-          tugasTitle: kind == 1 ? '' : old.tugasTitle,
-          tugasDeadline: kind == 1 ? '' : old.tugasDeadline,
-          kuisTitle: kind == 2 ? '' : old.kuisTitle,
-        );
-      }
-      notifyListeners();
-    }
-
     final client = SupabaseService.instance.client;
     if (client != null) {
       try {
         final patch = <String, dynamic>{
-          'updated_at': DateTime.now().toIso8601String(),
+          'updated_at': DateTime.now().toUtc().toIso8601String(),
         };
         if (kind == 0) {
+          patch['module_title'] = 'Modul $meetingNumber';
           patch['materi_title'] = '';
           patch['materi_file'] = '';
         } else if (kind == 1) {
@@ -1863,7 +2117,35 @@ class PraktikumSyncService extends ChangeNotifier {
         _backendAvailable = true;
       } catch (e) {
         debugPrint('[PraktikumSync] deleteMeetingContentFromAslab error: $e');
+        throw StateError(
+          'Gagal menghapus di server. Periksa koneksi lalu coba lagi.',
+        );
       }
+    }
+
+    final idx = _courses.indexWhere((c) => c.id == courseId);
+    if (idx != -1) {
+      final c = _courses[idx];
+      final mIdx = c.meetings.indexWhere((m) => m.number == meetingNumber);
+      if (mIdx != -1) {
+        final old = c.meetings[mIdx];
+        c.meetings[mIdx] = PrakMeeting(
+          number: old.number,
+          module: kind == 0 ? 'Modul $meetingNumber' : old.module,
+          date: old.date,
+          status: old.status,
+          noteIcon: old.noteIcon,
+          note: old.note,
+          izinFile: old.izinFile,
+          description: old.description,
+          materiTitle: kind == 0 ? '' : old.materiTitle,
+          materiFile: kind == 0 ? '' : old.materiFile,
+          tugasTitle: kind == 1 ? '' : old.tugasTitle,
+          tugasDeadline: kind == 1 ? '' : old.tugasDeadline,
+          kuisTitle: kind == 2 ? '' : old.kuisTitle,
+        );
+      }
+      notifyListeners();
     }
   }
 }

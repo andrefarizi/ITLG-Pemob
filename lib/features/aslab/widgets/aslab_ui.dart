@@ -1,19 +1,17 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../core/widgets/itlg_ui.dart';
 import '../../laboran/widgets/laboran_ui.dart';
+import '../../praktikan/widgets/praktikan_ui.dart';
 
-/// Komponen khusus halaman Asisten Lab (Figma: section "02 Asisten Lab").
-/// Komponen umum ada di laboran_ui.dart dan praktikan_ui.dart.
+/// Komponen khusus halaman Asisten Lab (Neumorphism).
 
-// =============================================================================
 // Pemilih hari (Shift Jaga)
-// =============================================================================
 
-/// Deret 6 tombol hari 52 x 64. Terpilih: merah dengan cahaya. Lainnya
-/// #EEF0F3 timbul.
+/// Widget pemilih hari pada jadwal shift.
 class AslabDaySelector extends StatelessWidget {
   final List<(String, String, String)> days;
   final int index;
@@ -43,16 +41,17 @@ class AslabDaySelector extends StatelessWidget {
                   behavior: HitTestBehavior.opaque,
                   onTap: () => onChanged(i),
                   child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 250),
+                    duration: const Duration(milliseconds: 220),
                     curve: Curves.easeOut,
                     width: w,
                     height: 64,
-                    decoration: BoxDecoration(
-                      color: i == index ? ItlgColors.primary : LabColors.tile,
-                      borderRadius: BorderRadius.circular(12),
-                      boxShadow:
-                          i == index ? ItlgShadows.primary : LabShadows.neu,
-                    ),
+                    decoration: i == index
+                        ? BoxDecoration(
+                            color: ItlgColors.primary,
+                            borderRadius: BorderRadius.circular(12),
+                            boxShadow: PrakShadows.daySelected,
+                          )
+                        : PrakNeu.button(radius: 12),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -86,9 +85,7 @@ class AslabDaySelector extends StatelessWidget {
   }
 }
 
-// =============================================================================
 // Elemen kecil
-// =============================================================================
 
 /// Dua avatar bertumpuk (jarak -8).
 class AslabAvatarPair extends StatelessWidget {
@@ -140,8 +137,7 @@ class AslabSwapRow extends StatelessWidget {
   }
 }
 
-/// Pil berkas kecil. [raised] = putih timbul (radius 12, padding 6/10, ikon
-/// 12). Selain itu cekung (padding 8/10, ikon 14).
+/// Widget lencana nama berkas.
 class AslabFilePill extends StatelessWidget {
   final String icon;
   final String text;
@@ -171,27 +167,16 @@ class AslabFilePill extends StatelessWidget {
         ),
       ],
     );
-    if (raised) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: ItlgShadows.outline,
-        ),
-        child: row,
-      );
-    }
-    return InnerShadowBox(
-      radius: 12,
-      color: background,
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+    return Container(
+      padding: EdgeInsets.symmetric(
+          horizontal: 10, vertical: raised ? 6 : 8),
+      decoration: PrakNeu.subCard(radius: 12),
       child: row,
     );
   }
 }
 
-/// Rekap Hadir / Izin / Alpa (3 kotak cekung 33 px).
+/// Rekap Hadir / Izin / Alpa.
 class AslabRekap extends StatelessWidget {
   final int hadir;
   final int izin;
@@ -205,10 +190,9 @@ class AslabRekap extends StatelessWidget {
   });
 
   Widget _box(String label, int value, Color color) => Expanded(
-        child: InnerShadowBox(
-          radius: 12,
+        child: NeuSubWell(
           height: 33,
-          color: Colors.white,
+          radius: 12,
           padding: const EdgeInsets.symmetric(horizontal: 10),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -235,7 +219,7 @@ class AslabRekap extends StatelessWidget {
   }
 }
 
-/// Pilihan status Hadir / Izin / Alpa (kotak 34 px, radius 10).
+/// Pilihan status Hadir / Izin / Alpa.
 class AslabStatusPicker extends StatelessWidget {
   /// 0 hadir, 1 izin, 2 alpa.
   final int value;
@@ -288,12 +272,11 @@ class _StatusBox extends StatelessWidget {
                 ),
                 child: const LabIcon('check', size: 12, color: Colors.white),
               )
-            : const InnerShadowBox(
+            : const NeuSubWell(
                 width: 18,
                 height: 18,
                 radius: 5,
-                color: LabColors.tile,
-                shadows: LabShadows.track,
+                child: SizedBox.expand(),
               ),
         const SizedBox(width: 6),
         Text(label,
@@ -302,21 +285,22 @@ class _StatusBox extends StatelessWidget {
                 c: selected ? ItlgColors.primary : ItlgColors.text)),
       ],
     );
-    if (selected) {
-      return Container(
-        height: 34,
-        decoration: BoxDecoration(
-          color: LabColors.tagRedBg,
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: content,
-      );
-    }
-    return InnerShadowBox(radius: 10, height: 34, child: content);
+    return Container(
+      height: 34,
+      decoration: selected
+          ? BoxDecoration(
+              color: LabColors.tagRedBg,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                  color: ItlgColors.primary.withValues(alpha: 0.35), width: 1),
+            )
+          : PrakNeu.subCard(radius: 10),
+      child: content,
+    );
   }
 }
 
-/// Toggle 40 x 22 dengan knop putih 18 px.
+/// Toggle dengan knop putih (gaya Light Neumorphism sesuai referensi Foto 5).
 class AslabToggle extends StatelessWidget {
   final bool value;
   final ValueChanged<bool> onChanged;
@@ -324,39 +308,49 @@ class AslabToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final knob = AnimatedAlign(
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOut,
+      alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+      child: Container(
+        width: 18,
+        height: 18,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white, width: 1),
+          boxShadow: PrakNeu.subRaised,
+        ),
+      ),
+    );
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => onChanged(!value),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        curve: Curves.easeOut,
-        width: 40,
-        height: 22,
-        padding: const EdgeInsets.all(2),
-        decoration: BoxDecoration(
-          color: value ? ItlgColors.primary : LabColors.toggleOff,
-          borderRadius: BorderRadius.circular(11),
-        ),
-        child: AnimatedAlign(
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeOut,
-          alignment: value ? Alignment.centerRight : Alignment.centerLeft,
-          child: Container(
-            width: 18,
-            height: 18,
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-              boxShadow: ItlgShadows.outline,
+      child: value
+          ? Container(
+              width: 40,
+              height: 22,
+              padding: const EdgeInsets.all(2),
+              decoration: BoxDecoration(
+                color: ItlgColors.primary,
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: knob,
+            )
+          : InnerShadowBox(
+              width: 40,
+              height: 22,
+              radius: 11,
+              color: const Color(0xFFECECEE),
+              shadows: PrakNeu.trackInner,
+              padding: const EdgeInsets.all(2),
+              child: knob,
             ),
-          ),
-        ),
-      ),
     );
   }
 }
 
-/// Kartu menu 178 x 140 di Beranda.
+/// Kartu menu di Beranda Asisten Lab (Neumorphism).
 class AslabMenuCard extends StatelessWidget {
   final String icon;
   final String title;
@@ -381,18 +375,14 @@ class AslabMenuCard extends StatelessWidget {
       child: Container(
         constraints: const BoxConstraints(minHeight: 140),
         padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: ItlgColors.surfaceDark,
-          borderRadius: BorderRadius.circular(24),
-          boxShadow: ItlgShadows.outline,
-        ),
+        decoration: PrakNeu.card(radius: 24),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                LabIconTile(icon),
+                NeuIconTile(icon),
                 if (badge > 0) LabTag.red('$badge'),
               ],
             ),
@@ -408,7 +398,7 @@ class AslabMenuCard extends StatelessWidget {
   }
 }
 
-/// Kolom nilai rubrik 67 x 33 (angka merah yang bisa diubah + "/ maks").
+/// Kolom nilai rubrik (angka merah yang bisa diubah + "/ maks").
 class AslabScoreInput extends StatelessWidget {
   final TextEditingController controller;
   final int max;
@@ -423,19 +413,25 @@ class AslabScoreInput extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InnerShadowBox(
-      radius: 12,
-      width: 67,
+    return NeuSubWell(
+      width: 84,
       height: 33,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
+      radius: 12,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
       child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           SizedBox(
-            width: 20,
+            width: 28,
             child: TextField(
               controller: controller,
               onChanged: onChanged,
               keyboardType: TextInputType.number,
+              textAlign: TextAlign.right,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(3),
+              ],
               cursorColor: ItlgColors.primary,
               style: labText(14, w: kBold, c: ItlgColors.primary),
               decoration: const InputDecoration(
@@ -452,8 +448,12 @@ class AslabScoreInput extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 4),
-          Text('/ $max',
-              style: labText(11, w: kMedium, c: ItlgColors.textSubtle)),
+          Flexible(
+            child: Text('/ $max',
+                maxLines: 1,
+                softWrap: false,
+                style: labText(11, w: kMedium, c: ItlgColors.textSubtle)),
+          ),
         ],
       ),
     );
@@ -492,12 +492,11 @@ class _AslabElapsedPillState extends State<AslabElapsedPill> {
     String two(int v) => v.toString().padLeft(2, '0');
     final text =
         '${two(d.inHours)}:${two(d.inMinutes % 60)}:${two(d.inSeconds % 60)}';
-    return LabPill(icon: 'clock', text: text);
+    return NeuPill(icon: 'clock', text: text);
   }
 }
 
-/// "TIF 3001 - Kelas C" (Bold 16 merah tua) + "Praktikum Pemrograman
-/// Mobile" (Bold 22).
+/// Header informasi kode kelas dan nama mata kuliah.
 class AslabClassTitle extends StatelessWidget {
   final String kelas;
   final String name;

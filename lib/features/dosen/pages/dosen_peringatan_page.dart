@@ -5,10 +5,11 @@ import '../../../core/services/praktikum_sync_service.dart';
 import '../../../core/services/presensi_sync_service.dart';
 import '../../../core/widgets/itlg_ui.dart';
 import '../../laboran/widgets/laboran_ui.dart';
+import '../../praktikan/widgets/praktikan_ui.dart';
 import '../dosen_store.dart';
 import '../widgets/dosen_ui.dart';
 
-/// Figma: "Peringatan Dini-Dosen".
+/// Halaman Peringatan Dini Dosen.
 class DosenPeringatanPage extends StatefulWidget {
   final DosenStore store;
   final ValueChanged<DosenStudent> onOpenDetail;
@@ -142,11 +143,7 @@ class _DosenPeringatanPageState extends State<DosenPeringatanPage> {
                   child: Container(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                      boxShadow: ItlgShadows.outline,
-                    ),
+                    decoration: PrakNeu.button(radius: 12),
                     child: Text(
                       'Mata Kuliah: ${_courseOptions[_courseFilter]}',
                       style: labText(11, w: kBold, c: ItlgColors.text),
@@ -168,11 +165,7 @@ class _DosenPeringatanPageState extends State<DosenPeringatanPage> {
                   child: Container(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                      boxShadow: ItlgShadows.outline,
-                    ),
+                    decoration: PrakNeu.button(radius: 12),
                     child: Text(
                       'Sesi: ${_sessionOptions[_sessionFilter]}',
                       style: labText(11, w: kBold, c: ItlgColors.text),
@@ -181,23 +174,23 @@ class _DosenPeringatanPageState extends State<DosenPeringatanPage> {
                 ),
               ],
             ),
-            LabStatRow(
+            NeuStatRow(
               stats: [
-                LabStat(
+                NeuStat(
                     icon: 'triangle_alert',
                     label: 'Berisiko',
                     value: '${all.length}'),
-                LabStat(
+                NeuStat(
                     icon: 'person_cross',
                     label: 'Kehadiran',
                     value: '$lowAttCount'),
-                LabStat(
+                NeuStat(
                     icon: 'statistic_down',
                     label: 'Nilai',
                     value: '$lowScoreCount'),
               ],
             ),
-            LabTabs(
+            NeuTabs(
               labels: ['Semua (${all.length})', 'Kehadiran', 'Nilai'],
               index: _tab,
               onChanged: (i) => setState(() => _tab = i),
@@ -217,7 +210,6 @@ class _DosenPeringatanPageState extends State<DosenPeringatanPage> {
 }
 
 /// Kartu praktikan berisiko: nama, status, dua batang progress, dan (opsional)
-/// tombol Lihat Detail / Hubungi Asisten. Dipakai juga di Detail Peringatan.
 class DosenStudentCard extends StatelessWidget {
   final DosenStudent student;
   final AssistantFollowUpRecord? latestFollowUp;
@@ -236,7 +228,7 @@ class DosenStudentCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = student;
     final fu = latestFollowUp;
-    return LabCard(
+    return NeuCard(
       children: [
         Row(
           children: [
@@ -255,16 +247,16 @@ class DosenStudentCard extends StatelessWidget {
                     : const LabChip.warn('Perlu Perhatian')),
           ],
         ),
-        LabProgress(
+        NeuProgress(
           label: 'Kehadiran (min. 75%)',
           value: '${s.attendance}%',
           fraction: s.attendance / 100,
           color: s.lowAttendance ? ItlgColors.primary : LabColors.green,
         ),
-        LabProgress(
+        NeuProgress(
           label: 'Rata-rata Nilai (min. 70)',
-          value: '${s.score}',
-          fraction: s.score / 100,
+          value: s.score < 0 ? '-' : '${s.score}',
+          fraction: s.score < 0 ? 0 : s.score / 100,
           color: s.lowScore ? ItlgColors.primary : LabColors.green,
         ),
         if (fu != null)
@@ -275,7 +267,7 @@ class DosenStudentCard extends StatelessWidget {
           ),
         if (onDetail != null && onContact != null)
           LabButtonPair(
-            left: LabOutlineButton(
+            left: NeuOutlineButton(
                 icon: 'eye', label: 'Lihat Detail', onTap: onDetail),
             right: LabPrimaryButton(
                 icon: 'chat_bubble',

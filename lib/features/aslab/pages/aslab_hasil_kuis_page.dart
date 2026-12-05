@@ -8,7 +8,7 @@ import '../aslab_nav.dart';
 import '../aslab_store.dart';
 import '../widgets/aslab_ui.dart';
 
-/// Figma: "Hasil Kuis-Aslab".
+/// Halaman Hasil Kuis Asisten Lab.
 class AslabHasilKuisPage extends StatefulWidget {
   final AslabNav nav;
   final String courseId;
@@ -30,7 +30,7 @@ class _Result {
   final String benar;
   final String waktu;
 
-  /// Gaya chip di Figma berbeda: 0 putih polos, 1 kuning, 2 hijau berikon.
+  /// Gaya chip.
   final int chip;
   final KuisAttemptRecord? attempt;
   const _Result(this.student, this.score, this.benar, this.waktu, this.chip,
@@ -72,22 +72,8 @@ class _AslabHasilKuisPageState extends State<AslabHasilKuisPage> {
     switch (r.chip) {
       case 1:
         return LabChip.warn(text);
-      case 2:
-        return LabChip.live(text);
       default:
-        return Container(
-          height: 22,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(24),
-          ),
-          child: Center(
-            widthFactor: 1,
-            child: Text(text,
-                style: labText(12, w: kSemiBold, c: LabColors.green)),
-          ),
-        );
+        return LabChip.live(text);
     }
   }
 
@@ -151,8 +137,12 @@ class _AslabHasilKuisPageState extends State<AslabHasilKuisPage> {
                     ? 'Jawaban $keyLetter • Kunci $keyLetter'
                     : 'Jawaban $fallbackWrong • Kunci $keyLetter';
               }
-              return LabListItem(
-                leading: LabIconTile(isOk ? 'circle_check' : 'cross'),
+              return NeuListItem(
+                flat: true,
+                leading: NeuIconTile(
+                  isOk ? 'circle_check' : 'cross',
+                  color: isOk ? LabColors.green : ItlgColors.primary,
+                ),
                 title: 'Soal ${idx + 1} • ${q.text}',
                 subtitle: ansText,
                 titleSize: 12,
@@ -210,7 +200,7 @@ class _AslabHasilKuisPageState extends State<AslabHasilKuisPage> {
             ? meeting.kuisTitle
             : course.preTest;
 
-        return LabSubPage(
+        return NeuSubPage(
           onLogoTap: widget.nav.home,
           children: [
             LabTitle(
@@ -236,7 +226,7 @@ class _AslabHasilKuisPageState extends State<AslabHasilKuisPage> {
                 if (i != null && mounted) setState(() => _tab = i);
               },
             ),
-            LabCard(
+            NeuCard(
               children: [
                 const PrakSpaceRow(
                   left: LabTag.red('Kuis'),
@@ -245,19 +235,19 @@ class _AslabHasilKuisPageState extends State<AslabHasilKuisPage> {
                 ),
                 Text(kuisTitle,
                     style: labText(16, w: kBold, c: Colors.black)),
-                LabStatRow(
+                NeuStatRow(
                   stats: [
-                    LabStat(
+                    NeuStat(
                       icon: 'file',
                       label: 'Mengerjakan',
                       value: '$totalCount / 24',
                     ),
-                    LabStat(
+                    NeuStat(
                       icon: 'check',
                       label: 'Rata-rata',
                       value: avgLabel,
                     ),
-                    LabStat(
+                    NeuStat(
                       icon: 'clock',
                       label: 'Tertinggi',
                       value: '$maxScore',
@@ -266,7 +256,7 @@ class _AslabHasilKuisPageState extends State<AslabHasilKuisPage> {
                 ),
               ],
             ),
-            LabTabs(
+            NeuTabs(
               labels: [
                 'Semua ($totalCount)',
                 'Lulus ($passCount)',
@@ -276,7 +266,7 @@ class _AslabHasilKuisPageState extends State<AslabHasilKuisPage> {
               onChanged: (i) => setState(() => _tab = i),
             ),
             for (final r in items)
-              LabCard(
+              NeuCard(
                 onTap: () => _showAnswerBreakdown(r, kuisTitle),
                 children: [
                   Row(

@@ -7,7 +7,7 @@ import '../../praktikan/widgets/praktikan_ui.dart';
 import '../aslab_nav.dart';
 import '../aslab_store.dart';
 
-/// Figma: "Detail Pertemuan-Aslab" (node 5703:2957).
+/// Halaman Detail Pertemuan Asisten Lab.
 class AslabDetailPertemuanPage extends StatelessWidget {
   final AslabNav nav;
   final AslabMeeting meeting;
@@ -61,7 +61,7 @@ class AslabDetailPertemuanPage extends StatelessWidget {
                     .length)
             .clamp(0, 24);
 
-        return LabSubPage(
+        return NeuSubPage(
           onLogoTap: nav.home,
           children: [
             // Judul Pertemuan
@@ -110,22 +110,12 @@ class AslabDetailPertemuanPage extends StatelessWidget {
                   style: labText(16, w: kBold, c: const Color(0xFF0A0B0C)),
                 ),
                 const SizedBox(height: 12),
-                LabCard(
+                NeuCard(
                   children: [
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Container(
-                          width: 36,
-                          height: 36,
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFEEF0F3),
-                            borderRadius: BorderRadius.circular(9),
-                          ),
-                          child: const LabIcon('book_open',
-                              size: 20, color: ItlgColors.primary),
-                        ),
+                        const NeuIconTile('book_open'),
                         const SizedBox(width: 8),
                         Expanded(
                           child: Column(
@@ -165,7 +155,7 @@ class AslabDetailPertemuanPage extends StatelessWidget {
                     Row(
                       children: [
                         Expanded(
-                          child: LabOutlineButton(
+                          child: NeuOutlineButton(
                             icon: 'pencil',
                             label: 'Edit Modul',
                             onTap: () => nav.editModul(context,
@@ -197,7 +187,7 @@ class AslabDetailPertemuanPage extends StatelessWidget {
                   style: labText(16, w: kBold, c: const Color(0xFF0A0B0C)),
                 ),
                 const SizedBox(height: 12),
-                LabCard(
+                NeuCard(
                   children: !hasTugas
                       ? [
                           Text(
@@ -217,17 +207,7 @@ class AslabDetailPertemuanPage extends StatelessWidget {
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Container(
-                                width: 36,
-                                height: 36,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFEEF0F3),
-                                  borderRadius: BorderRadius.circular(9),
-                                ),
-                                child: const LabIcon('clipboard',
-                                    size: 20, color: ItlgColors.primary),
-                              ),
+                              const NeuIconTile('clipboard'),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Column(
@@ -269,7 +249,7 @@ class AslabDetailPertemuanPage extends StatelessWidget {
                           Row(
                             children: [
                               Expanded(
-                                child: LabOutlineButton(
+                                child: NeuOutlineButton(
                                   icon: 'pencil',
                                   label: 'Edit Tugas',
                                   onTap: () => nav.editTugas(context,
@@ -301,7 +281,7 @@ class AslabDetailPertemuanPage extends StatelessWidget {
                   style: labText(16, w: kBold, c: const Color(0xFF0A0B0C)),
                 ),
                 const SizedBox(height: 12),
-                LabCard(
+                NeuCard(
                   children: !hasKuis
                       ? [
                           Text(
@@ -321,17 +301,7 @@ class AslabDetailPertemuanPage extends StatelessWidget {
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Container(
-                                width: 36,
-                                height: 36,
-                                alignment: Alignment.center,
-                                decoration: BoxDecoration(
-                                  color: const Color(0xFFEEF0F3),
-                                  borderRadius: BorderRadius.circular(9),
-                                ),
-                                child: const LabIcon('question',
-                                    size: 20, color: ItlgColors.primary),
-                              ),
+                              const NeuIconTile('question'),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Column(
@@ -340,10 +310,7 @@ class AslabDetailPertemuanPage extends StatelessWidget {
                                     Container(
                                       padding: const EdgeInsets.symmetric(
                                           horizontal: 8, vertical: 2),
-                                      decoration: BoxDecoration(
-                                        color: const Color(0xFFEEF0F3),
-                                        borderRadius: BorderRadius.circular(6),
-                                      ),
+                                      decoration: PrakNeu.recessedBox(radius: 6),
                                       child: Text(
                                         'Kuis',
                                         style: labText(10,
@@ -373,7 +340,7 @@ class AslabDetailPertemuanPage extends StatelessWidget {
                           Row(
                             children: [
                               Expanded(
-                                child: LabOutlineButton(
+                                child: NeuOutlineButton(
                                   icon: 'pencil',
                                   label: 'Edit Kuis',
                                   onTap: () => nav.tambahMateri(context,

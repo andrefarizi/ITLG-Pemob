@@ -14,7 +14,7 @@ class _Lab {
   const _Lab(this.tab, this.name, this.place);
 }
 
-/// Figma: "Data Inventaris-Laboran".
+/// Halaman Data Inventaris Laboran.
 class LaboranInventarisPage extends StatefulWidget {
   final LaboranStore store;
   final VoidCallback? onLogoTap;
@@ -27,17 +27,13 @@ class LaboranInventarisPage extends StatefulWidget {
 
 class _LaboranInventarisPageState extends State<LaboranInventarisPage> {
   static const List<_Lab> _labs = [
-    _Lab('Jaringan 1', 'Lab Komputer 1', 'Gedung C • Lantai 2'),
+    _Lab('Jaringan 1', 'Lab Jaringan 1', 'Gedung C • Lantai 2'),
     _Lab('Jaringan 2', 'Lab Jaringan 2', 'Gedung C • Lantai 2'),
     _Lab('Jaringan 3', 'Lab Jaringan 3', 'Gedung D • Lantai 2'),
     _Lab('Jaringan 4', 'Lab Jaringan 4', 'Gedung D • Lantai 3'),
   ];
 
-  static const List<String> _statusFilter = [
-    'Semua Status',
-    'Siap',
-    'Rusak',
-  ];
+  static const List<String> _statusFilter = ['Semua Status', 'Siap', 'Rusak'];
 
   final LabDeskSyncService _sync = LabDeskSyncService.instance;
   final TextEditingController _search = TextEditingController();
@@ -102,12 +98,25 @@ class _LaboranInventarisPageState extends State<LaboranInventarisPage> {
       return;
     }
     if (i == 3) {
-      await _sync.deleteDeskDevice(
-        labName: d.labName,
-        deskNumber: d.deskNumber,
+      final ok = await labShowConfirmDialog(
+        context,
+        icon: 'delete_filled',
+        title: 'Hapus ${d.displayName}?',
+        message: 'Perangkat dihapus dari inventaris dan denah meja lab.',
+        confirmLabel: 'Hapus',
       );
+      if (!ok || !mounted) return;
+      try {
+        await _sync.deleteDeskDevice(
+          labName: d.labName,
+          deskNumber: d.deskNumber,
+        );
+      } on StateError catch (e) {
+        if (mounted) labToast(context, e.message);
+        return;
+      }
       if (!mounted) return;
-      labToast(context, '${d.displayName} dihapus dari inventaris BE');
+      labToast(context, '${d.displayName} dihapus dari inventaris');
       return;
     }
     final ready = i == 0;
@@ -126,35 +135,48 @@ class _LaboranInventarisPageState extends State<LaboranInventarisPage> {
       context,
       title: 'Kelola ${sw.name}',
       options: [
-        sw.installed
-            ? 'Tandai Perlu Instalasi'
-            : 'Tandai Sudah Terpasang',
+        sw.installed ? 'Tandai Perlu Instalasi' : 'Tandai Sudah Terpasang',
         'Hapus Software dari Lab',
       ],
       selected: 0,
     );
     if (choice == null || !mounted) return;
     if (choice == 1) {
-      await _sync.deleteSoftware(
+      final ok = await labShowConfirmDialog(
+        context,
+        icon: 'delete_filled',
+        title: 'Hapus ${sw.name}?',
+        message: 'Software dihapus dari inventaris ${sw.labName}.',
+        confirmLabel: 'Hapus',
+      );
+      if (!ok || !mounted) return;
+      try {
+        await _sync.deleteSoftware(labName: sw.labName, softwareName: sw.name);
+      } on StateError catch (e) {
+        if (mounted) labToast(context, e.message);
+        return;
+      }
+      if (!mounted) return;
+      labToast(context, '${sw.name} dihapus dari inventaris');
+      return;
+    }
+    try {
+      await _sync.toggleSoftwareInstalled(
         labName: sw.labName,
         softwareName: sw.name,
       );
-      if (!mounted) return;
-      labToast(context, '${sw.name} dihapus dari inventaris BE');
+    } on StateError catch (e) {
+      if (mounted) labToast(context, e.message);
       return;
     }
-    await _sync.toggleSoftwareInstalled(
-      labName: sw.labName,
-      softwareName: sw.name,
-    );
     if (!mounted) return;
     labToast(
       context,
-      '${sw.name}: ${sw.installed ? 'Terpasang' : 'Perlu instalasi'} (tersinkron ke BE)',
+      '${sw.name}: ${sw.installed ? 'Terpasang' : 'Perlu instalasi'}',
     );
   }
 
-  /// Figma: "Sheet Tambah Software-Laboran" (5817:3069).
+  /// Bottom sheet Tambah Software (Laboran).
   Future<void> _openAddSoftwareSheet(_Lab lab) async {
     final nameCtrl = TextEditingController();
     final verCtrl = TextEditingController();
@@ -170,7 +192,9 @@ class _LaboranInventarisPageState extends State<LaboranInventarisPage> {
               PrakField(
                 label: 'Nama Software',
                 child: PrakInput(
-                    controller: nameCtrl, hint: 'Contoh: Docker Desktop'),
+                  controller: nameCtrl,
+                  hint: 'Contoh: Docker Desktop',
+                ),
               ),
               PrakField(
                 label: 'Versi',
@@ -243,8 +267,11 @@ class _LaboranInventarisPageState extends State<LaboranInventarisPage> {
                           style: labText(12, w: kBold),
                         ),
                       ),
-                      const LabIcon('chevron_down',
-                          size: 14, color: ItlgColors.textSubtle),
+                      const LabIcon(
+                        'chevron_down',
+                        size: 14,
+                        color: ItlgColors.textSubtle,
+                      ),
                     ],
                   ),
                 ),
@@ -262,11 +289,16 @@ class _LaboranInventarisPageState extends State<LaboranInventarisPage> {
                   final full = verCtrl.text.trim().isNotEmpty
                       ? '$nm ${verCtrl.text.trim()}'
                       : nm;
-                  await _sync.addSoftware(
-                    labName: lab.name,
-                    softwareName: full,
-                    installed: installed,
-                  );
+                  try {
+                    await _sync.addSoftware(
+                      labName: lab.name,
+                      softwareName: full,
+                      installed: installed,
+                    );
+                  } on StateError catch (e) {
+                    if (ctx.mounted) labToast(ctx, e.message);
+                    return;
+                  }
                   if (!ctx.mounted) return;
                   Navigator.of(ctx).pop(true);
                 },
@@ -276,8 +308,11 @@ class _LaboranInventarisPageState extends State<LaboranInventarisPage> {
         },
       ),
     );
-    nameCtrl.dispose();
-    verCtrl.dispose();
+    // Lepas controller setelah animasi tutup sheet selesai; melepasnya
+    Future<void>.delayed(const Duration(milliseconds: 600), () {
+      nameCtrl.dispose();
+      verCtrl.dispose();
+    });
     if (added == true && mounted) {
       labToast(context, 'Software baru ditambahkan ke Lab ${lab.tab}');
     }
@@ -307,135 +342,92 @@ class _LaboranInventarisPageState extends State<LaboranInventarisPage> {
     final allSoftware = _sync.softwareForLab(lab.name);
     final softwarePct = _sync.softwareReadinessPct(lab.name);
     final shownSoftware = allSoftware
-        .where((s) =>
-            (_status == 0 || s.installed == (_status == 1)) &&
-            (q.isEmpty || s.name.toLowerCase().contains(q)))
+        .where(
+          (s) =>
+              (_status == 0 || s.installed == (_status == 1)) &&
+              (q.isEmpty || s.name.toLowerCase().contains(q)),
+        )
         .toList();
 
     final desks = allLabDesks
-        .where((d) =>
-            (_status == 0 || d.isReady == (_status == 1)) &&
-            (q.isEmpty ||
-                d.displayName.toLowerCase().contains(q) ||
-                d.spec.toLowerCase().contains(q)))
+        .where(
+          (d) =>
+              (_status == 0 || d.isReady == (_status == 1)) &&
+              (q.isEmpty ||
+                  d.displayName.toLowerCase().contains(q) ||
+                  d.spec.toLowerCase().contains(q)),
+        )
         .toList();
 
     return LabTabBody(
       children: [
         const LabTitle(
           title: 'Data Inventaris',
-          subtitle: 'Kelola meja, spesifikasi PC, dan kesiapan software '
+          subtitle:
+              'Kelola meja, spesifikasi PC, dan kesiapan software '
               'tiap lab',
         ),
-        Row(
-          children: [
-            Expanded(
-              child: InnerShadowBox(
-                radius: 12,
-                height: 48,
-                color: LabColors.tile,
-                shadows: LabShadows.search,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Row(
-                  children: [
-                    const LabIcon('search',
-                        size: 15, color: ItlgColors.textSubtle),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: TextField(
-                        controller: _search,
-                        onChanged: (v) => setState(() => _query = v),
-                        cursorColor: ItlgColors.primary,
-                        cursorWidth: 2.0,
-                        cursorRadius: const Radius.circular(2),
-                        style: labText(14),
-                        decoration: InputDecoration(
-                          isDense: true,
-                          contentPadding:
-                              const EdgeInsets.symmetric(vertical: 12),
-                          border: InputBorder.none,
-                          enabledBorder: InputBorder.none,
-                          focusedBorder: InputBorder.none,
-                          errorBorder: InputBorder.none,
-                          focusedErrorBorder: InputBorder.none,
-                          disabledBorder: InputBorder.none,
-                          hintText: 'Cari meja, PC, atau software...',
-                          hintStyle: labText(14, c: ItlgColors.textSubtle),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: _openFilter,
-              child: Container(
-                width: 48,
-                height: 48,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: LabColors.tile,
-                  borderRadius: BorderRadius.circular(12),
-                  boxShadow: LabShadows.neu,
-                ),
-                child: LabIcon('settings_horizontal',
-                    size: 15,
-                    color: _status != 0
-                        ? ItlgColors.primary
-                        : LabColors.filterIcon),
-              ),
-            ),
-          ],
+        PrakSearchField(
+          hint: 'Cari meja, PC, atau software...',
+          controller: _search,
+          onChanged: (v) => setState(() => _query = v),
+          onFilter: _openFilter,
+          filterActive: _status != 0,
         ),
-        LabTabs(
+        NeuTabs(
           labels: [for (final l in _labs) l.tab],
           index: _tab,
           onChanged: (i) => setState(() => _tab = i),
         ),
-        LabCard(
+        NeuCard(
           children: [
             LabOverline(overline: lab.place, title: lab.name),
-            LabStatRow(
+            NeuStatRow(
               stats: [
-                LabStat(icon: 'grid', label: 'Meja', value: '$totalDesks'),
-                LabStat(
-                    icon: 'desktop_device',
-                    label: 'PC Siap',
-                    value: '$readyCount'),
-                LabStat(
-                    icon: 'triangle_alert',
-                    label: 'Perlu Cek',
-                    value: '$brokenCount'),
+                NeuStat(icon: 'grid', label: 'Meja', value: '$totalDesks'),
+                NeuStat(
+                  icon: 'desktop_device',
+                  label: 'PC Siap',
+                  value: '$readyCount',
+                ),
+                NeuStat(
+                  icon: 'triangle_alert',
+                  label: 'Perlu Cek',
+                  value: '$brokenCount',
+                ),
               ],
             ),
-            LabProgress(
+            NeuProgress(
               label: 'Kesiapan Software',
               value: '$softwarePct%',
               fraction: (softwarePct / 100).clamp(0.0, 1.0),
             ),
           ],
         ),
-        LabCard(
+        NeuCard(
           children: [
             Row(
               children: [
                 const LabSectionTitle(
-                    icon: 'database_outline', text: 'Kelengkapan Software'),
+                  icon: 'database_outline',
+                  text: 'Kelengkapan Software',
+                ),
                 const Spacer(),
                 GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: () => _openAddSoftwareSheet(lab),
-                  child: Text('+ Tambah Software',
-                      style: labText(12, w: kBold, c: ItlgColors.primary)),
+                  child: Text(
+                    '+ Tambah Software',
+                    style: labText(12, w: kBold, c: ItlgColors.primary),
+                  ),
                 ),
               ],
             ),
             if (shownSoftware.isEmpty)
-              Text('Tidak ada software yang cocok dengan pencarian / filter.',
-                  style: labText(12, c: ItlgColors.textSubtle))
+              Text(
+                'Tidak ada software yang cocok dengan pencarian / filter.',
+                style: labText(12, c: ItlgColors.textSubtle),
+              )
             else
               for (final sw in shownSoftware)
                 _SoftwareRow(
@@ -446,7 +438,7 @@ class _LaboranInventarisPageState extends State<LaboranInventarisPage> {
                 ),
           ],
         ),
-        LabCard(
+        NeuCard(
           children: [
             Row(
               children: [
@@ -461,21 +453,26 @@ class _LaboranInventarisPageState extends State<LaboranInventarisPage> {
                       _status = 0;
                     });
                   },
-                  child: Text('Lihat Semua',
-                      style: labText(12, c: ItlgColors.primary)),
+                  child: Text(
+                    'Lihat Semua',
+                    style: labText(12, c: ItlgColors.primary),
+                  ),
                 ),
               ],
             ),
             if (desks.isEmpty)
-              Text('Tidak ada meja yang cocok dengan pencarian / filter.',
-                  style: labText(12, c: ItlgColors.textSubtle))
+              Text(
+                'Tidak ada meja yang cocok dengan pencarian / filter.',
+                style: labText(12, c: ItlgColors.textSubtle),
+              )
             else
               LabColumn(
                 gap: 8,
                 children: [
                   for (final d in desks)
-                    LabListItem(
-                      leading: const LabIconTile('chip'),
+                    NeuListItem(
+                      flat: true,
+                      leading: const NeuIconTile('chip'),
                       title: d.displayName,
                       subtitle: d.spec,
                       titleSize: 12,
@@ -521,7 +518,9 @@ class _SoftwareRow extends StatelessWidget {
         children: [
           LabIcon(icon, size: 14, color: ItlgColors.primary),
           const SizedBox(width: 8),
-          Expanded(child: Text(name, style: labText(12, w: kBold))),
+          Expanded(
+            child: Text(name, style: labText(12, w: kBold)),
+          ),
           LabStatusDot(
             size: 26,
             color: ok ? LabColors.green : ItlgColors.primary,

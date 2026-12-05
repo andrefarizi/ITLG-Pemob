@@ -3,11 +3,11 @@ import 'package:flutter/material.dart';
 import '../../../core/services/nilai_sync_service.dart';
 import '../../../core/widgets/itlg_ui.dart';
 import '../../laboran/widgets/laboran_ui.dart';
+import '../../praktikan/widgets/praktikan_ui.dart';
 import '../dosen_store.dart';
 import 'dosen_laporan_page.dart';
 
-/// Figma: "Riwayat Unduhan-Dosen" (dari "Lihat Semua" di Generate Laporan).
-/// Tersinkron penuh ke Supabase (`public.report_downloads`).
+/// Halaman Riwayat Unduhan Dosen.
 class DosenRiwayatPage extends StatefulWidget {
   final DosenStore store;
   final VoidCallback? onLogoTap;
@@ -63,23 +63,24 @@ class _DosenRiwayatPageState extends State<DosenRiwayatPage> {
               title: 'Riwayat Unduhan',
               subtitle: 'Laporan yang pernah anda unduh',
             ),
-            LabTabs(
+            NeuTabs(
               labels: const ['Semua', 'Spreadsheet', 'PDF'],
               index: _tab,
               onChanged: (i) => setState(() => _tab = i),
             ),
-            // Figma: Bagian "Baru Diunduh Hari Ini" (5602:2845)
+            // Bagian "Baru Diunduh Hari Ini"
             if (shown.isNotEmpty)
               LabColumn(
                 gap: 10,
                 children: [
                   Text('Baru Diunduh Hari Ini',
                       style: labText(12, w: kBold, c: ItlgColors.textSubtle)),
-                  LabCard(
+                  NeuCard(
                     gap: 12,
                     children: [
-                      LabListItem(
-                        leading: LabIconTile(
+                      NeuListItem(
+                        flat: true,
+                        leading: NeuIconTile(
                             shown.first.spreadsheet ? 'table' : 'file'),
                         title: shown.first.name,
                         subtitle: 'Hari ini • ${shown.first.meta}',
@@ -95,7 +96,7 @@ class _DosenRiwayatPageState extends State<DosenRiwayatPage> {
                         ),
                       ),
                       LabButtonPair(
-                        left: LabOutlineButton(
+                        left: NeuOutlineButton(
                           icon: 'download',
                           label: 'Unduh Ulang',
                           onTap: () async {
@@ -115,7 +116,7 @@ class _DosenRiwayatPageState extends State<DosenRiwayatPage> {
                             }
                           },
                         ),
-                        right: LabOutlineButton(
+                        right: NeuOutlineButton(
                           icon: 'file',
                           label: 'Lihat Lokasi File',
                           onTap: () => labToast(
@@ -134,7 +135,7 @@ class _DosenRiwayatPageState extends State<DosenRiwayatPage> {
                 children: [
                   Text(m,
                       style: labText(12, w: kBold, c: ItlgColors.textSubtle)),
-                  LabCard(
+                  NeuCard(
                     gap: 8,
                     children: [
                       for (final d in shown.where((d) => d.month == m))

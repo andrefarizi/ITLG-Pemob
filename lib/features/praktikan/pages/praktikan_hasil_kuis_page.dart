@@ -8,7 +8,7 @@ import '../praktikan_nav.dart';
 import '../praktikan_store.dart';
 import '../widgets/praktikan_ui.dart';
 
-/// Figma: "Hasil Kuis-Praktikan".
+/// Halaman Hasil Kuis Praktikan.
 class PraktikanHasilKuisPage extends StatefulWidget {
   final PraktikanNav nav;
   final PrakCourse? course;
@@ -28,7 +28,7 @@ class PraktikanHasilKuisPage extends StatefulWidget {
 class _PraktikanHasilKuisPageState extends State<PraktikanHasilKuisPage> {
   static const List<String> _letters = ['A', 'B', 'C', 'D'];
 
-  /// Figma: "Sheet Pembahasan Kuis-Praktikan" (5828:3459).
+  /// Bottom sheet Pembahasan Kuis (Praktikan).
   void _showPembahasanSheet({
     required String kuisTitle,
     required List<PrakQuestion> questions,
@@ -61,14 +61,15 @@ class _PraktikanHasilKuisPageState extends State<PraktikanHasilKuisPage> {
                   : (isOk
                       ? 'Jawaban $keyLetter • Kunci $keyLetter'
                       : 'Jawaban ${_letters[(q.answer + 1) % _letters.length]} • Kunci $keyLetter');
-              return LabListItem(
+              return NeuListItem(
+                flat: true,
                 leading: Container(
                   width: 36,
                   height: 36,
                   alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: LabColors.tile,
-                    borderRadius: BorderRadius.circular(10),
+                  decoration: PrakNeu.recessedBox(
+                    radius: 10,
+                    color: PrakNeu.canvas,
                   ),
                   child: LabIcon(
                     isOk ? 'circle_check' : 'cross',
@@ -145,16 +146,12 @@ class _PraktikanHasilKuisPageState extends State<PraktikanHasilKuisPage> {
             ? 'Kuis ${widget.meeting!.module.replaceFirst(' • ', ' : ')}'
             : 'Pre-Test Modul $mNum');
 
-    return LabSubPage(
+    return NeuSubPage(
       onLogoTap: widget.nav.home,
       children: [
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 22),
-          decoration: BoxDecoration(
-            color: ItlgColors.surfaceDark,
-            borderRadius: BorderRadius.circular(24),
-            boxShadow: ItlgShadows.outline,
-          ),
+          decoration: PrakNeu.card(radius: 24),
           child: Column(
             children: [
               const PrakIconWell('trophy'),
@@ -173,17 +170,17 @@ class _PraktikanHasilKuisPageState extends State<PraktikanHasilKuisPage> {
               const SizedBox(height: 13),
               PrakBigScore('$score'),
               const SizedBox(height: 13),
-              LabStatRow(
+              NeuStatRow(
                 stats: [
-                  LabStat(icon: 'check', label: 'Benar', value: '$correct'),
-                  LabStat(icon: 'cross', label: 'Salah', value: '$wrong'),
-                  LabStat(icon: 'clock', label: 'Waktu', value: timeStr),
+                  NeuStat(icon: 'check', label: 'Benar', value: '$correct'),
+                  NeuStat(icon: 'cross', label: 'Salah', value: '$wrong'),
+                  NeuStat(icon: 'clock', label: 'Waktu', value: timeStr),
                 ],
               ),
             ],
           ),
         ),
-        LabCard(
+        NeuCard(
           children: [
             PrakSpaceRow(
               left: const LabSectionTitle(
@@ -203,7 +200,8 @@ class _PraktikanHasilKuisPageState extends State<PraktikanHasilKuisPage> {
               gap: 8,
               children: [
                 for (var i = 0; i < shown; i++)
-                  LabListItem(
+                  NeuListItem(
+                    flat: true,
                     leading: PrakNumberTile('${i + 1}'),
                     title: 'Soal ${i + 1}',
                     subtitle: review[i].$1,
