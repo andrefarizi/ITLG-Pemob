@@ -4,11 +4,11 @@
 /// Project Settings > API > Project URL & anon (public) key.
 class SupabaseConfig {
   /// URL Project Supabase Anda.
-  static const String url = 'https://ctdglzvbmhmgrsykikni.supabase.co';
+  static const String url = 'https://dxwvbivkhcaxrdjwwrrv.supabase.co';
 
   /// Anon Key (Public) Supabase Anda.
   static const String anonKey =
-      'sb_publishable_hX7kM1a1Ym8U9E46LX0Vrg_dUVwR7GE';
+      'sb_publishable_JvByMhTlgDu7RftQAidUXw_r_CBvLIN';
 
   /// Cek apakah kredensial Supabase sudah diisi dengan benar.
   static bool get isConfigured =>
