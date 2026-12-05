@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../../core/services/exam_sync_service.dart';
 import '../laboran/widgets/laboran_ui.dart';
 import '../shared/ubah_kata_sandi_page.dart';
 import 'aslab_store.dart';
 import 'pages/aslab_ajukan_tukar_shift_page.dart';
 import 'pages/aslab_buat_pengumuman_page.dart';
 import 'pages/aslab_buat_sesi_page.dart';
+import 'pages/aslab_buat_ujian_page.dart';
 import 'pages/aslab_bukti_presensi_page.dart';
 import 'pages/aslab_detail_absensi_page.dart';
 import 'pages/aslab_detail_modul_page.dart';
@@ -16,9 +18,11 @@ import 'pages/aslab_edit_modul_page.dart';
 import 'pages/aslab_edit_tugas_page.dart';
 import 'pages/aslab_evaluasi_tugas_page.dart';
 import 'pages/aslab_hasil_kuis_page.dart';
+import 'pages/aslab_hasil_ujian_page.dart';
 import 'pages/aslab_lapor_kendala_page.dart';
 import 'pages/aslab_notifikasi_page.dart';
 import 'pages/aslab_penilaian_tugas_page.dart';
+import 'pages/aslab_penilaian_ujian_page.dart';
 import 'pages/aslab_persetujuan_izin_page.dart';
 import 'pages/aslab_riwayat_tukar_shift_page.dart';
 import 'pages/aslab_sesi_aktif_page.dart';
@@ -187,6 +191,43 @@ class AslabNav {
       courseId: courseId,
       meetingNumber: meetingNumber,
     ),
+    false,
+  );
+
+  // UTS & UAS
+
+  Future<void> buatUjian(
+    BuildContext c, {
+    required String courseId,
+    ExamKind? initialKind,
+    PraktikumExamRecord? existing,
+  }) => _open(
+    c,
+    AslabBuatUjianPage(
+      nav: this,
+      courseId: courseId,
+      initialKind: initialKind,
+      existing: existing,
+    ),
+    false,
+  );
+
+  Future<void> hasilUjian(
+    BuildContext c, {
+    required PraktikumExamRecord exam,
+  }) => _open(
+    c,
+    AslabHasilUjianPage(nav: this, exam: exam),
+    false,
+  );
+
+  Future<void> penilaianUjianProject(
+    BuildContext c, {
+    required PraktikumExamRecord exam,
+    required ExamSubmissionRecord submission,
+  }) => _open(
+    c,
+    AslabPenilaianUjianPage(nav: this, exam: exam, submission: submission),
     false,
   );
 

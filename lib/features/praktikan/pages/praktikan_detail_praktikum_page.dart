@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/services/exam_sync_service.dart';
 import '../../../core/services/praktikum_sync_service.dart';
 import '../../../core/services/presensi_sync_service.dart';
 import '../../../core/widgets/itlg_ui.dart';
@@ -28,6 +29,7 @@ class PraktikanDetailPraktikumPage extends StatefulWidget {
 class _PraktikanDetailPraktikumPageState
     extends State<PraktikanDetailPraktikumPage> {
   final PraktikumSyncService _sync = PraktikumSyncService.instance;
+  final ExamSyncService _examSync = ExamSyncService.instance;
 
   /// 0 Semua Pertemuan, 1 Materi, 2 Tugas.
   int _tab = 0;
@@ -39,12 +41,15 @@ class _PraktikanDetailPraktikumPageState
   void initState() {
     super.initState();
     _sync.addListener(_onSyncChanged);
+    _examSync.addListener(_onSyncChanged);
     _sync.refreshFromBackend();
+    _examSync.refreshFromBackend();
   }
 
   @override
   void dispose() {
     _sync.removeListener(_onSyncChanged);
+    _examSync.removeListener(_onSyncChanged);
     super.dispose();
   }
 
@@ -71,10 +76,15 @@ class _PraktikanDetailPraktikumPageState
     final c = _course;
     final nav = widget.nav;
     final doneCount = _meetings.length;
+    final exams = _examSync.examsForCourse(c.id);
     return NeuSubPage(
       onLogoTap: nav.home,
       children: [
         _header(c, doneCount),
+
+        // ── Section Ujian (UTS & UAS) tepat di bawah kartu nama praktikum ──
+        _buildExamSection(c, exams),
+
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           clipBehavior: Clip.none,
@@ -164,6 +174,88 @@ class _PraktikanDetailPraktikumPageState
 
   /// "Sen, 28 Sep 2026 • 13:00–14:40 WIB" → "Sen, 28 Sep 2026".
   static String _date(PrakMeeting m) => m.date.split(' • ').first;
+
+  /// Section Ujian (UTS & UAS) tepat di bawah kartu nama praktikum.
+  Widget _buildExamSection(PrakCourse c, List<PraktikumExamRecord> exams) {
+    final userId = AuthController.instance.userIdentifier;
+    return LabColumn(
+      gap: 12,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Ujian (UTS & UAS)',
+                style: labText(16, w: kBold),
+              ),
+            ),
+            Text(
+              '${exams.length} dari 2',
+              style: labText(12, w: kMedium, c: LabColors.textGrey),
+            ),
+          ],
+        ),
+        if (exams.isEmpty)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+            decoration: PrakNeu.card(radius: 24),
+            child: Row(
+              children: [
+                const NeuIconTile('trophy'),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'Ujian Pertengahan atau Akhir belum dibuat oleh asisten',
+                    style: labText(13, w: kMedium, c: LabColors.textGrey),
+                  ),
+                ),
+              ],
+            ),
+          )
+        else
+          _ListCard(
+            children: [
+              for (final exam in exams)
+                () {
+                  final sub = _examSync.submissionForStudent(exam.id, userId);
+                  final Widget chip;
+                  if (sub != null && sub.isGraded) {
+                    chip = PrakSoftChip.done('Nilai ${sub.score}');
+                  } else if (sub != null) {
+                    chip = const PrakSoftChip.done('Terkumpul');
+                  } else if (exam.isOpenNow) {
+                    chip = const PrakSoftChip(
+                      'Berlangsung',
+                      bg: LabColors.tagBlueBg,
+                      fg: LabColors.blueDark,
+                    );
+                  } else if (exam.isUpcoming) {
+                    chip = const PrakSoftChip.warn('Belum Dibuka');
+                  } else {
+                    chip = const PrakSoftChip(
+                      'Ditutup',
+                      bg: LabColors.tile,
+                      fg: LabColors.textGrey,
+                    );
+                  }
+                  return _ExamRow(
+                    badge: exam.kind.shortLabel,
+                    badgeColor: exam.kind == ExamKind.uts
+                        ? ItlgColors.primary
+                        : ItlgColors.secondary,
+                    title: exam.title,
+                    subtitle:
+                        '${exam.type.label} • Tutup ${ExamDateFormat.dateTime(exam.closeAt)}',
+                    trailing: chip,
+                    onTap: () =>
+                        widget.nav.bukaUjian(context, course: c, exam: exam),
+                  );
+                }(),
+            ],
+          ),
+      ],
+    );
+  }
 
   Widget _row(PrakMeeting m) {
     final nav = widget.nav;
@@ -317,6 +409,67 @@ class _ListCard extends StatelessWidget {
               child: children[i],
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// Widget baris item ujian (UTS / UAS) dengan desain konsisten seperti [_MeetingRow].
+class _ExamRow extends StatelessWidget {
+  final String badge;
+  final Color badgeColor;
+  final String title;
+  final String subtitle;
+  final Widget trailing;
+  final VoidCallback onTap;
+
+  const _ExamRow({
+    required this.badge,
+    required this.badgeColor,
+    required this.title,
+    required this.subtitle,
+    required this.trailing,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 36,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: badgeColor,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                badge,
+                style: labText(12, w: kBold, c: Colors.white),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: LabColumn(
+                gap: 4,
+                children: [
+                  Text(title, style: labText(14, w: kBold)),
+                  Text(subtitle, style: labText(12, c: LabColors.textGrey)),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            trailing,
+            const SizedBox(width: 10),
+            const LabIcon('chevron_right', size: 16, color: LabColors.divider),
+          ],
+        ),
       ),
     );
   }

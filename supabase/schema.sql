@@ -1293,6 +1293,61 @@ SELECT * FROM (VALUES
 ) AS seed(target_role, icon, title, body, target_key, important, is_read, created_at)
 WHERE NOT EXISTS (SELECT 1 FROM public.notifications LIMIT 1);
 
+-- BAGIAN 8B: UJIAN PRAKTIKUM (UTS & UAS: PILIHAN GANDA & PROJECT)
+
+CREATE TABLE IF NOT EXISTS public.praktikum_exams (
+    id TEXT PRIMARY KEY,
+    course_id TEXT NOT NULL REFERENCES public.praktikum_courses(id) ON DELETE CASCADE,
+    exam_kind TEXT NOT NULL CHECK (exam_kind IN ('uts', 'uas')),
+    exam_type TEXT NOT NULL CHECK (exam_type IN ('pilgan', 'project')),
+    title TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    open_at TIMESTAMPTZ NOT NULL,
+    close_at TIMESTAMPTZ NOT NULL,
+    duration_minutes INT NOT NULL DEFAULT 60,
+    max_files INT NOT NULL DEFAULT 3,
+    max_file_size_mb INT NOT NULL DEFAULT 10,
+    allowed_extensions JSONB NOT NULL DEFAULT '["pdf","zip","png","jpg","pptx","docx"]'::jsonb,
+    allow_project_links BOOLEAN NOT NULL DEFAULT TRUE,
+    questions_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+    created_by TEXT NOT NULL DEFAULT 'Asisten Lab',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (course_id, exam_kind)
+);
+
+CREATE INDEX IF NOT EXISTS idx_praktikum_exams_course
+    ON public.praktikum_exams(course_id, exam_kind);
+
+CREATE TABLE IF NOT EXISTS public.exam_submissions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    exam_id TEXT NOT NULL REFERENCES public.praktikum_exams(id) ON DELETE CASCADE,
+    course_id TEXT NOT NULL REFERENCES public.praktikum_courses(id) ON DELETE CASCADE,
+    exam_kind TEXT NOT NULL CHECK (exam_kind IN ('uts', 'uas')),
+    submission_type TEXT NOT NULL CHECK (submission_type IN ('pilgan', 'project')),
+    user_identifier TEXT NOT NULL,
+    user_name TEXT NOT NULL,
+    answers_json JSONB NOT NULL DEFAULT '{}'::jsonb,
+    correct_count INT NOT NULL DEFAULT 0,
+    wrong_count INT NOT NULL DEFAULT 0,
+    duration_seconds INT NOT NULL DEFAULT 0,
+    project_name TEXT NOT NULL DEFAULT '',
+    files_json JSONB NOT NULL DEFAULT '[]'::jsonb,
+    github_url TEXT NOT NULL DEFAULT '',
+    figma_url TEXT NOT NULL DEFAULT '',
+    project_url TEXT NOT NULL DEFAULT '',
+    note TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'submitted' CHECK (status IN ('submitted', 'graded')),
+    score INT,
+    feedback TEXT,
+    submitted_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (exam_id, user_identifier)
+);
+
+CREATE INDEX IF NOT EXISTS idx_exam_submissions_exam
+    ON public.exam_submissions(exam_id, updated_at DESC);
+
 -- BAGIAN 9: SUPABASE STORAGE BUCKET (`itlg-uploads`) UNTUK UPLOAD BERKAS NYATA
 
 INSERT INTO storage.buckets (id, name, public, file_size_limit)
@@ -1362,7 +1417,9 @@ BEGIN
         'report_downloads',
         'notifications',
         'quiz_questions',
-        'notification_reads'
+        'notification_reads',
+        'praktikum_exams',
+        'exam_submissions'
     ] LOOP
         EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', tbl);
         -- Kebijakan lama "semua orang" (versi sebelumnya) dihapus.
@@ -1455,3 +1512,4 @@ WHERE d.status = 'taken' AND NOT EXISTS (
 UNION ALL
 SELECT 'profil bukan @students.usu.ac.id', count(*) FROM public.profiles
 WHERE email !~* '^[A-Za-z0-9._%+-]+@students\.usu\.ac\.id$';
+

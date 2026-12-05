@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../core/services/exam_sync_service.dart';
 import '../../core/services/praktikum_sync_service.dart';
 
 import '../laboran/widgets/laboran_ui.dart';
@@ -24,6 +25,8 @@ import 'pages/praktikan_sanggah_nilai_page.dart';
 import 'pages/praktikan_scan_qr_page.dart';
 import 'pages/praktikan_tanda_tangan_page.dart';
 import 'pages/praktikan_tombol_hadir_page.dart';
+import 'pages/praktikan_ujian_pilgan_page.dart';
+import 'pages/praktikan_ujian_project_page.dart';
 import 'praktikan_store.dart';
 
 /// Indeks tab navbar Praktikan.
@@ -82,6 +85,20 @@ class PraktikanNav {
 
   Future<void> detailPraktikum(BuildContext c, PrakCourse course) =>
       _open(c, PraktikanDetailPraktikumPage(nav: this, course: course), false);
+
+  /// Buka halaman UTS / UAS sesuai tipe ujian (Pilihan Ganda atau Project).
+  Future<void> bukaUjian(
+    BuildContext c, {
+    required PrakCourse course,
+    required PraktikumExamRecord exam,
+  }) =>
+      _open(
+        c,
+        exam.type == ExamType.pilgan
+            ? PraktikanUjianPilganPage(nav: this, course: course, exam: exam)
+            : PraktikanUjianProjectPage(nav: this, course: course, exam: exam),
+        false,
+      );
 
   Future<void> detailPertemuan(
     BuildContext c,
@@ -274,6 +291,9 @@ class PraktikanNav {
         break;
       case PrakNotifTarget.laporkanKerusakan:
         laporkanKerusakan(c);
+        break;
+      case PrakNotifTarget.detailPraktikum:
+        detailPraktikum(c, course ?? store.mobile);
         break;
     }
   }
