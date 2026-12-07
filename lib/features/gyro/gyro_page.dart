@@ -10,6 +10,7 @@ import 'agent/gyro_action_log.dart';
 import 'agent/gyro_agent.dart';
 import 'agent/gyro_assets.dart';
 import 'agent/gyro_common.dart';
+import 'agent/gyro_eleven.dart';
 import 'agent/gyro_speech.dart';
 import 'agent/gyro_types.dart';
 import 'gyro_latih_suara_page.dart';
@@ -83,6 +84,10 @@ class _GyroPageState extends State<GyroPage> with WidgetsBindingObserver {
     _focus.addListener(_onFocusChanged);
     GyroAssets.instance.warmUp();
     GyroMouth.instance.init();
+    // Suara rekaman ElevenLabs: nama pengguna dibuang sebelum mencari klip.
+    GyroElevenVoice.instance
+      ..userNames = [_agent.callName]
+      ..ensureLoaded();
     final v = GyroVoiceService.instance;
     if (v.hasFreshIdentity) _agent.voice = v.lastMatch;
     _bubble = 'Halo, ${_agent.callName}!';

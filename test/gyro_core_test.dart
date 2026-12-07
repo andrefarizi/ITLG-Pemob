@@ -1,5 +1,6 @@
 // Uji inti Gyro (tanpa UI): otak perintah, entitas, sidik suara, model suara.
 // Jalankan: flutter test test/gyro_core_test.dart
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -7,6 +8,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:itlg_mobile/features/gyro/agent/gyro_agent.dart';
 import 'package:itlg_mobile/features/gyro/agent/gyro_drafts.dart';
+import 'package:itlg_mobile/features/gyro/agent/gyro_eleven.dart';
 import 'package:itlg_mobile/features/gyro/agent/gyro_speech.dart';
 import 'package:itlg_mobile/features/gyro/agent/gyro_speech.dart';
 import 'package:itlg_mobile/features/gyro/brain/gyro_brain.dart';
@@ -354,6 +356,22 @@ void main() {
       expect(GyroEars.joinSegments('lihat absen', 'absen hari ini'), 'lihat absen hari ini');
       expect(GyroEars.joinSegments('lihat absen hari ini', 'hari ini'), 'lihat absen hari ini');
       expect(GyroEars.joinSegments('buka tugas', 'state management'), 'buka tugas state management');
+    });
+
+    test('klip ElevenLabs dipilih per kalimat, nama dibuang', () {
+      final data = jsonDecode(File('assets/gyro/voice_lines/lines.json').readAsStringSync());
+      final map = {for (final e in data['lines'] as List) e['text'] as String: e['id'] as String};
+      final fillers = [for (final f in data['fillers'] as List) map[f]!];
+      final v = GyroElevenVoice.instance
+        ..debugSetClips(map, fillers)
+        ..userNames = ['Andre'];
+      final greet = v.plan('Halo Andre! Aku Gyro, mau aku bantu apa hari ini?')!;
+      expect(greet.length, 2);
+      expect(greet.any(fillers.contains), isFalse);
+      final data2 = v.plan('Rata-rata nilai Pemrograman Mobile kamu 88,3 dari 4 modul yang sudah dinilai.')!;
+      expect(data2.length, 1);
+      expect(fillers.contains(data2.single), isTrue);
+      expect(v.plan('Belum ada sesi presensi yang dibuka asisten.'), hasLength(1));
     });
   });
 }

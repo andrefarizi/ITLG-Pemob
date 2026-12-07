@@ -51,6 +51,7 @@ dependencies:
   speech_to_text: ^7.0.0
   flutter_tts: ^4.2.0
   shared_preferences: ^2.3.0
+  audioplayers: ^6.8.1
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -77,6 +78,7 @@ flutter:
     - assets/
     - assets/gyro/
     - assets/gyro/brain/
+    - assets/gyro/voice_lines/
     - assets/gyro/voice/
     - assets/icons/
 

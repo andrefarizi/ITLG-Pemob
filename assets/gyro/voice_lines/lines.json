@@ -1,0 +1,1210 @@
+{
+ "fillers": [
+  "Sudah aku tampilkan di layar ya!",
+  "Ini dia, cek di layar ya!",
+  "Nah, ketemu! Lihat di layar ya.",
+  "Coba cek di layar dulu ya."
+ ],
+ "lines": [
+  {
+   "id": "L0001",
+   "text": "Ada izin yang menunggu?",
+   "say": "[curious] Ada izin yang menunggu?"
+  },
+  {
+   "id": "L0002",
+   "text": "Minggu ini kamu tidak punya jadwal mengajar.",
+   "say": "[cheerfully] Minggu ini kamu tidak punya jadwal mengajar."
+  },
+  {
+   "id": "L0003",
+   "text": "Aku buka form Tukar Jadwal.",
+   "say": "[cheerfully] Aku buka form Tukar Jadwal."
+  },
+  {
+   "id": "L0004",
+   "text": "Pilih jadwalmu dan asisten pengganti ya.",
+   "say": "[playful] Pilih jadwalmu dan asisten pengganti, ya."
+  },
+  {
+   "id": "L0005",
+   "text": "Tidak ada permintaan tukar jadwal yang menunggu keputusanmu.",
+   "say": "[cheerfully] Tidak ada permintaan tukar jadwal yang menunggu keputusanmu."
+  },
+  {
+   "id": "L0006",
+   "text": "Membuka pemindai QR Laboran untuk presensi mengajar.",
+   "say": "[cheerfully] Membuka pemindai QR Laboran untuk presensi mengajar."
+  },
+  {
+   "id": "L0007",
+   "text": "Tidak ada pengajuan izin yang menunggu.",
+   "say": "[cheerfully] Tidak ada pengajuan izin yang menunggu."
+  },
+  {
+   "id": "L0008",
+   "text": "Aku buka sesinya ya.",
+   "say": "[playful] Aku buka sesinya ya."
+  },
+  {
+   "id": "L0009",
+   "text": "Cek pengaturannya lalu tekan Mulai ya.",
+   "say": "[playful] Cek pengaturannya lalu tekan Mulai, ya."
+  },
+  {
+   "id": "L0010",
+   "text": "Belum ada sesi presensi yang aktif.",
+   "say": "[cheerfully] Belum ada sesi presensi yang aktif."
+  },
+  {
+   "id": "L0011",
+   "text": "Tidak ada sesi presensi yang sedang aktif.",
+   "say": "[cheerfully] Tidak ada sesi presensi yang sedang aktif."
+  },
+  {
+   "id": "L0012",
+   "text": "Praktikan tidak bisa presensi lagi dan meja yang masih dipakai dikosongkan.",
+   "say": "[cheerfully] Praktikan tidak bisa presensi lagi dan meja yang masih dipakai dikosongkan."
+  },
+  {
+   "id": "L0013",
+   "text": "Sesi presensi sudah diakhiri.",
+   "say": "[cheerfully] Sesi presensi sudah diakhiri."
+  },
+  {
+   "id": "L0014",
+   "text": "Semua tugas yang masuk sudah kamu nilai.",
+   "say": "[cheerfully] Semua tugas yang masuk sudah kamu nilai."
+  },
+  {
+   "id": "L0015",
+   "text": "Tinggal tulis isinya ya.",
+   "say": "[playful] Tinggal tulis isinya ya."
+  },
+  {
+   "id": "L0016",
+   "text": "Aku buka form pengumuman dan sudah aku isi kategori, judul, dan isinya dari ucapanmu.",
+   "say": "[cheerfully] Aku buka form pengumuman dan sudah aku isi kategori, judul, dan isinya dari ucapanmu."
+  },
+  {
+   "id": "L0017",
+   "text": "Cek lagi lalu kirim ke Laboran ya.",
+   "say": "[playful] Cek lagi lalu kirim ke Laboran, ya."
+  },
+  {
+   "id": "L0018",
+   "text": "Tidak ada sanggahan nilai yang menunggu.",
+   "say": "[cheerfully] Tidak ada sanggahan nilai yang menunggu."
+  },
+  {
+   "id": "L0019",
+   "text": "Tidak ada pengajuan izin yang menunggu keputusan.",
+   "say": "[cheerfully] Tidak ada pengajuan izin yang menunggu keputusan."
+  },
+  {
+   "id": "L0020",
+   "text": "Selesai!",
+   "say": "[excited] Selesai!"
+  },
+  {
+   "id": "L0021",
+   "text": "Coba cek lagi koneksinya.",
+   "say": "[cheerfully] Coba cek lagi koneksinya."
+  },
+  {
+   "id": "L0022",
+   "text": "Tidak ada rekap nilai yang menunggu validasi.",
+   "say": "[cheerfully] Tidak ada rekap nilai yang menunggu validasi."
+  },
+  {
+   "id": "L0023",
+   "text": "Membuka rekap nilai.",
+   "say": "[cheerfully] Membuka rekap nilai."
+  },
+  {
+   "id": "L0024",
+   "text": "Aku buka menu Laporan.",
+   "say": "[cheerfully] Aku buka menu Laporan."
+  },
+  {
+   "id": "L0025",
+   "text": "Belum ada laporan yang diunduh.",
+   "say": "[cheerfully] Belum ada laporan yang diunduh."
+  },
+  {
+   "id": "L0026",
+   "text": "Tidak ada mahasiswa berisiko saat ini.",
+   "say": "[cheerfully] Tidak ada mahasiswa berisiko saat ini."
+  },
+  {
+   "id": "L0027",
+   "text": "Tidak ada sanggahan yang menunggu keputusan Bapak/Ibu.",
+   "say": "[cheerfully] Tidak ada sanggahan yang menunggu keputusan Bapak/Ibu."
+  },
+  {
+   "id": "L0028",
+   "text": "Untuk mengirim arahan, pilih mahasiswanya dulu di menu Peringatan, lalu tekan \"Hubungi Asisten\".",
+   "say": "[cheerfully] Untuk mengirim arahan, pilih mahasiswanya dulu di menu Peringatan, lalu tekan \"Hubungi Asisten\"."
+  },
+  {
+   "id": "L0029",
+   "text": "Semua rekap nilai sudah tervalidasi.",
+   "say": "[cheerfully] Semua rekap nilai sudah tervalidasi."
+  },
+  {
+   "id": "L0030",
+   "text": "Praktikum mana yang mau divalidasi?",
+   "say": "[curious] Praktikum mana yang mau divalidasi?"
+  },
+  {
+   "id": "L0031",
+   "text": "Putuskan dulu sebelum validasi ya.",
+   "say": "[playful] Putuskan dulu sebelum validasi ya."
+  },
+  {
+   "id": "L0032",
+   "text": "Nilai akan dikunci dan tidak bisa diubah asisten lagi.",
+   "say": "[cheerfully] Nilai akan dikunci dan tidak bisa diubah asisten lagi."
+  },
+  {
+   "id": "L0033",
+   "text": "Berapa laporan kerusakan baru?",
+   "say": "[curious] Berapa laporan kerusakan baru?"
+  },
+  {
+   "id": "L0034",
+   "text": "Berapa meja rusak di Lab Jaringan 1?",
+   "say": "[curious] Berapa meja rusak di Lab Jaringan 1?"
+  },
+  {
+   "id": "L0035",
+   "text": "Tidak ada laporan kerusakan baru.",
+   "say": "[cheerfully] Tidak ada laporan kerusakan baru."
+  },
+  {
+   "id": "L0036",
+   "text": "Yang mana?",
+   "say": "[curious] Yang mana?"
+  },
+  {
+   "id": "L0037",
+   "text": "Sebutkan kode atau judul laporannya ya, misalnya \"buka laporan LK 0012\" atau \"buka laporan monitor mati meja 5\".",
+   "say": "[playful] Sebutkan kode atau judul laporannya ya, misalnya \"buka laporan LK 0012\" atau \"buka laporan monitor mati meja 5\"."
+  },
+  {
+   "id": "L0038",
+   "text": "Tidak ada permintaan ruangan yang menunggu.",
+   "say": "[cheerfully] Tidak ada permintaan ruangan yang menunggu."
+  },
+  {
+   "id": "L0039",
+   "text": "Buat kode akses presensi asisten yang baru?",
+   "say": "[curious] Buat kode akses presensi asisten yang baru?"
+  },
+  {
+   "id": "L0040",
+   "text": "Asisten sudah bisa presensi dengan kode ini.",
+   "say": "[cheerfully] Asisten sudah bisa presensi dengan kode ini."
+  },
+  {
+   "id": "L0041",
+   "text": "Hari ini tidak ada jadwal mengajar asisten.",
+   "say": "[cheerfully] Hari ini tidak ada jadwal mengajar asisten."
+  },
+  {
+   "id": "L0042",
+   "text": "Aku buka halaman presensi asisten untuk menampilkan QR atau membuat kode baru.",
+   "say": "[cheerfully] Aku buka halaman presensi asisten untuk menampilkan QR atau membuat kode baru."
+  },
+  {
+   "id": "L0043",
+   "text": "Aku buka Inventaris.",
+   "say": "[cheerfully] Aku buka Inventaris."
+  },
+  {
+   "id": "L0044",
+   "text": "Pilih lab lalu tekan \"Tambah Perangkat\" ya.",
+   "say": "[playful] Pilih lab lalu tekan \"Tambah Perangkat\", ya."
+  },
+  {
+   "id": "L0045",
+   "text": "Sudah diperbaiki (ditandai lewat Gyro).",
+   "say": "[cheerfully] Sudah diperbaiki (ditandai lewat Gyro)."
+  },
+  {
+   "id": "L0046",
+   "text": "Sedang ditangani (ditandai lewat Gyro).",
+   "say": "[cheerfully] Sedang ditangani (ditandai lewat Gyro)."
+  },
+  {
+   "id": "L0047",
+   "text": "Berapa meja kosong?",
+   "say": "[curious] Berapa meja kosong?"
+  },
+  {
+   "id": "L0048",
+   "text": "Aku buka supaya bisa kamu lihat atau perbarui.",
+   "say": "[cheerfully] Aku buka supaya bisa kamu lihat atau perbarui."
+  },
+  {
+   "id": "L0049",
+   "text": "Aku buka pengumpulannya, pilih berkasnya lalu tekan Kumpulkan ya.",
+   "say": "[playful] Aku buka pengumpulannya, pilih berkasnya lalu tekan Kumpulkan, ya."
+  },
+  {
+   "id": "L0050",
+   "text": "Belum ada sesi presensi yang dibuka asisten.",
+   "say": "[cheerfully] Belum ada sesi presensi yang dibuka asisten."
+  },
+  {
+   "id": "L0051",
+   "text": "Aku kabari kalau sudah dibuka ya.",
+   "say": "[playful] Aku kabari kalau sudah dibuka, ya."
+  },
+  {
+   "id": "L0052",
+   "text": "Aku buka presensinya.",
+   "say": "[cheerfully] Aku buka presensinya."
+  },
+  {
+   "id": "L0053",
+   "text": "Kamu belum terdaftar di praktikum mana pun.",
+   "say": "[cheerfully] Kamu belum terdaftar di praktikum mana pun."
+  },
+  {
+   "id": "L0054",
+   "text": "Mantap, tidak ada tugas yang belum dikumpulkan!",
+   "say": "[excited] Mantap, tidak ada tugas yang belum dikumpulkan!"
+  },
+  {
+   "id": "L0055",
+   "text": "Mau kumpulkan yang mana?",
+   "say": "[curious] Mau kumpulkan yang mana?"
+  },
+  {
+   "id": "L0056",
+   "text": "Semua tugas sudah kamu kumpulkan.",
+   "say": "[cheerfully] Semua tugas sudah kamu kumpulkan."
+  },
+  {
+   "id": "L0057",
+   "text": "Aku buka hasilnya.",
+   "say": "[cheerfully] Aku buka hasilnya."
+  },
+  {
+   "id": "L0058",
+   "text": "Kuis memakai timer, tekan Mulai Kuis kalau sudah siap ya.",
+   "say": "[playful] Kuis memakai timer, tekan Mulai Kuis kalau sudah siap, ya."
+  },
+  {
+   "id": "L0059",
+   "text": "Semangat!",
+   "say": "[excited] Semangat!"
+  },
+  {
+   "id": "L0060",
+   "text": "Membuka pemindai QR presensi.",
+   "say": "[cheerfully] Membuka pemindai QR presensi."
+  },
+  {
+   "id": "L0061",
+   "text": "Belum ada data kehadiran.",
+   "say": "[cheerfully] Belum ada data kehadiran."
+  },
+  {
+   "id": "L0062",
+   "text": "Belum ada nilai yang bisa aku tampilkan.",
+   "say": "[cheerfully] Belum ada nilai yang bisa aku tampilkan."
+  },
+  {
+   "id": "L0063",
+   "text": "Aku buka detail nilainya.",
+   "say": "[cheerfully] Aku buka detail nilainya."
+  },
+  {
+   "id": "L0064",
+   "text": "Tulis alasanmu dengan jelas ya.",
+   "say": "[playful] Tulis alasanmu dengan jelas ya."
+  },
+  {
+   "id": "L0065",
+   "text": "Mau pindah?",
+   "say": "[curious] Mau pindah?"
+  },
+  {
+   "id": "L0066",
+   "text": "Aku buka denahnya.",
+   "say": "[cheerfully] Aku buka denahnya."
+  },
+  {
+   "id": "L0067",
+   "text": "Aku buka denahnya supaya kamu bisa pilih.",
+   "say": "[cheerfully] Aku buka denahnya supaya kamu bisa pilih."
+  },
+  {
+   "id": "L0068",
+   "text": "Aku buka denah meja supaya kamu bisa pilih yang kosong.",
+   "say": "[cheerfully] Aku buka denah meja supaya kamu bisa pilih yang kosong."
+  },
+  {
+   "id": "L0069",
+   "text": "Kamu belum memakai meja.",
+   "say": "[cheerfully] Kamu belum memakai meja."
+  },
+  {
+   "id": "L0070",
+   "text": "Mau pilih meja sekarang?",
+   "say": "[curious] Mau pilih meja sekarang?"
+  },
+  {
+   "id": "L0071",
+   "text": "Meja akan dikosongkan untuk praktikan lain.",
+   "say": "[cheerfully] Meja akan dikosongkan untuk praktikan lain."
+  },
+  {
+   "id": "L0072",
+   "text": "Pastikan berkasmu sudah tersimpan.",
+   "say": "[cheerfully] Pastikan berkasmu sudah tersimpan."
+  },
+  {
+   "id": "L0073",
+   "text": "Kamu belum pernah membuat laporan kerusakan.",
+   "say": "[cheerfully] Kamu belum pernah membuat laporan kerusakan."
+  },
+  {
+   "id": "L0074",
+   "text": "Penilaianmu bersifat anonim.",
+   "say": "[cheerfully] Penilaianmu bersifat anonim."
+  },
+  {
+   "id": "L0075",
+   "text": "Belum ada jadwal ujian praktikum.",
+   "say": "[cheerfully] Belum ada jadwal ujian praktikum."
+  },
+  {
+   "id": "L0076",
+   "text": "Aku buka ujiannya?",
+   "say": "[curious] Aku buka ujiannya?"
+  },
+  {
+   "id": "L0077",
+   "text": "Beres!",
+   "say": "[excited] Beres!"
+  },
+  {
+   "id": "L0078",
+   "text": "Apa yang bisa kamu lakukan?",
+   "say": "[curious] Apa yang bisa kamu lakukan?"
+  },
+  {
+   "id": "L0079",
+   "text": "Jam berapa sekarang?",
+   "say": "[curious] Jam berapa sekarang?"
+  },
+  {
+   "id": "L0080",
+   "text": "Suara tidak dikenali, tapi aku tetap bantu ya.",
+   "say": "[playful] Suara tidak dikenali, tapi aku tetap bantu, ya."
+  },
+  {
+   "id": "L0081",
+   "text": "Mau apa?",
+   "say": "[curious] Mau apa?"
+  },
+  {
+   "id": "L0082",
+   "text": "Mau aku bantu apa?",
+   "say": "[curious] Mau aku bantu apa?"
+  },
+  {
+   "id": "L0083",
+   "text": "Aku tetap bisa menjawab pertanyaan, tapi aksi yang mengubah data aku kunci ya.",
+   "say": "[playful] Aku tetap bisa menjawab pertanyaan, tapi aksi yang mengubah data aku kunci, ya."
+  },
+  {
+   "id": "L0084",
+   "text": "Tapi yang login sekarang akun orang lain, jadi aksi yang mengubah data aku kunci ya.",
+   "say": "[playful] Tapi yang login sekarang akun orang lain, jadi aksi yang mengubah data aku kunci, ya."
+  },
+  {
+   "id": "L0085",
+   "text": "Otakku belum siap dimuat.",
+   "say": "[cheerfully] Otakku belum siap dimuat."
+  },
+  {
+   "id": "L0086",
+   "text": "Coba tutup lalu buka Gyro lagi ya.",
+   "say": "[playful] Coba tutup lalu buka Gyro lagi, ya."
+  },
+  {
+   "id": "L0087",
+   "text": "Oke, aku batalkan.",
+   "say": "[cheerfully] Oke... aku batalkan."
+  },
+  {
+   "id": "L0088",
+   "text": "Maaf, pertanyaan itu di luar kemampuanku.",
+   "say": "[sighs] Maaf, pertanyaan itu di luar kemampuanku."
+  },
+  {
+   "id": "L0089",
+   "text": "Aku hanya bisa membantu urusan praktikum di ITLG Mobile, misalnya jadwal, nilai, presensi, atau tugas.",
+   "say": "[cheerfully] Aku hanya bisa membantu urusan praktikum di ITLG Mobile, misalnya jadwal, nilai, presensi, atau tugas."
+  },
+  {
+   "id": "L0090",
+   "text": "Maaf, aku belum paham maksudnya.",
+   "say": "[sighs] Maaf, aku belum paham maksudnya."
+  },
+  {
+   "id": "L0091",
+   "text": "Bisa diulang dengan kata lain?",
+   "say": "[curious] Bisa diulang dengan kata lain?"
+  },
+  {
+   "id": "L0092",
+   "text": "Hmm, aku belum menangkap maksudmu.",
+   "say": "[thoughtful] Hmm... aku belum menangkap maksudmu."
+  },
+  {
+   "id": "L0093",
+   "text": "Coba sebut fiturnya, misalnya \"jadwal hari ini\".",
+   "say": "[cheerfully] Coba sebut fiturnya, misalnya \"jadwal hari ini\"."
+  },
+  {
+   "id": "L0094",
+   "text": "Pilihan itu sudah kedaluwarsa.",
+   "say": "[cheerfully] Pilihan itu sudah kedaluwarsa."
+  },
+  {
+   "id": "L0095",
+   "text": "Ulangi perintahnya ya.",
+   "say": "[playful] Ulangi perintahnya ya."
+  },
+  {
+   "id": "L0096",
+   "text": "Buka Gyro dari halaman utama peranmu dulu ya, supaya aku bisa membuka fiturnya.",
+   "say": "[playful] Buka Gyro dari halaman utama peranmu dulu ya, supaya aku bisa membuka fiturnya."
+  },
+  {
+   "id": "L0097",
+   "text": "Aku paham maksudmu, tapi fitur itu belum bisa aku jalankan dari sini.",
+   "say": "[cheerfully] Aku paham maksudmu, tapi fitur itu belum bisa aku jalankan dari sini."
+  },
+  {
+   "id": "L0098",
+   "text": "Tidak ada yang perlu dikonfirmasi.",
+   "say": "[cheerfully] Tidak ada yang perlu dikonfirmasi."
+  },
+  {
+   "id": "L0099",
+   "text": "Coba lagi sebentar lagi.",
+   "say": "[cheerfully] Coba lagi sebentar lagi."
+  },
+  {
+   "id": "L0100",
+   "text": "Ada yang bisa aku bantu?",
+   "say": "[curious] Ada yang bisa aku bantu?"
+  },
+  {
+   "id": "L0101",
+   "text": "Halo!",
+   "say": "[excited] Halo!"
+  },
+  {
+   "id": "L0102",
+   "text": "Aku siap bantu nih.",
+   "say": "[playful] Aku siap bantu nih."
+  },
+  {
+   "id": "L0103",
+   "text": "Mau cek apa hari ini?",
+   "say": "[curious] Mau cek apa hari ini?"
+  },
+  {
+   "id": "L0104",
+   "text": "Hai!",
+   "say": "[excited] Hai!"
+  },
+  {
+   "id": "L0105",
+   "text": "Gyro di sini, tinggal bilang aja mau dibantu apa ya!",
+   "say": "[excited] Gyro di sini, tinggal bilang aja mau dibantu apa, ya!"
+  },
+  {
+   "id": "L0106",
+   "text": "Hehe, sama-sama!",
+   "say": "[giggles] Hehe... sama-sama!"
+  },
+  {
+   "id": "L0107",
+   "text": "Semangat terus ya!",
+   "say": "[excited] Semangat terus ya!"
+  },
+  {
+   "id": "L0108",
+   "text": "Siap, senang banget bisa bantu kamu!",
+   "say": "[excited] Siap... senang banget bisa bantu kamu!"
+  },
+  {
+   "id": "L0109",
+   "text": "Sama-sama!",
+   "say": "[excited] Sama-sama!"
+  },
+  {
+   "id": "L0110",
+   "text": "Panggil aku lagi kapan aja ya!",
+   "say": "[excited] Panggil aku lagi kapan aja, ya!"
+  },
+  {
+   "id": "L0111",
+   "text": "Kamu bisa mengetik atau menekan tombol mikrofon lalu bicara.",
+   "say": "[cheerfully] Kamu bisa mengetik atau menekan tombol mikrofon lalu bicara."
+  },
+  {
+   "id": "L0112",
+   "text": "Tekan tombol mikrofon lalu bicara saja.",
+   "say": "[cheerfully] Tekan tombol mikrofon lalu bicara saja."
+  },
+  {
+   "id": "L0113",
+   "text": "Tekan mikrofon dan sebut \"Halo Gyro\" supaya aku kenali.",
+   "say": "[cheerfully] Tekan mikrofon dan sebut \"Halo Gyro\" supaya aku kenali."
+  },
+  {
+   "id": "L0114",
+   "text": "Coba \"Latih Suaraku\" supaya aku hafal.",
+   "say": "[cheerfully] Coba \"Latih Suaraku\" supaya aku hafal."
+  },
+  {
+   "id": "L0115",
+   "text": "Aku Gyro, asisten virtual ITLG Mobile.",
+   "say": "[cheerfully] Aku Gyro, asisten virtual ITLG Mobile."
+  },
+  {
+   "id": "L0116",
+   "text": "Aku bisa mengenali suara tim, membuka fitur sesuai peranmu, dan menjawab dari data praktikum secara langsung.",
+   "say": "[cheerfully] Aku bisa mengenali suara tim, membuka fitur sesuai peranmu, dan menjawab dari data praktikum secara langsung."
+  },
+  {
+   "id": "L0117",
+   "text": "Semua pemrosesan suaraku berjalan di HP ini.",
+   "say": "[cheerfully] Semua pemrosesan suaraku berjalan di HP ini."
+  },
+  {
+   "id": "L0118",
+   "text": "Kenalin, aku Gyro!",
+   "say": "[excited] Kenalin, aku Gyro!"
+  },
+  {
+   "id": "L0119",
+   "text": "Asisten virtual kamu di ITLG Mobile.",
+   "say": "[cheerfully] Asisten virtual kamu di ITLG Mobile."
+  },
+  {
+   "id": "L0120",
+   "text": "Aku bisa kenali suaramu, bantu cek jadwal, nilai, presensi, dan buka fitur yang kamu butuhin!",
+   "say": "[excited] Aku bisa kenali suaramu, bantu cek jadwal, nilai, presensi, dan buka fitur yang kamu butuhin!"
+  },
+  {
+   "id": "L0121",
+   "text": "Aku buka Beranda ya.",
+   "say": "[playful] Aku buka Beranda ya."
+  },
+  {
+   "id": "L0122",
+   "text": "Siap, aku bukakan Beranda sekarang ya!",
+   "say": "[excited] Siap... aku bukakan Beranda sekarang, ya!"
+  },
+  {
+   "id": "L0123",
+   "text": "Membuka Profil.",
+   "say": "[cheerfully] Membuka Profil."
+  },
+  {
+   "id": "L0124",
+   "text": "Oke, kita buka halaman Profil ya!",
+   "say": "[excited] Oke... kita buka halaman Profil, ya!"
+  },
+  {
+   "id": "L0125",
+   "text": "Membuka Notifikasi.",
+   "say": "[cheerfully] Membuka Notifikasi."
+  },
+  {
+   "id": "L0126",
+   "text": "Siap, aku bukakan Notifikasi kamu ya!",
+   "say": "[excited] Siap... aku bukakan Notifikasi kamu, ya!"
+  },
+  {
+   "id": "L0127",
+   "text": "Tidak ada notifikasi baru.",
+   "say": "[cheerfully] Tidak ada notifikasi baru."
+  },
+  {
+   "id": "L0128",
+   "text": "Semua sudah kamu baca.",
+   "say": "[cheerfully] Semua sudah kamu baca."
+  },
+  {
+   "id": "L0129",
+   "text": "Semua notifikasi sudah dibaca kok.",
+   "say": "[playful] Semua notifikasi sudah dibaca kok."
+  },
+  {
+   "id": "L0130",
+   "text": "Semua notifikasi sudah ditandai dibaca.",
+   "say": "[cheerfully] Semua notifikasi sudah ditandai dibaca."
+  },
+  {
+   "id": "L0131",
+   "text": "Aku buka halaman Ubah Kata Sandi.",
+   "say": "[cheerfully] Aku buka halaman Ubah Kata Sandi."
+  },
+  {
+   "id": "L0132",
+   "text": "Demi keamanan, kata sandi tetap kamu ketik sendiri ya.",
+   "say": "[playful] Demi keamanan, kata sandi tetap kamu ketik sendiri, ya."
+  },
+  {
+   "id": "L0133",
+   "text": "Yakin mau keluar dari akun?",
+   "say": "[curious] Yakin mau keluar dari akun?"
+  },
+  {
+   "id": "L0134",
+   "text": "Kamu perlu login lagi untuk masuk.",
+   "say": "[cheerfully] Kamu perlu login lagi untuk masuk."
+  },
+  {
+   "id": "L0135",
+   "text": "Sampai jumpa!",
+   "say": "[excited] Sampai jumpa!"
+  },
+  {
+   "id": "L0136",
+   "text": "Ayo latih suaramu supaya aku makin hafal.",
+   "say": "[cheerfully] Ayo latih suaramu supaya aku makin hafal."
+  },
+  {
+   "id": "L0137",
+   "text": "Aku buka halamannya.",
+   "say": "[cheerfully] Aku buka halamannya."
+  },
+  {
+   "id": "L0138",
+   "text": "Oke.",
+   "say": "[cheerfully] Oke."
+  },
+  {
+   "id": "L0139",
+   "text": "Siap, nggak jadi ya.",
+   "say": "[excited] Siap... nggak jadi ya."
+  },
+  {
+   "id": "L0140",
+   "text": "Tidak ada yang sedang menunggu konfirmasi.",
+   "say": "[cheerfully] Tidak ada yang sedang menunggu konfirmasi."
+  },
+  {
+   "id": "L0141",
+   "text": "Tips dariku: 1.",
+   "say": "[cheerfully] Tips dariku: 1."
+  },
+  {
+   "id": "L0142",
+   "text": "Baca modul sebelum praktikum.",
+   "say": "[cheerfully] Baca modul sebelum praktikum."
+  },
+  {
+   "id": "L0143",
+   "text": "Catat error yang sering muncul beserta solusinya.",
+   "say": "[cheerfully] Catat error yang sering muncul beserta solusinya."
+  },
+  {
+   "id": "L0144",
+   "text": "Cicil tugas, jangan mepet deadline.",
+   "say": "[cheerfully] Cicil tugas, jangan mepet deadline."
+  },
+  {
+   "id": "L0145",
+   "text": "Tanyakan ke asisten kalau buntu lebih dari 15 menit.",
+   "say": "[cheerfully] Tanyakan ke asisten kalau buntu lebih dari 15 menit."
+  },
+  {
+   "id": "L0146",
+   "text": "Tips dariku.",
+   "say": "[cheerfully] Tips dariku."
+  },
+  {
+   "id": "L0147",
+   "text": "Satu, baca modul sebelum praktikum.",
+   "say": "[cheerfully] Satu, baca modul sebelum praktikum."
+  },
+  {
+   "id": "L0148",
+   "text": "Dua, catat error dan solusinya.",
+   "say": "[cheerfully] Dua, catat error dan solusinya."
+  },
+  {
+   "id": "L0149",
+   "text": "Tiga, cicil tugas jangan mepet deadline.",
+   "say": "[cheerfully] Tiga, cicil tugas jangan mepet deadline."
+  },
+  {
+   "id": "L0150",
+   "text": "Empat, tanya asisten kalau buntu.",
+   "say": "[cheerfully] Empat, tanya asisten kalau buntu."
+  },
+  {
+   "id": "L0151",
+   "text": "Istirahat sebentar nggak apa-apa.",
+   "say": "[cheerfully] Istirahat sebentar nggak apa-apa."
+  },
+  {
+   "id": "L0152",
+   "text": "Minum air, tarik napas, lalu lanjut pelan-pelan ya.",
+   "say": "[playful] Minum air, tarik napas, lalu lanjut pelan-pelan, ya."
+  },
+  {
+   "id": "L0153",
+   "text": "Satu langkah kecil tetap kemajuan.",
+   "say": "[cheerfully] Satu langkah kecil tetap kemajuan."
+  },
+  {
+   "id": "L0154",
+   "text": "Aku temani.",
+   "say": "[cheerfully] Aku temani."
+  },
+  {
+   "id": "L0155",
+   "text": "Hore!",
+   "say": "[excited] Hore!"
+  },
+  {
+   "id": "L0156",
+   "text": "Lihat aku lompat!",
+   "say": "[excited] Lihat aku lompat!"
+  },
+  {
+   "id": "L0157",
+   "text": "Kenapa programmer suka gelap?",
+   "say": "[curious] Kenapa programmer suka gelap?"
+  },
+  {
+   "id": "L0158",
+   "text": "Karena light mode bikin bug-nya kelihatan.",
+   "say": "[cheerfully] Karena light mode bikin bug-nya kelihatan."
+  },
+  {
+   "id": "L0159",
+   "text": "Karena light mode bikin bugnya kelihatan.",
+   "say": "[cheerfully] Karena light mode bikin bugnya kelihatan."
+  },
+  {
+   "id": "L0160",
+   "text": "Aku baik dan siap bantu!",
+   "say": "[excited] Aku baik dan siap bantu!"
+  },
+  {
+   "id": "L0161",
+   "text": "Kamu sendiri gimana?",
+   "say": "[curious] Kamu sendiri gimana?"
+  },
+  {
+   "id": "L0162",
+   "text": "Ilmu yang dicicil tiap hari jauh lebih kuat daripada belajar semalam suntuk.",
+   "say": "[cheerfully] Ilmu yang dicicil tiap hari jauh lebih kuat daripada belajar semalam suntuk."
+  },
+  {
+   "id": "L0163",
+   "text": "Gas!",
+   "say": "[excited] Gas!"
+  },
+  {
+   "id": "L0164",
+   "text": "Hehe, makasih sudah ngobrol sama aku!",
+   "say": "[giggles] Hehe... makasih sudah ngobrol sama aku!"
+  },
+  {
+   "id": "L0165",
+   "text": "Aku senang ditemani.",
+   "say": "[cheerfully] Aku senang ditemani."
+  },
+  {
+   "id": "L0166",
+   "text": "Ada fitur yang mau dibuka?",
+   "say": "[curious] Ada fitur yang mau dibuka?"
+  },
+  {
+   "id": "L0167",
+   "text": "Belum ada jadwal praktikum minggu ini.",
+   "say": "[cheerfully] Belum ada jadwal praktikum minggu ini."
+  },
+  {
+   "id": "L0168",
+   "text": "Jadwal per sesinya ada di kartu ini.",
+   "say": "[cheerfully] Jadwal per sesinya ada di kartu ini."
+  },
+  {
+   "id": "L0169",
+   "text": "Belum ada pengumuman baru.",
+   "say": "[cheerfully] Belum ada pengumuman baru."
+  },
+  {
+   "id": "L0170",
+   "text": "Ada lagi?",
+   "say": "[curious] Ada lagi?"
+  },
+  {
+   "id": "L0171",
+   "text": "Aku Gyro, mau aku bantu apa hari ini?",
+   "say": "[curious] Aku Gyro, mau aku bantu apa hari ini?"
+  },
+  {
+   "id": "L0172",
+   "text": "Senang ketemu kamu lagi nih.",
+   "say": "[playful] Senang ketemu kamu lagi nih."
+  },
+  {
+   "id": "L0173",
+   "text": "Mau cek apa?",
+   "say": "[curious] Mau cek apa?"
+  },
+  {
+   "id": "L0174",
+   "text": "Selamat pagi!",
+   "say": "[excited] Selamat pagi!"
+  },
+  {
+   "id": "L0175",
+   "text": "Gyro siap bantu nih!",
+   "say": "[excited] Gyro siap bantu nih!"
+  },
+  {
+   "id": "L0176",
+   "text": "Selamat siang!",
+   "say": "[excited] Selamat siang!"
+  },
+  {
+   "id": "L0177",
+   "text": "Selamat sore!",
+   "say": "[excited] Selamat sore!"
+  },
+  {
+   "id": "L0178",
+   "text": "Selamat malam!",
+   "say": "[excited] Selamat malam!"
+  },
+  {
+   "id": "L0179",
+   "text": "Sebentar ya, aku lagi fokus...",
+   "say": "[playful] Sebentar ya, aku lagi fokus..."
+  },
+  {
+   "id": "L0180",
+   "text": "Hehe, makasih udah dielus!",
+   "say": "[giggles] Hehe... makasih udah dielus!"
+  },
+  {
+   "id": "L0181",
+   "text": "Hehe, makasih ya udah dielus!",
+   "say": "[giggles] Hehe... makasih ya udah dielus!"
+  },
+  {
+   "id": "L0182",
+   "text": "Wah, nyaman banget dielus, hehe, makasih ya!",
+   "say": "[excited] Wah... nyaman banget dielus, hehe, makasih, ya!"
+  },
+  {
+   "id": "L0183",
+   "text": "Hihi, geli tau!",
+   "say": "[giggles] Hihi... geli tau!"
+  },
+  {
+   "id": "L0184",
+   "text": "Hehe, jangan gelitikin aku dong, geli!",
+   "say": "[giggles] Hehe... jangan gelitikin aku dong, geli!"
+  },
+  {
+   "id": "L0185",
+   "text": "Eh!",
+   "say": "[excited] Eh!"
+  },
+  {
+   "id": "L0186",
+   "text": "Kaget aku...",
+   "say": "[cheerfully] Kaget aku..."
+  },
+  {
+   "id": "L0187",
+   "text": "Eits!",
+   "say": "[excited] Eits!"
+  },
+  {
+   "id": "L0188",
+   "text": "Kaget aku, hehe.",
+   "say": "[cheerfully] Kaget aku, hehe."
+  },
+  {
+   "id": "L0189",
+   "text": "Aduh, pelan-pelan dong coleknya!",
+   "say": "[thoughtful] Aduh... pelan-pelan dong coleknya!"
+  },
+  {
+   "id": "L0190",
+   "text": "Yeay!",
+   "say": "[excited] Yeay!"
+  },
+  {
+   "id": "L0191",
+   "text": "Seneng banget diajak main!",
+   "say": "[excited] Seneng banget diajak main!"
+  },
+  {
+   "id": "L0192",
+   "text": "Senang banget diajak main!",
+   "say": "[excited] Senang banget diajak main!"
+  },
+  {
+   "id": "L0193",
+   "text": "Asik!",
+   "say": "[excited] Asik!"
+  },
+  {
+   "id": "L0194",
+   "text": "Aku jadi makin semangat nih!",
+   "say": "[excited] Aku jadi makin semangat nih!"
+  },
+  {
+   "id": "L0195",
+   "text": "Eh, kaget!",
+   "say": "[excited] Eh... kaget!"
+  },
+  {
+   "id": "L0196",
+   "text": "Wah!",
+   "say": "[excited] Wah!"
+  },
+  {
+   "id": "L0197",
+   "text": "Bikin kaget aja nih, hehe.",
+   "say": "[playful] Bikin kaget aja nih, hehe."
+  },
+  {
+   "id": "L0198",
+   "text": "Hmph!",
+   "say": "[pouty] Hmph!"
+  },
+  {
+   "id": "L0199",
+   "text": "Jangan diganggu terus dong!",
+   "say": "[excited] Jangan diganggu terus dong!"
+  },
+  {
+   "id": "L0200",
+   "text": "Jangan dijailin terus dong.",
+   "say": "[playful] Jangan dijailin terus dong."
+  },
+  {
+   "id": "L0201",
+   "text": "Ih, jangan diganggu terus dong, nanti aku ngambek nih.",
+   "say": "[pouty] Ih, jangan diganggu terus dong, nanti aku ngambek, nih."
+  },
+  {
+   "id": "L0202",
+   "text": "Halo lagi!",
+   "say": "[excited] Halo lagi!"
+  },
+  {
+   "id": "L0203",
+   "text": "Ada yang mau dibantu?",
+   "say": "[curious] Ada yang mau dibantu?"
+  },
+  {
+   "id": "L0204",
+   "text": "Aku dengerin kok, lanjut aja...",
+   "say": "[playful] Aku dengerin kok, lanjut aja..."
+  },
+  {
+   "id": "L0205",
+   "text": "Aku butuh izin mikrofon untuk mendengar suaramu.",
+   "say": "[cheerfully] Aku butuh izin mikrofon untuk mendengar suaramu."
+  },
+  {
+   "id": "L0206",
+   "text": "Aktifkan di pengaturan aplikasi, ya.",
+   "say": "[playful] Aktifkan di pengaturan aplikasi, ya."
+  },
+  {
+   "id": "L0207",
+   "text": "Sebut \"Halo Gyro, ini aku\" supaya aku kenali suaramu...",
+   "say": "[cheerfully] Sebut \"Halo Gyro, ini aku\" supaya aku kenali suaramu..."
+  },
+  {
+   "id": "L0208",
+   "text": "Aku tidak mendengar suara.",
+   "say": "[cheerfully] Aku tidak mendengar suara."
+  },
+  {
+   "id": "L0209",
+   "text": "Coba lagi lebih dekat ke HP ya.",
+   "say": "[playful] Coba lagi lebih dekat ke HP, ya."
+  },
+  {
+   "id": "L0210",
+   "text": "Mengenali suaramu...",
+   "say": "[cheerfully] Mengenali suaramu..."
+  },
+  {
+   "id": "L0211",
+   "text": "Suaranya terlalu pendek.",
+   "say": "[cheerfully] Suaranya terlalu pendek."
+  },
+  {
+   "id": "L0212",
+   "text": "Coba ucapkan kalimat yang lebih panjang ya.",
+   "say": "[playful] Coba ucapkan kalimat yang lebih panjang, ya."
+  },
+  {
+   "id": "L0213",
+   "text": "Aku mendengarkan...",
+   "say": "[cheerfully] Aku mendengarkan..."
+  },
+  {
+   "id": "L0214",
+   "text": "Diam 5 detik atau tekan mikrofon kalau sudah selesai.",
+   "say": "[cheerfully] Diam 5 detik atau tekan mikrofon kalau sudah selesai."
+  },
+  {
+   "id": "L0215",
+   "text": "Pengenal ucapan di HP ini belum siap.",
+   "say": "[cheerfully] Pengenal ucapan di HP ini belum siap."
+  },
+  {
+   "id": "L0216",
+   "text": "Pastikan aplikasi Google terpasang dan izin mikrofon aktif.",
+   "say": "[cheerfully] Pastikan aplikasi Google terpasang dan izin mikrofon aktif."
+  },
+  {
+   "id": "L0217",
+   "text": "Sementara itu kamu bisa mengetik.",
+   "say": "[cheerfully] Sementara itu kamu bisa mengetik."
+  },
+  {
+   "id": "L0218",
+   "text": "Aku belum menangkap ucapanmu.",
+   "say": "[cheerfully] Aku belum menangkap ucapanmu."
+  },
+  {
+   "id": "L0219",
+   "text": "Tekan mikrofon lagi ya.",
+   "say": "[playful] Tekan mikrofon lagi ya."
+  },
+  {
+   "id": "L0220",
+   "text": "Maaf, ada yang error saat aku memproses perintahmu.",
+   "say": "[sighs] Maaf, ada yang error saat aku memproses perintahmu."
+  },
+  {
+   "id": "L0221",
+   "text": "Hmm, aku cek dulu ya...",
+   "say": "[thoughtful] Hmm... aku cek dulu ya..."
+  },
+  {
+   "id": "L0222",
+   "text": "Sebentar, aku carikan...",
+   "say": "[cheerfully] Sebentar, aku carikan..."
+  },
+  {
+   "id": "L0223",
+   "text": "Oke, aku proses...",
+   "say": "[cheerfully] Oke... aku proses..."
+  },
+  {
+   "id": "L0224",
+   "text": "Hmm, yang mana?",
+   "say": "[thoughtful] Hmm... yang mana?"
+  },
+  {
+   "id": "L0225",
+   "text": "Nah, ketemu!",
+   "say": "[excited] Nah... ketemu!"
+  },
+  {
+   "id": "L0226",
+   "text": "Bilang \"ya\" atau \"batal\" ya.",
+   "say": "[playful] Bilang \"ya\" atau \"batal\" ya."
+  },
+  {
+   "id": "L0227",
+   "text": "Maaf, ada yang error saat aku memproses pilihanmu.",
+   "say": "[sighs] Maaf, ada yang error saat aku memproses pilihanmu."
+  },
+  {
+   "id": "L0228",
+   "text": "Suaramu belum dicek di sesi ini.",
+   "say": "[cheerfully] Suaramu belum dicek di sesi ini."
+  },
+  {
+   "id": "L0229",
+   "text": "Tekan mikrofon dan sebut \"Halo Gyro\".",
+   "say": "[cheerfully] Tekan mikrofon dan sebut \"Halo Gyro\"."
+  },
+  {
+   "id": "L0230",
+   "text": "Suara terakhir tidak dikenali.",
+   "say": "[cheerfully] Suara terakhir tidak dikenali."
+  },
+  {
+   "id": "L0231",
+   "text": "Pengenalan suara dipakai untuk menyapa dan mengunci aksi bila suara bukan pemilik akun.",
+   "say": "[cheerfully] Pengenalan suara dipakai untuk menyapa dan mengunci aksi bila suara bukan pemilik akun."
+  },
+  {
+   "id": "L0232",
+   "text": "Ini bukan pengganti kata sandi.",
+   "say": "[cheerfully] Ini bukan pengganti kata sandi."
+  },
+  {
+   "id": "L0233",
+   "text": "Ini suaraku, gimana, udah pas dan lucu kan?",
+   "say": "[curious] Ini suaraku, gimana, udah pas dan lucu kan?"
+  },
+  {
+   "id": "L0234",
+   "text": "Aku Gyro, siap bantu praktikum kamu hari ini!",
+   "say": "[excited] Aku Gyro, siap bantu praktikum kamu hari ini!"
+  },
+  {
+   "id": "L0235",
+   "text": "Tersimpan di HP ini saja (30 aksi terakhir).",
+   "say": "[cheerfully] Tersimpan di HP ini saja (30 aksi terakhir)."
+  },
+  {
+   "id": "L0236",
+   "text": "Belum ada aksi dari Gyro.",
+   "say": "[cheerfully] Belum ada aksi dari Gyro."
+  },
+  {
+   "id": "L0237",
+   "text": "Sudah aku tampilkan di layar ya!",
+   "say": "[excited] Sudah aku tampilkan di layar, ya!"
+  },
+  {
+   "id": "L0238",
+   "text": "Ini dia, cek di layar ya!",
+   "say": "[excited] Ini dia, cek di layar, ya!"
+  },
+  {
+   "id": "L0239",
+   "text": "Nah, ketemu! Lihat di layar ya.",
+   "say": "[excited] Nah... ketemu! Lihat di layar, ya."
+  },
+  {
+   "id": "L0240",
+   "text": "Coba cek di layar dulu ya.",
+   "say": "[playful] Coba cek di layar dulu, ya."
+  }
+ ]
+}

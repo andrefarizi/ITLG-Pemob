@@ -11,6 +11,7 @@ import 'package:speech_to_text/speech_recognition_error.dart';
 import 'package:speech_to_text/speech_recognition_result.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
+import 'gyro_eleven.dart';
 
 /// Pilihan karakter suara Gyro yang bisa disesuaikan pengguna.
 enum GyroVoiceStyle {
@@ -925,6 +926,13 @@ class GyroMouth extends ChangeNotifier {
     });
 
     try {
+      // Suara ElevenLabs (Omar J) bila tersedia; gagal/offline → suara HP.
+      final viaEleven = await GyroElevenVoice.instance.speak(
+        text,
+        tone: tone,
+        stillWanted: () => token == _speakToken && !_muted,
+      );
+      if (viaEleven) return;
       for (var i = 0; i < clauses.length; i++) {
         if (token != _speakToken || _muted) break;
         final clause = clauses[i];
@@ -995,6 +1003,7 @@ class GyroMouth extends ChangeNotifier {
     _speakToken++;
     _envelope?.cancel();
     _envelope = null;
+    await GyroElevenVoice.instance.stop();
     for (final w in _nativeWaiters.values) {
       if (!w.isCompleted) w.complete();
     }
