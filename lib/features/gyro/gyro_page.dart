@@ -5,12 +5,26 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/widgets/itlg_ui.dart';
+import '../auth/auth_controller.dart';
+import 'agent/gyro_action_log.dart';
+import 'agent/gyro_agent.dart';
+import 'agent/gyro_assets.dart';
+import 'agent/gyro_common.dart';
+import 'agent/gyro_speech.dart';
+import 'agent/gyro_types.dart';
+import 'gyro_latih_suara_page.dart';
 import 'gyro_replies.dart';
+import 'voice/gyro_voice_service.dart';
 import 'widgets/gyro_mascot_view.dart';
+import 'widgets/gyro_style.dart';
+import 'widgets/gyro_trace_overlay.dart';
+import 'widgets/gyro_widgets.dart';
 
-/// Halaman asisten virtual Tanya Gyro.
+/// Halaman asisten virtual Tanya Gyro (mode suara + teks).
 class GyroPage extends StatefulWidget {
-  const GyroPage({super.key});
+  /// Langsung mulai mendengarkan saat halaman dibuka.
+  final bool startListening;
+  const GyroPage({super.key, this.startListening = false});
 
   @override
   State<GyroPage> createState() => _GyroPageState();
@@ -19,11 +33,15 @@ class GyroPage extends StatefulWidget {
 class _ChatMessage {
   final bool fromUser;
   String text;
-  _ChatMessage({required this.fromUser, required this.text});
+  final GyroReply? reply;
+  _ChatMessage({required this.fromUser, required this.text, this.reply});
 }
+
+enum _Ear { off, voiceId, command }
 
 class _GyroPageState extends State<GyroPage> with WidgetsBindingObserver {
   final GyroMascotController _mascot = GyroMascotController();
+  final GyroAgent _agent = GyroAgent();
   final TextEditingController _input = TextEditingController();
   final FocusNode _focus = FocusNode();
   final ScrollController _scroll = ScrollController();
@@ -33,15 +51,28 @@ class _GyroPageState extends State<GyroPage> with WidgetsBindingObserver {
   String _bubble = GyroReplies.greeting;
   bool _busy = false; // sedang berpikir / menjawab
   bool _showTyping = false;
+  _Ear _ear = _Ear.off;
+  double _level = 0;
+  bool _hasText = false;
   Timer? _bubbleReset;
   Timer? _stream;
   int _session = 0;
+  DateTime _lastTouchVoiceAt = DateTime.fromMillisecondsSinceEpoch(0);
+  final math.Random _rnd = math.Random();
 
   bool get _chatMode => _messages.isNotEmpty;
+  bool get _listening => _ear != _Ear.off;
 
-  String get _restingBubble => _chatMode
-      ? 'Ada lagi yang mau kamu tanyakan?'
-      : GyroReplies.greeting;
+  String get _restingBubble => _chatMode ? 'Ada lagi?' : GyroReplies.greeting;
+
+  List<String> get _suggestions {
+    for (var i = _messages.length - 1; i >= 0; i--) {
+      final r = _messages[i].reply;
+      if (r != null && r.suggestions.isNotEmpty) return r.suggestions;
+      if (r != null) break;
+    }
+    return _agent.starterSuggestions;
+  }
 
   @override
   void initState() {
@@ -50,6 +81,37 @@ class _GyroPageState extends State<GyroPage> with WidgetsBindingObserver {
     _mascot.onMoodChanged = _onMascotMood;
     _mascot.onTouched = _onMascotTouched;
     _focus.addListener(_onFocusChanged);
+    GyroAssets.instance.warmUp();
+    GyroMouth.instance.init();
+    final v = GyroVoiceService.instance;
+    if (v.hasFreshIdentity) _agent.voice = v.lastMatch;
+    _bubble = 'Halo, ${_agent.callName}!';
+    if (widget.startListening) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _onMicTap());
+    } else {
+      Future<void>.delayed(
+        const Duration(milliseconds: 420),
+        _speakOpeningGreeting,
+      );
+    }
+  }
+
+  Future<void> _speakOpeningGreeting() async {
+    if (!mounted || _busy || _listening || _messages.isNotEmpty) return;
+    final name = _agent.callName;
+    final greetTime = GyroCommon.greetingByTime();
+    final lines = <String>[
+      'Halo $name! Aku Gyro, mau aku bantu apa hari ini?',
+      'Hai $name! Senang ketemu kamu lagi nih. Mau cek apa?',
+      '$greetTime $name! Gyro siap bantu nih!',
+    ];
+    final spoken = lines[_rnd.nextInt(lines.length)];
+    await GyroMouth.instance.speak(
+      spoken,
+      tone: GyroVoiceTone.cheerful,
+      onWord: (s) => _mascot.word(s),
+      onLevel: (l) => _mascot.voice(l, fromGyro: true),
+    );
   }
 
   @override
@@ -57,6 +119,9 @@ class _GyroPageState extends State<GyroPage> with WidgetsBindingObserver {
     _session++;
     _bubbleReset?.cancel();
     _stream?.cancel();
+    GyroEars.instance.cancel();
+    GyroVoiceService.instance.cancel();
+    GyroMouth.instance.stop();
     WidgetsBinding.instance.removeObserver(this);
     _focus.removeListener(_onFocusChanged);
     _focus.dispose();
@@ -72,10 +137,14 @@ class _GyroPageState extends State<GyroPage> with WidgetsBindingObserver {
     } else if (state == AppLifecycleState.paused ||
         state == AppLifecycleState.hidden) {
       _mascot.pause();
+      _stopListening();
+      GyroMouth.instance.stop();
     }
   }
 
-  // Event maskot
+  // ---------------------------------------------------------------------------
+  // Maskot
+  // ---------------------------------------------------------------------------
 
   void _setMood(GyroMood mood) {
     _mascot.setMood(mood);
@@ -90,45 +159,106 @@ class _GyroPageState extends State<GyroPage> with WidgetsBindingObserver {
   void _onMascotTouched(String part, GyroMood? mood) {
     if (!mounted) return;
     String text;
+    String? spoken;
+    var tone = GyroVoiceTone.playful;
     if (part == 'busy') {
-      text = 'Sebentar ya, aku lagi fokus jawab...';
+      text = 'Sebentar ya, aku lagi fokus...';
     } else {
       switch (mood) {
         case GyroMood.pat:
           text = 'Hehe, makasih udah dielus!';
+          spoken = _rnd.nextBool()
+              ? 'Hehe, makasih ya udah dielus!'
+              : 'Wah, nyaman banget dielus, hehe, makasih ya!';
           break;
         case GyroMood.giggle:
           text = 'Hihi, geli tau!';
+          spoken = _rnd.nextBool()
+              ? 'Hihi, geli tau!'
+              : 'Hehe, jangan gelitikin aku dong, geli!';
           break;
         case GyroMood.poke:
           text = 'Eh! Kaget aku...';
+          spoken = _rnd.nextBool()
+              ? 'Eits! Kaget aku, hehe.'
+              : 'Aduh, pelan-pelan dong coleknya!';
           break;
         case GyroMood.happy:
           text = 'Yeay! Seneng banget diajak main!';
+          spoken = _rnd.nextBool()
+              ? 'Yeay! Senang banget diajak main!'
+              : 'Asik! Aku jadi makin semangat nih!';
+          tone = GyroVoiceTone.cheerful;
+          break;
+        case GyroMood.surprised:
+          text = 'Eh, kaget!';
+          spoken = 'Wah! Bikin kaget aja nih, hehe.';
+          break;
+        case GyroMood.salute:
+          text = 'Hai!';
+          spoken = 'Hai! Gyro siap bantu nih!';
+          tone = GyroVoiceTone.cheerful;
+          break;
+        case GyroMood.angry:
+          text = 'Hmph! Jangan diganggu terus dong!';
+          spoken = _rnd.nextBool()
+              ? 'Hmph! Jangan dijailin terus dong.'
+              : 'Ih, jangan diganggu terus dong, nanti aku ngambek nih.';
+          tone = GyroVoiceTone.pouty;
           break;
         default:
           text = 'Halo lagi!';
+          spoken = 'Halo lagi! Ada yang mau dibantu?';
+          tone = GyroVoiceTone.cheerful;
       }
     }
     _showBubble(text, resetAfter: const Duration(milliseconds: 2600));
+
+    final now = DateTime.now();
+    if (spoken != null &&
+        !_busy &&
+        !_listening &&
+        now.difference(_lastTouchVoiceAt).inMilliseconds >= 450) {
+      _lastTouchVoiceAt = now;
+      unawaited(
+        GyroMouth.instance.speak(
+          spoken,
+          tone: tone,
+          onWord: (s) => _mascot.word(s),
+          onLevel: (l) => _mascot.voice(l, fromGyro: true),
+        ),
+      );
+    }
   }
 
   void _showBubble(String text, {Duration? resetAfter}) {
     _bubbleReset?.cancel();
+    if (!mounted) return;
     setState(() => _bubble = text);
     if (resetAfter != null) {
       _bubbleReset = Timer(resetAfter, () {
-        if (!mounted || _busy) return;
+        if (!mounted || _busy || _listening) return;
         setState(() => _bubble = _restingBubble);
       });
     }
   }
 
-  // Input
+  void _onLevel(double level) {
+    _mascot.voice(level);
+    if (!mounted) return;
+    if ((level - _level).abs() > 0.04 || level == 0)
+      setState(() => _level = level);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Input teks
+  // ---------------------------------------------------------------------------
 
   void _onInputChanged(String text) {
-    if (_busy) return;
-    if (text.trim().isNotEmpty) {
+    final has = text.trim().isNotEmpty;
+    if (has != _hasText) setState(() => _hasText = has);
+    if (_busy || _listening) return;
+    if (has) {
       if (_mood != GyroMood.listening) {
         _setMood(GyroMood.listening);
         _showBubble('Aku dengerin kok, lanjut aja...');
@@ -141,83 +271,768 @@ class _GyroPageState extends State<GyroPage> with WidgetsBindingObserver {
   }
 
   void _onFocusChanged() {
-    if (!_focus.hasFocus && _input.text.trim().isEmpty && !_busy) {
+    if (!_focus.hasFocus &&
+        _input.text.trim().isEmpty &&
+        !_busy &&
+        !_listening) {
       if (_mood == GyroMood.listening) _setMood(GyroMood.idle);
     }
     if (mounted) setState(() {});
   }
 
-  Future<void> _send([String? preset]) async {
+  // ---------------------------------------------------------------------------
+  // Suara
+  // ---------------------------------------------------------------------------
+
+  Future<void> _onMicTap() async {
+    if (_listening) {
+      await _stopListening();
+      return;
+    }
+    if (_busy) return;
+    _focus.unfocus();
+    await GyroMouth.instance.stop();
+    final voice = GyroVoiceService.instance;
+    if (!voice.hasFreshIdentity) {
+      final ok = await _identifyVoice();
+      if (!ok || !mounted) return;
+      // setelah sapaan, langsung dengarkan perintah
+      await _listenCommand();
+    } else {
+      await _listenCommand();
+    }
+  }
+
+  /// Tekan lama mikrofon = kenali ulang suara.
+  Future<void> _onMicLongPress() async {
+    if (_busy || _listening) return;
+    GyroVoiceService.instance.forgetSession();
+    final ok = await _identifyVoice();
+    if (ok && mounted) await _listenCommand();
+  }
+
+  Future<void> _stopListening() async {
+    final ear = _ear;
+    if (ear == _Ear.command) await GyroEars.instance.stop();
+    if (ear == _Ear.voiceId) await GyroVoiceService.instance.cancel();
+    if (mounted) setState(() => _ear = _Ear.off);
+    _onLevel(0);
+  }
+
+  /// Rekam ±3 detik untuk mengenali siapa yang bicara.
+  Future<bool> _identifyVoice() async {
+    final voice = GyroVoiceService.instance;
+    final allowed = await voice.hasPermission();
+    if (!mounted) return false;
+    if (!allowed) {
+      _addGyroReply(
+        const GyroReply(
+          'Aku butuh izin mikrofon untuk mendengar suaramu. '
+          'Aktifkan di pengaturan aplikasi, ya.',
+        ),
+      );
+      return false;
+    }
+    setState(() => _ear = _Ear.voiceId);
+    _setMood(GyroMood.listening);
+    _showBubble('Sebut "Halo Gyro, ini aku" supaya aku kenali suaramu...');
+    final capture = await voice.captureUtterance(onLevel: _onLevel);
+    if (!mounted) return false;
+    final cancelled = _ear != _Ear.voiceId;
+    setState(() => _ear = _Ear.off);
+    if (cancelled) return false;
+    if (capture == null) {
+      _setMood(GyroMood.idle);
+      _showBubble(
+        'Aku tidak mendengar suara. Coba lagi lebih dekat ke HP ya.',
+        resetAfter: const Duration(seconds: 4),
+      );
+      return false;
+    }
+    setState(() => _busy = true);
+    _setMood(GyroMood.thinking);
+    _showBubble('Mengenali suaramu...');
+    final result = await voice.identify(capture.pcm);
+    if (!mounted) return false;
+    setState(() => _busy = false);
+    if (result == null) {
+      _setMood(GyroMood.idle);
+      _showBubble(
+        'Suaranya terlalu pendek. Coba ucapkan kalimat yang lebih panjang ya.',
+        resetAfter: const Duration(seconds: 4),
+      );
+      return false;
+    }
+    _agent.voice = result.match;
+    await voice.maybeAdapt(
+      result,
+      accountIdentifier: AuthController.instance.userIdentifier,
+    );
+    final greet = _agent.greetVoice(result.match);
+    await _deliver(greet);
+    return mounted;
+  }
+
+  /// Dengarkan satu perintah (speech-to-text bahasa Indonesia).
+  Future<void> _listenCommand() async {
+    if (!mounted) return;
+    setState(() => _ear = _Ear.command);
+    _setMood(GyroMood.listening);
+    _showBubble(
+      'Aku mendengarkan... Diam 5 detik atau tekan mikrofon kalau sudah selesai.',
+    );
+    final text = await GyroEars.instance.listenOnce(
+      onPartial: (p) {
+        if (mounted && p.isNotEmpty) _showBubble('"$p"');
+      },
+      onLevel: _onLevel,
+    );
+    if (!mounted) return;
+    final cancelled = _ear != _Ear.command;
+    setState(() => _ear = _Ear.off);
+    if (cancelled) return;
+    if (text == null || text.trim().isEmpty) {
+      if (!GyroEars.instance.isAvailable) {
+        _addGyroReply(
+          const GyroReply(
+            'Pengenal ucapan di HP ini belum siap. Pastikan aplikasi Google terpasang dan izin mikrofon aktif. '
+            'Sementara itu kamu bisa mengetik.',
+          ),
+        );
+        return;
+      }
+      _setMood(GyroMood.idle);
+      _showBubble(
+        'Aku belum menangkap ucapanmu. Tekan mikrofon lagi ya.',
+        resetAfter: const Duration(seconds: 4),
+      );
+      return;
+    }
+    await _send(preset: text, fromVoice: true);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Percakapan
+  // ---------------------------------------------------------------------------
+
+  Future<void> _send({String? preset, bool fromVoice = false}) async {
     final text = (preset ?? _input.text).trim();
     if (text.isEmpty || _busy) return;
     final session = _session;
     bool alive() => mounted && session == _session;
 
-    final reply = GyroReplies.answer(text);
     _input.clear();
+    _hasText = false;
     _bubbleReset?.cancel();
+    await GyroMouth.instance.stop();
+    if (!mounted) return;
     setState(() {
       _messages.add(_ChatMessage(fromUser: true, text: text));
       _busy = true;
       _showTyping = true;
-      _bubble = reply.thinking;
+      _bubble = _pickThinking();
     });
     _setMood(GyroMood.thinking);
     _scrollToEnd();
 
-    // "Menunggu respons AI"
-    await Future<void>.delayed(const Duration(milliseconds: 1900));
+    final started = DateTime.now();
+    GyroReply reply;
+    try {
+      if (!mounted) return;
+      reply = await _agent.handle(text, context);
+    } catch (e) {
+      reply = const GyroReply(
+        'Maaf, ada yang error saat aku memproses perintahmu.',
+      );
+    }
+    // beri waktu animasi "berpikir" minimal 0,8 dtk supaya terasa alami
+    final elapsed = DateTime.now().difference(started);
+    if (elapsed < const Duration(milliseconds: 800)) {
+      await Future<void>.delayed(const Duration(milliseconds: 800) - elapsed);
+    }
     if (!alive()) return;
+    setState(() => _showTyping = false);
+    await _deliver(reply, fromVoice: fromVoice);
+  }
 
-    // Jawaban masuk → Eureka lalu Talk, teks muncul bertahap
-    final answer = _ChatMessage(fromUser: false, text: '');
-    final answerStart = DateTime.now();
+  String _pickThinking() {
+    const options = [
+      'Hmm, aku cek dulu ya...',
+      'Sebentar, aku carikan...',
+      'Oke, aku proses...',
+    ];
+    return options[math.Random().nextInt(options.length)];
+  }
+
+  void _addGyroReply(GyroReply reply) {
+    setState(
+      () => _messages.add(
+        _ChatMessage(fromUser: false, text: reply.text, reply: reply),
+      ),
+    );
+    _scrollToEnd();
+  }
+
+  /// Tampilkan + ucapkan jawaban Gyro dengan animasi Eureka → Talk.
+  Future<void> _deliver(GyroReply reply, {bool fromVoice = false}) async {
+    final session = _session;
+    bool alive() => mounted && session == _session;
+    final msg = _ChatMessage(fromUser: false, text: '', reply: reply);
     setState(() {
-      _showTyping = false;
-      _messages.add(answer);
-      _bubble = reply.isThanks ? 'Sama-sama!' : 'Nah, ketemu!';
+      _busy = true;
+      _messages.add(msg);
+      // Kalimat maskot mengikuti jenis jawaban (bukan selalu "ketemu").
+      _bubble = reply.happy
+          ? 'Yeay!'
+          : reply.choices.isNotEmpty
+          ? 'Hmm, yang mana?'
+          : (reply.cards.isNotEmpty ||
+                reply.navigate != null ||
+                reply.trace != null)
+          ? 'Nah, ketemu!'
+          : 'Oke!';
     });
     _setMood(GyroMood.answer);
     _scrollToEnd();
-
-    await Future<void>.delayed(const Duration(milliseconds: 500));
-    if (!alive()) return;
-    await _streamText(answer, reply.answer);
+    await Future<void>.delayed(const Duration(milliseconds: 350));
     if (!alive()) return;
 
-    // Biarkan lompatan Eureka selesai (2,6 dtk) + sedikit waktu "Talk"
-    final elapsed = DateTime.now().difference(answerStart);
-    const minAnswer = Duration(milliseconds: 3300);
-    if (elapsed < minAnswer) {
-      await Future<void>.delayed(minAnswer - elapsed);
-      if (!alive()) return;
-    }
+    final speaking = GyroMouth.instance.speak(
+      reply.spoken,
+      tone: reply.voiceTone,
+      onWord: (s) => _mascot.word(s),
+      onLevel: (l) => _mascot.voice(l, fromGyro: true),
+    );
+    await _streamText(msg, reply.text);
+    if (!alive()) return;
+    await speaking;
+    if (!alive()) return;
 
     setState(() => _busy = false);
-    if (reply.isThanks) {
+    final trace = reply.trace;
+    if (trace != null && trace.kind == 'ubah') {
+      GyroActionLog.instance.add(trace);
+      // perubahan tanpa pindah halaman → tampilkan jejaknya di atas halaman Gyro
+      if (!(reply.autoNavigate && reply.navigate != null) && mounted) {
+        final overlay = Overlay.maybeOf(context, rootOverlay: true);
+        if (overlay != null) GyroTraceOverlay.show(overlay, trace);
+      }
+    }
+    final emote = GyroMood.tryParse(reply.emote);
+    if (emote != null) {
+      _setMood(emote);
+    } else if (reply.happy) {
       _setMood(GyroMood.happy);
-      _showBubble('Yeay! Semangat ya!',
-          resetAfter: const Duration(milliseconds: 2400));
-    } else if (_input.text.trim().isNotEmpty) {
-      _setMood(GyroMood.listening);
-      _showBubble('Aku dengerin kok, lanjut aja...');
     } else {
       _setMood(GyroMood.idle);
-      _showBubble(_restingBubble);
     }
+    _showBubble(
+      reply.pending != null ? 'Bilang "ya" atau "batal" ya.' : _restingBubble,
+      resetAfter: const Duration(seconds: 5),
+    );
+
+    if (reply.openVoiceTraining) {
+      await _openTraining();
+      return;
+    }
+    if (reply.autoNavigate && reply.navigate != null) {
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+      if (alive()) _navigate(reply);
+      return;
+    }
+    // Konfirmasi lewat suara: langsung dengarkan "ya"/"batal"
+    if (fromVoice && reply.pending != null && alive()) {
+      await _listenCommand();
+    }
+  }
+
+  void _navigate(GyroReply reply) {
+    final go = reply.navigate;
+    if (go == null) return;
+    GyroMouth.instance.stop();
+    _stopListening();
+    // Ambil overlay akar SEBELUM halaman Gyro ditutup, supaya jejak perubahan
+    // bisa ditampilkan di atas halaman tujuan.
+    final overlay = Overlay.maybeOf(context, rootOverlay: true);
+    final trace = reply.trace;
+    if (trace != null && trace.kind != 'ubah')
+      GyroActionLog.instance.add(trace);
+    final nav = Navigator.of(context);
+    if (nav.canPop()) nav.pop();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      // jangan di-await: Future push baru selesai saat halaman tujuan ditutup
+      unawaited(go());
+      if (trace != null && overlay != null && overlay.mounted) {
+        Future<void>.delayed(const Duration(milliseconds: 420), () {
+          if (overlay.mounted) GyroTraceOverlay.show(overlay, trace);
+        });
+      }
+    });
+  }
+
+  /// Pengguna menekan salah satu pilihan klarifikasi.
+  Future<void> _choose(GyroChoice c) async {
+    if (_busy) return;
+    final session = _session;
+    setState(() {
+      _messages.add(_ChatMessage(fromUser: true, text: c.label));
+      _busy = true;
+      _showTyping = true;
+      _bubble = _pickThinking();
+    });
+    _setMood(GyroMood.thinking);
+    _scrollToEnd();
+    GyroReply reply;
+    try {
+      reply = await _agent.choose(c.intent, context);
+    } catch (_) {
+      reply = const GyroReply(
+        'Maaf, ada yang error saat aku memproses pilihanmu.',
+      );
+    }
+    if (!mounted || session != _session) return;
+    setState(() => _showTyping = false);
+    await _deliver(reply);
+  }
+
+  Future<void> _confirm() async {
+    if (_busy) return;
+    final p = _agent.pending;
+    if (p == null) return;
+    setState(() {
+      _busy = true;
+      _messages.add(_ChatMessage(fromUser: true, text: p.confirmLabel));
+    });
+    _setMood(GyroMood.thinking);
+    final r = await _agent.confirmPending();
+    if (!mounted) return;
+    await _deliver(r);
+  }
+
+  void _cancelPending() {
+    if (_agent.pending == null) return;
+    _agent.cancelPending();
+    setState(() => _messages.add(_ChatMessage(fromUser: true, text: 'Batal')));
+    _addGyroReply(const GyroReply('Oke, aku batalkan.'));
+  }
+
+  Future<void> _openTraining() async {
+    await GyroMouth.instance.stop();
+    if (!mounted) return;
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (_) => const GyroLatihSuaraPage()));
+    if (!mounted) return;
+    setState(() {});
+  }
+
+  void _openVoiceSheet() {
+    final m = _agent.voice;
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        return SafeArea(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 14),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Pengaturan & Karakter Suara Gyro',
+                  style: TextStyle(
+                    fontFamily: GyroColors.font,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  m == null
+                      ? 'Suaramu belum dicek di sesi ini. Tekan mikrofon dan sebut "Halo Gyro".'
+                      : m.person == null || !m.isConfident
+                      ? 'Suara terakhir tidak dikenali.'
+                      : 'Suara terakhir dikenali sebagai ${m.person!.name} (${m.percent}%).',
+                  style: const TextStyle(
+                    fontFamily: GyroColors.font,
+                    fontSize: 13,
+                    color: GyroColors.textMuted,
+                    height: 1.35,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Pengenalan suara dipakai untuk menyapa dan mengunci aksi bila suara bukan pemilik akun. '
+                  'Ini bukan pengganti kata sandi.',
+                  style: TextStyle(
+                    fontFamily: GyroColors.font,
+                    fontSize: 12,
+                    color: GyroColors.textMuted,
+                    height: 1.35,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(
+                    Icons.record_voice_over_rounded,
+                    color: GyroColors.primary,
+                  ),
+                  title: const Text(
+                    'Latih Suaraku',
+                    style: TextStyle(
+                      fontFamily: GyroColors.font,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  subtitle: const Text(
+                    'Rekam 5 kalimat supaya Gyro makin hafal suaramu',
+                    style: TextStyle(fontFamily: GyroColors.font, fontSize: 12),
+                  ),
+                  onTap: () {
+                    Navigator.of(ctx).pop();
+                    _openTraining();
+                  },
+                ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(
+                    Icons.history_rounded,
+                    color: GyroColors.primary,
+                  ),
+                  title: const Text(
+                    'Riwayat Aksi Gyro',
+                    style: TextStyle(
+                      fontFamily: GyroColors.font,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  subtitle: const Text(
+                    'Halaman yang dibuka, form yang diisi, dan data yang diubah Gyro',
+                    style: TextStyle(fontFamily: GyroColors.font, fontSize: 12),
+                  ),
+                  onTap: () {
+                    Navigator.of(ctx).pop();
+                    _openActionLog();
+                  },
+                ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(
+                    Icons.refresh_rounded,
+                    color: GyroColors.secondary,
+                  ),
+                  title: const Text(
+                    'Kenali ulang suaraku',
+                    style: TextStyle(
+                      fontFamily: GyroColors.font,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  onTap: () {
+                    Navigator.of(ctx).pop();
+                    _onMicLongPress();
+                  },
+                ),
+                StatefulBuilder(
+                  builder: (ctx2, setLocal) {
+                    final mouth = GyroMouth.instance;
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SwitchListTile(
+                          contentPadding: EdgeInsets.zero,
+                          value: !mouth.muted,
+                          activeTrackColor: GyroColors.primary,
+                          title: const Text(
+                            'Gyro menjawab dengan suara',
+                            style: TextStyle(
+                              fontFamily: GyroColors.font,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          onChanged: (v) {
+                            mouth.muted = !v;
+                            if (!v) mouth.stop();
+                            setLocal(() {});
+                            if (mounted) setState(() {});
+                          },
+                        ),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'Karakter Suara Gyro',
+                          style: TextStyle(
+                            fontFamily: GyroColors.font,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (final s in GyroVoiceStyle.values)
+                              ChoiceChip(
+                                label: Text(
+                                  s.code == 'ceria'
+                                      ? 'Ceria & Imut'
+                                      : (s.code == 'ramah'
+                                            ? 'Ramah & Natural'
+                                            : 'Mungil & Gemas'),
+                                  style: TextStyle(
+                                    fontFamily: GyroColors.font,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: mouth.style == s
+                                        ? Colors.white
+                                        : GyroColors.text,
+                                  ),
+                                ),
+                                selected: mouth.style == s,
+                                selectedColor: GyroColors.primary,
+                                backgroundColor: GyroColors.surfaceDark,
+                                checkmarkColor: Colors.white,
+                                onSelected: (_) async {
+                                  await mouth.setStyle(s);
+                                  setLocal(() {});
+                                  if (mounted) setState(() {});
+                                  if (!mouth.muted) {
+                                    unawaited(
+                                      mouth.speak(
+                                        'Halo ${_agent.callName}! Ini suaraku, gimana, udah pas dan lucu kan?',
+                                        tone: GyroVoiceTone.cheerful,
+                                        onWord: (w) => _mascot.word(w),
+                                        onLevel: (l) =>
+                                            _mascot.voice(l, fromGyro: true),
+                                      ),
+                                    );
+                                  }
+                                },
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                mouth.style.subtitle,
+                                style: const TextStyle(
+                                  fontFamily: GyroColors.font,
+                                  fontSize: 11.5,
+                                  color: GyroColors.textMuted,
+                                ),
+                              ),
+                            ),
+                            TextButton.icon(
+                              onPressed: mouth.muted
+                                  ? null
+                                  : () {
+                                      unawaited(
+                                        mouth.speak(
+                                          'Halo ${_agent.callName}! Aku Gyro, siap bantu praktikum kamu hari ini!',
+                                          tone: GyroVoiceTone.cheerful,
+                                          onWord: (w) => _mascot.word(w),
+                                          onLevel: (l) =>
+                                              _mascot.voice(l, fromGyro: true),
+                                        ),
+                                      );
+                                    },
+                              icon: const Icon(
+                                Icons.volume_up_rounded,
+                                size: 17,
+                              ),
+                              label: const Text(
+                                'Tes Suara',
+                                style: TextStyle(
+                                  fontFamily: GyroColors.font,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _openActionLog() async {
+    final log = GyroActionLog.instance;
+    await log.load();
+    if (!mounted) return;
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        final w = MediaQuery.of(ctx).size.width;
+        return SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.of(ctx).size.height * 0.75,
+            ),
+            child: ListenableBuilder(
+              listenable: log,
+              builder: (ctx, _) {
+                final items = log.items;
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 12),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Expanded(
+                            child: Text(
+                              'Riwayat Aksi Gyro',
+                              style: TextStyle(
+                                fontFamily: GyroColors.font,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          if (items.isNotEmpty)
+                            TextButton(
+                              onPressed: log.clear,
+                              child: const Text(
+                                'Hapus',
+                                style: TextStyle(fontFamily: GyroColors.font),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      const Text(
+                        'Tersimpan di HP ini saja (30 aksi terakhir).',
+                        style: TextStyle(
+                          fontFamily: GyroColors.font,
+                          fontSize: 12,
+                          color: GyroColors.textMuted,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      if (items.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 24),
+                          child: Center(
+                            child: Text(
+                              'Belum ada aksi dari Gyro.',
+                              style: TextStyle(
+                                fontFamily: GyroColors.font,
+                                color: GyroColors.textMuted,
+                              ),
+                            ),
+                          ),
+                        )
+                      else
+                        Flexible(
+                          child: ListView.separated(
+                            shrinkWrap: true,
+                            itemCount: items.length,
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(height: 8),
+                            itemBuilder: (_, i) {
+                              final t = items[i];
+                              final when = TimeOfDay.fromDateTime(
+                                t.at,
+                              ).format(ctx);
+                              final day = '${t.at.day}/${t.at.month}';
+                              if (t.kind == 'buka' || t.changes.isEmpty) {
+                                return Row(
+                                  children: [
+                                    const Icon(
+                                      Icons.open_in_new_rounded,
+                                      size: 18,
+                                      color: GyroColors.secondary,
+                                    ),
+                                    const SizedBox(width: 10),
+                                    Expanded(
+                                      child: Text(
+                                        t.title,
+                                        style: const TextStyle(
+                                          fontFamily: GyroColors.font,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                                    ),
+                                    Text(
+                                      '$day $when',
+                                      style: const TextStyle(
+                                        fontFamily: GyroColors.font,
+                                        fontSize: 11,
+                                        color: GyroColors.textMuted,
+                                      ),
+                                    ),
+                                  ],
+                                );
+                              }
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  GyroTraceCard(trace: t, maxWidth: w - 40),
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 2),
+                                    child: Text(
+                                      '$day $when',
+                                      style: const TextStyle(
+                                        fontFamily: GyroColors.font,
+                                        fontSize: 11,
+                                        color: GyroColors.textMuted,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              );
+                            },
+                          ),
+                        ),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+        );
+      },
+    );
   }
 
   Future<void> _streamText(_ChatMessage target, String full) {
     final done = Completer<void>();
     var index = 0;
     _stream?.cancel();
-    _stream = Timer.periodic(const Duration(milliseconds: 28), (timer) {
+    _stream = Timer.periodic(const Duration(milliseconds: 24), (timer) {
       if (!mounted) {
         timer.cancel();
         if (!done.isCompleted) done.complete();
         return;
       }
-      index = math.min(full.length, index + 2);
+      index = math.min(full.length, index + 3);
+      // Jangan memotong di tengah emoji (pasangan surrogate UTF-16).
+      if (index < full.length) {
+        final c = full.codeUnitAt(index - 1);
+        if (c >= 0xD800 && c <= 0xDBFF) index++;
+      }
       setState(() => target.text = full.substring(0, index));
       _scrollToEnd(animate: false);
       if (index >= full.length) {
@@ -233,16 +1048,20 @@ class _GyroPageState extends State<GyroPage> with WidgetsBindingObserver {
       if (!_scroll.hasClients) return;
       final target = _scroll.position.maxScrollExtent;
       if (animate) {
-        _scroll.animateTo(target,
-            duration: const Duration(milliseconds: 300),
-            curve: Curves.easeOutCubic);
+        _scroll.animateTo(
+          target,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOutCubic,
+        );
       } else {
         _scroll.jumpTo(target);
       }
     });
   }
 
+  // ---------------------------------------------------------------------------
   // Build
+  // ---------------------------------------------------------------------------
 
   @override
   Widget build(BuildContext context) {
@@ -252,10 +1071,11 @@ class _GyroPageState extends State<GyroPage> with WidgetsBindingObserver {
     final double bottomSafe = keyboardOpen ? 0 : mq.padding.bottom;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark
-          .copyWith(statusBarColor: Colors.transparent),
+      value: SystemUiOverlayStyle.dark.copyWith(
+        statusBarColor: Colors.transparent,
+      ),
       child: Scaffold(
-        backgroundColor: _GyroColors.bgBottom,
+        backgroundColor: GyroColors.bgBottom,
         resizeToAvoidBottomInset: true,
         body: LayoutBuilder(
           builder: (context, constraints) {
@@ -281,28 +1101,37 @@ class _GyroPageState extends State<GyroPage> with WidgetsBindingObserver {
     );
   }
 
+  (String?, Color?) get _statusOverride {
+    switch (_ear) {
+      case _Ear.voiceId:
+        return ('Mengenali suara', GyroColors.warning);
+      case _Ear.command:
+        return ('Mendengarkan', GyroColors.warning);
+      case _Ear.off:
+        return (null, null);
+    }
+  }
+
   Widget _buildStack(_GyroLayout l, double topInset) {
     const duration = Duration(milliseconds: 450);
     const curve = Curves.easeOutCubic;
     final platformW = l.mascotHeight * 1.232;
     final platformH = l.mascotHeight * 0.264;
+    final (statusLabel, statusColor) = _statusOverride;
 
     return Stack(
       children: [
-        // Latar gradasi
         const Positioned.fill(
           child: DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [_GyroColors.bgTop, _GyroColors.bgBottom],
+                colors: [GyroColors.bgTop, GyroColors.bgBottom],
               ),
             ),
           ),
         ),
-
-        // Piringan tempat Gyro berdiri
         AnimatedPositioned(
           duration: duration,
           curve: curve,
@@ -310,10 +1139,8 @@ class _GyroPageState extends State<GyroPage> with WidgetsBindingObserver {
           top: l.feetY - platformH * (30 / 66),
           width: platformW,
           height: platformH,
-          child: const _GyroPlatform(),
+          child: const GyroPlatform(),
         ),
-
-        // Maskot 3D (WebView transparan selebar layar)
         if (GyroMascotView.isSupported)
           Positioned.fill(child: GyroMascotView(controller: _mascot))
         else
@@ -325,24 +1152,79 @@ class _GyroPageState extends State<GyroPage> with WidgetsBindingObserver {
             width: l.mascotHeight * 0.8,
             height: l.mascotHeight,
             child: const FittedBox(
-              child: Icon(Icons.smart_toy_rounded,
-                  color: _GyroColors.secondary),
+              child: Icon(Icons.smart_toy_rounded, color: GyroColors.secondary),
             ),
           ),
-
-        // Header: Kembali + status
         Positioned(
           top: topInset + 8,
           left: 16,
           child: ItlgBackButton(onTap: () => Navigator.of(context).maybePop()),
         ),
         Positioned(
-          top: topInset + 10,
+          top: topInset + 8,
           right: 16,
-          child: _StatusPill(mood: _mood),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (statusLabel != null ||
+                      (_mood != GyroMood.idle && _mood != GyroMood.hello)) ...[
+                    GyroStatusPill(
+                      mood: _mood,
+                      label: statusLabel,
+                      color: statusColor,
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  ListenableBuilder(
+                    listenable: GyroMouth.instance,
+                    builder: (_, __) {
+                      final isMuted = GyroMouth.instance.muted;
+                      return DecoratedBox(
+                        decoration: const BoxDecoration(
+                          shape: BoxShape.circle,
+                          boxShadow: GyroColors.outlineShadow,
+                        ),
+                        child: Material(
+                          color: GyroColors.surfaceDark,
+                          shape: const CircleBorder(),
+                          clipBehavior: Clip.antiAlias,
+                          child: InkWell(
+                            customBorder: const CircleBorder(),
+                            onTap: _openVoiceSheet,
+                            child: SizedBox(
+                              width: 40,
+                              height: 40,
+                              child: Icon(
+                                isMuted
+                                    ? Icons.volume_off_rounded
+                                    : Icons.record_voice_over_rounded,
+                                size: 20,
+                                color: isMuted
+                                    ? GyroColors.textMuted
+                                    : GyroColors.primary,
+                              ),
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
+              if (_agent.voice != null) ...[
+                const SizedBox(height: 8),
+                GyroVoiceChip(
+                  match: _agent.voice,
+                  isOwner: _agent.voiceIsOwner,
+                  onTap: _openVoiceSheet,
+                ),
+              ],
+            ],
+          ),
         ),
-
-        // Gelembung ucapan Gyro
         AnimatedPositioned(
           duration: duration,
           curve: curve,
@@ -351,11 +1233,9 @@ class _GyroPageState extends State<GyroPage> with WidgetsBindingObserver {
           child: AnimatedOpacity(
             duration: const Duration(milliseconds: 250),
             opacity: l.showBubble ? 1 : 0,
-            child: _SpeechBubble(text: _bubble),
+            child: GyroSpeechBubble(text: _bubble),
           ),
         ),
-
-        // Bottom sheet
         AnimatedPositioned(
           duration: duration,
           curve: curve,
@@ -378,7 +1258,7 @@ class _GyroPageState extends State<GyroPage> with WidgetsBindingObserver {
           BoxShadow(
             offset: Offset(0, -6),
             blurRadius: 20,
-            color: Color(0x4DA3B0C7), // #A3B0C7 30%
+            color: Color(0x4DA3B0C7),
           ),
         ],
       ),
@@ -402,10 +1282,10 @@ class _GyroPageState extends State<GyroPage> with WidgetsBindingObserver {
                             maxLines: 4,
                             overflow: TextOverflow.fade,
                             style: TextStyle(
-                              fontFamily: _GyroColors.font,
+                              fontFamily: GyroColors.font,
                               fontSize: 14,
                               height: 1.3,
-                              color: _GyroColors.textMuted,
+                              color: GyroColors.textMuted,
                             ),
                           ),
                         ),
@@ -422,6 +1302,13 @@ class _GyroPageState extends State<GyroPage> with WidgetsBindingObserver {
 
   Widget _buildChatList() {
     final itemCount = _messages.length + (_showTyping ? 1 : 0);
+    var lastGyro = -1;
+    for (var i = _messages.length - 1; i >= 0; i--) {
+      if (!_messages[i].fromUser) {
+        lastGyro = i;
+        break;
+      }
+    }
     return LayoutBuilder(
       builder: (context, constraints) {
         final w = constraints.maxWidth - 32;
@@ -434,19 +1321,44 @@ class _GyroPageState extends State<GyroPage> with WidgetsBindingObserver {
             if (i >= _messages.length) {
               return const Align(
                 alignment: Alignment.centerLeft,
-                child: _TypingIndicator(),
+                child: GyroTypingIndicator(),
               );
             }
             final m = _messages[i];
-            return m.fromUser
-                ? Align(
-                    alignment: Alignment.centerRight,
-                    child: _UserBubble(text: m.text, maxWidth: w * 0.68),
-                  )
-                : Align(
-                    alignment: Alignment.centerLeft,
-                    child: _GyroBubble(text: m.text, maxWidth: w * 0.76),
-                  );
+            if (m.fromUser) {
+              return Align(
+                alignment: Alignment.centerRight,
+                child: GyroUserBubble(text: m.text, maxWidth: w * 0.72),
+              );
+            }
+            final r = m.reply;
+            final isLast = i == lastGyro;
+            final textDone = r == null || m.text.length >= r.text.length;
+            return Align(
+              alignment: Alignment.centerLeft,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  GyroTextBubble(text: m.text, maxWidth: w * 0.86),
+                  if (r != null && textDone)
+                    GyroReplyExtras(
+                      reply: r,
+                      maxWidth: w * 0.92,
+                      pendingActive:
+                          isLast &&
+                          _agent.pending != null &&
+                          identical(_agent.pending, r.pending),
+                      onNavigate: r.navigate == null
+                          ? null
+                          : () => _navigate(r),
+                      onConfirm: _confirm,
+                      onCancel: _cancelPending,
+                      choicesActive: isLast && !_busy,
+                      onChoose: _choose,
+                    ),
+                ],
+              ),
+            );
           },
         );
       },
@@ -454,9 +1366,7 @@ class _GyroPageState extends State<GyroPage> with WidgetsBindingObserver {
   }
 
   Widget _buildFooter() {
-    final suggestions = _chatMode
-        ? GyroReplies.chatSuggestions
-        : GyroReplies.introSuggestions;
+    final suggestions = _suggestions;
     return SizedBox(
       height: _GyroLayout.footerHeight,
       child: Column(
@@ -468,22 +1378,22 @@ class _GyroPageState extends State<GyroPage> with WidgetsBindingObserver {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               itemCount: suggestions.length,
               separatorBuilder: (_, __) => const SizedBox(width: 8),
-              itemBuilder: (context, i) => _QuickReplyChip(
+              itemBuilder: (context, i) => GyroQuickReplyChip(
                 label: suggestions[i],
-                enabled: !_busy,
-                onTap: () => _send(suggestions[i]),
+                enabled: !_busy && !_listening,
+                onTap: () => _send(preset: suggestions[i]),
               ),
             ),
           ),
           const SizedBox(height: 14),
-          const Divider(height: 1, thickness: 1, color: _GyroColors.border),
+          const Divider(height: 1, thickness: 1, color: GyroColors.border),
           const SizedBox(height: 14),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: Row(
               children: [
                 Expanded(
-                  child: _InputField(
+                  child: GyroInputField(
                     controller: _input,
                     focusNode: _focus,
                     onChanged: _onInputChanged,
@@ -491,7 +1401,16 @@ class _GyroPageState extends State<GyroPage> with WidgetsBindingObserver {
                   ),
                 ),
                 const SizedBox(width: 10),
-                _SendButton(enabled: !_busy, onTap: () => _send()),
+                if (_hasText && !_listening)
+                  GyroSendButton(enabled: !_busy, onTap: () => _send())
+                else
+                  GyroMicButton(
+                    active: _listening,
+                    enabled: !_busy || _listening,
+                    level: _level,
+                    onTap: _onMicTap,
+                    onLongPress: _onMicLongPress,
+                  ),
               ],
             ),
           ),
@@ -540,12 +1459,10 @@ class _GyroLayout {
     bool showHint = false;
 
     if (!chatMode) {
-      // Perhitungan jarak tata letak panel bawah
       showHint = !keyboardOpen;
       padTop = showHint ? 28 : 18;
       sheetH = padTop + (showHint ? 139 : 0) + footerHeight + 22 + bottomSafe;
     } else {
-      // Sheet mulai di bawah status bar
       padTop = 22;
       final minSheet = padTop + 150 + 12 + footerHeight + 22 + bottomSafe;
       final desiredTop = topInset + 312;
@@ -560,11 +1477,9 @@ class _GyroLayout {
     double mascotH;
     double feetY;
     if (!chatMode) {
-      // Tinggi Gyro, kaki di atas sheet
       mascotH = math.min(250.0, area * 0.56);
       feetY = sheetTop - (area - mascotH) * 0.717;
     } else {
-      // Tinggi Gyro, kaki di atas sheet
       mascotH = math.min(172.0, area * 0.67);
       feetY = sheetTop - (area - mascotH) * 0.43;
     }
@@ -581,527 +1496,4 @@ class _GyroLayout {
       showBubble: area > 140,
     );
   }
-}
-
-// Warna & gaya (Design System ITLG)
-
-class _GyroColors {
-  static const String font = 'Montserrat';
-  static const Color primary = Color(0xFF850909);
-  static const Color secondary = Color(0xFF2369B7);
-  static const Color bgTop = Color(0xFFF8FAFC);
-  static const Color bgBottom = Color(0xFFE8ECF1);
-  static const Color surfaceDark = Color(0xFFF5F5F5);
-  static const Color text = Color(0xFF0A0B0C);
-  static const Color textMuted = Color(0xFF5B636B);
-  static const Color placeholder = Color(0xFF6B7280);
-  static const Color border = Color(0xFFE3E6EA);
-  static const Color inputBg = Color(0xFFF9FAFB);
-  static const Color success = Color(0xFF2E9B5B);
-  static const Color warning = Color(0xFFD99A00);
-
-  /// Efek bayangan kartu dan tombol.
-  static const List<BoxShadow> outlineShadow = [
-    BoxShadow(offset: Offset(1, 1), blurRadius: 3, color: Color(0x0F000000)),
-    BoxShadow(offset: Offset(4, 5), blurRadius: 6, color: Color(0x0D000000)),
-    BoxShadow(offset: Offset(8, 12), blurRadius: 8, color: Color(0x08000000)),
-    BoxShadow(offset: Offset(14, 21), blurRadius: 10, color: Color(0x03000000)),
-  ];
-
-  static const List<BoxShadow> primaryShadow = [
-    ...outlineShadow,
-    BoxShadow(offset: Offset(0, 4), blurRadius: 4, color: Color(0x40850909)),
-  ];
-}
-
-// Komponen
-
-class _StatusPill extends StatelessWidget {
-  final GyroMood mood;
-  const _StatusPill({required this.mood});
-
-  (String, Color) get _style {
-    switch (mood) {
-      case GyroMood.hello:
-        return ('Menyapa', _GyroColors.success);
-      case GyroMood.idle:
-        return ('Santai', _GyroColors.success);
-      case GyroMood.listening:
-        return ('Mendengarkan', _GyroColors.warning);
-      case GyroMood.thinking:
-        return ('Berpikir', _GyroColors.secondary);
-      case GyroMood.answer:
-      case GyroMood.talking:
-        return ('Menjawab', _GyroColors.primary);
-      case GyroMood.poke:
-      case GyroMood.giggle:
-      case GyroMood.pat:
-      case GyroMood.happy:
-        return ('Senang', _GyroColors.success);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final (label, color) = _style;
-    return Container(
-      height: 36,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: _GyroColors.outlineShadow,
-      ),
-      child: AnimatedSize(
-        duration: const Duration(milliseconds: 250),
-        curve: Curves.easeOutCubic,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            _RadioDot(color: color),
-            const SizedBox(width: 8),
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 200),
-              child: Text(
-                label,
-                key: ValueKey(label),
-                style: const TextStyle(
-                  fontFamily: _GyroColors.font,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  height: 1.3,
-                  color: _GyroColors.textMuted,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _RadioDot extends StatelessWidget {
-  final Color color;
-  const _RadioDot({required this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 250),
-      width: 14,
-      height: 14,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        border: Border.all(color: color, width: 1.6),
-      ),
-      alignment: Alignment.center,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 250),
-        width: 6,
-        height: 6,
-        decoration: BoxDecoration(shape: BoxShape.circle, color: color),
-      ),
-    );
-  }
-}
-
-class _SpeechBubble extends StatelessWidget {
-  final String text;
-  const _SpeechBubble({required this.text});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      constraints: const BoxConstraints(maxWidth: 200),
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: _GyroColors.outlineShadow,
-      ),
-      child: AnimatedSize(
-        duration: const Duration(milliseconds: 220),
-        curve: Curves.easeOutCubic,
-        alignment: Alignment.topLeft,
-        child: AnimatedSwitcher(
-          duration: const Duration(milliseconds: 220),
-          transitionBuilder: (child, anim) => FadeTransition(
-            opacity: anim,
-            child: ScaleTransition(
-              scale: Tween<double>(begin: 0.96, end: 1).animate(anim),
-              alignment: Alignment.centerLeft,
-              child: child,
-            ),
-          ),
-          child: Text(
-            text,
-            key: ValueKey(text),
-            style: const TextStyle(
-              fontFamily: _GyroColors.font,
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-              height: 1.3,
-              color: _GyroColors.text,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _GyroPlatform extends StatelessWidget {
-  const _GyroPlatform();
-
-  @override
-  Widget build(BuildContext context) {
-    return const CustomPaint(painter: _PlatformPainter());
-  }
-}
-
-/// Piringan Gyro
-class _PlatformPainter extends CustomPainter {
-  const _PlatformPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final sx = size.width / 308, sy = size.height / 66;
-    Rect r(double x, double y, double w, double h) =>
-        Rect.fromLTWH(x * sx, y * sy, w * sx, h * sy);
-
-    // Lapisan dasar piringan maskot
-    final outer = r(0, 0, 308, 66);
-    final outerPath = Path()..addOval(outer);
-    canvas.drawPath(outerPath, Paint()..color = Colors.white);
-    canvas.save();
-    canvas.clipPath(outerPath);
-    for (final (offset, blur, color) in [
-      (Offset(6.3 * sx, 6.3 * sy), 6.3 * sx, const Color(0x1F000000)),
-      (Offset(0, -3.1 * sy), 6.3 * sx, const Color(0x0D000000)),
-    ]) {
-      final ring = Path()
-        ..fillType = PathFillType.evenOdd
-        ..addRect(outer.inflate(40))
-        ..addOval(outer);
-      canvas.drawPath(
-        ring.shift(offset),
-        Paint()
-          ..color = color
-          ..maskFilter = MaskFilter.blur(BlurStyle.normal, blur / 2),
-      );
-    }
-    canvas.restore();
-
-    // Lapisan tengah piringan maskot
-    final mid = r(42, 14, 223, 31);
-    canvas.drawOval(
-      mid.shift(Offset(0, 6.3 * sy)),
-      Paint()
-        ..color = const Color(0x1A000000)
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, 3.1 * sx / 2),
-    );
-    canvas.drawOval(mid, Paint()..color = const Color(0xFFF7F7F7));
-
-    // Lapisan dalam piringan maskot
-    canvas.drawOval(r(80, 22, 146, 16), Paint()..color = const Color(0xFFE6E6E6));
-  }
-
-  @override
-  bool shouldRepaint(covariant _PlatformPainter oldDelegate) => false;
-}
-
-class _UserBubble extends StatelessWidget {
-  final String text;
-  final double maxWidth;
-  const _UserBubble({required this.text, required this.maxWidth});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      constraints: BoxConstraints(maxWidth: maxWidth),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: _GyroColors.primary,
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: _GyroColors.primaryShadow,
-      ),
-      child: Text(
-        text,
-        style: const TextStyle(
-          fontFamily: _GyroColors.font,
-          fontSize: 14,
-          fontWeight: FontWeight.w500,
-          height: 1.3,
-          color: Colors.white,
-        ),
-      ),
-    );
-  }
-}
-
-class _GyroBubble extends StatelessWidget {
-  final String text;
-  final double maxWidth;
-  const _GyroBubble({required this.text, required this.maxWidth});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      constraints: BoxConstraints(maxWidth: maxWidth, minHeight: 36),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: _GyroColors.surfaceDark,
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Text(
-        text,
-        style: const TextStyle(
-          fontFamily: _GyroColors.font,
-          fontSize: 14,
-          fontWeight: FontWeight.w400,
-          height: 1.3,
-          color: _GyroColors.text,
-        ),
-      ),
-    );
-  }
-}
-
-class _TypingIndicator extends StatefulWidget {
-  const _TypingIndicator();
-
-  @override
-  State<_TypingIndicator> createState() => _TypingIndicatorState();
-}
-
-class _TypingIndicatorState extends State<_TypingIndicator>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1100),
-  )..repeat();
-
-  @override
-  void dispose() {
-    _c.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 72,
-      height: 36,
-      decoration: BoxDecoration(
-        color: _GyroColors.surfaceDark,
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: AnimatedBuilder(
-        animation: _c,
-        builder: (context, _) => Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: List.generate(3, (i) {
-            final t = (_c.value - i * 0.18) % 1.0;
-            final wave = t < 0.5 ? math.sin(t * 2 * math.pi) : 0.0;
-            return Padding(
-              padding: EdgeInsets.only(left: i == 0 ? 0 : 6),
-              child: Transform.translate(
-                offset: Offset(0, -3 * wave),
-                child: Opacity(
-                  opacity: 0.45 + 0.55 * wave.clamp(0.0, 1.0),
-                  child: Container(
-                    width: 8,
-                    height: 8,
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: _GyroColors.placeholder,
-                    ),
-                  ),
-                ),
-              ),
-            );
-          }),
-        ),
-      ),
-    );
-  }
-}
-
-class _QuickReplyChip extends StatelessWidget {
-  final String label;
-  final bool enabled;
-  final VoidCallback onTap;
-  const _QuickReplyChip({
-    required this.label,
-    required this.enabled,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Opacity(
-      opacity: enabled ? 1 : 0.5,
-      child: Material(
-        color: Colors.white,
-        shape: const StadiumBorder(
-          side: BorderSide(color: _GyroColors.border),
-        ),
-        child: InkWell(
-          customBorder: const StadiumBorder(),
-          onTap: enabled ? onTap : null,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Center(
-              widthFactor: 1,
-              child: Text(
-                label,
-                style: const TextStyle(
-                  fontFamily: _GyroColors.font,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                  height: 1.3,
-                  color: _GyroColors.text,
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _InputField extends StatelessWidget {
-  final TextEditingController controller;
-  final FocusNode focusNode;
-  final ValueChanged<String> onChanged;
-  final ValueChanged<String> onSubmitted;
-
-  const _InputField({
-    required this.controller,
-    required this.focusNode,
-    required this.onChanged,
-    required this.onSubmitted,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 52,
-      child: CustomPaint(
-        foregroundPainter: const _InnerShadowPainter(radius: 24),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: _GyroColors.inputBg,
-            borderRadius: BorderRadius.circular(24),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Center(
-              child: TextField(
-                controller: controller,
-                focusNode: focusNode,
-                onChanged: onChanged,
-                onSubmitted: onSubmitted,
-                textInputAction: TextInputAction.send,
-                textCapitalization: TextCapitalization.sentences,
-                cursorColor: _GyroColors.primary,
-                style: const TextStyle(
-                  fontFamily: _GyroColors.font,
-                  fontSize: 14,
-                  height: 1.3,
-                  color: _GyroColors.text,
-                ),
-                decoration: const InputDecoration(
-                  isDense: true,
-                  contentPadding: EdgeInsets.zero,
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
-                  errorBorder: InputBorder.none,
-                  focusedErrorBorder: InputBorder.none,
-                  disabledBorder: InputBorder.none,
-                  hintText: 'Tanya sesuatu ke Gyro...',
-                  hintStyle: TextStyle(
-                    fontFamily: _GyroColors.font,
-                    fontSize: 14,
-                    height: 1.3,
-                    color: _GyroColors.placeholder,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _SendButton extends StatelessWidget {
-  final bool enabled;
-  final VoidCallback onTap;
-  const _SendButton({required this.enabled, required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedOpacity(
-      duration: const Duration(milliseconds: 200),
-      opacity: enabled ? 1 : 0.6,
-      child: DecoratedBox(
-        decoration: const BoxDecoration(
-          shape: BoxShape.circle,
-          boxShadow: _GyroColors.primaryShadow,
-        ),
-        child: Material(
-          color: _GyroColors.primary,
-          shape: const CircleBorder(),
-          child: InkWell(
-            customBorder: const CircleBorder(),
-            onTap: enabled ? onTap : null,
-            child: const SizedBox(
-              width: 52,
-              height: 52,
-              child: Icon(Icons.arrow_forward_rounded,
-                  size: 22, color: Colors.white),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Efek bayangan kolom input pesan.
-class _InnerShadowPainter extends CustomPainter {
-  final double radius;
-  const _InnerShadowPainter({required this.radius});
-
-  static const List<BoxShadow> _shadows = [
-    BoxShadow(offset: Offset(4, 4), blurRadius: 4, color: Color(0x1F000000)),
-    BoxShadow(offset: Offset(0, -2), blurRadius: 4, color: Color(0x0D000000)),
-  ];
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final rrect =
-        RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(radius));
-    canvas.save();
-    canvas.clipRRect(rrect);
-    for (final s in _shadows) {
-      final paint = Paint()
-        ..color = s.color
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, s.blurSigma);
-      final path = Path()
-        ..fillType = PathFillType.evenOdd
-        ..addRect((Offset.zero & size).inflate(30))
-        ..addRRect(rrect);
-      canvas.drawPath(path.shift(s.offset), paint);
-    }
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant _InnerShadowPainter old) => old.radius != radius;
 }
