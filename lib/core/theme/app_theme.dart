@@ -18,6 +18,10 @@ class AppTheme {
         selectionColor: Color(0x33850909),
         selectionHandleColor: AppColors.primary,
       ),
+      actionIconTheme: ActionIconThemeData(
+        backButtonIconBuilder: (_) =>
+            const Icon(Icons.arrow_back_ios_new_rounded, size: 20),
+      ),
       appBarTheme: const AppBarTheme(
         backgroundColor: Colors.white,
         foregroundColor: AppColors.textPrimary,
