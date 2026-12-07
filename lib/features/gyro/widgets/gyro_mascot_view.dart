@@ -16,7 +16,13 @@ enum GyroMood {
   poke,
   giggle,
   pat,
-  happy;
+  happy,
+  shy,
+  confused,
+  angry,
+  surprised,
+  salute,
+  run;
 
   static GyroMood? tryParse(String? value) {
     for (final m in GyroMood.values) {
@@ -52,6 +58,31 @@ class GyroMascotController {
   /// Anggukan kecil, panggil setiap user mengetik satu huruf.
   void pulse([double strength = 1]) => _run('gyro.pulse($strength)');
 
+  DateTime _lastVoice = DateTime.fromMillisecondsSinceEpoch(0);
+  double _lastLevel = 0;
+
+  /// Level suara 0..1 → gelombang suara, lampu antena, dan badan maskot
+  /// bergerak mengikuti keras-pelan suara. [fromGyro] = suara Gyro sendiri.
+  void voice(double level, {bool fromGyro = false}) {
+    final now = DateTime.now();
+    final l = level.isNaN ? 0.0 : level.clamp(0.0, 1.0).toDouble();
+    // kirim paling sering tiap 45 ms, kecuali turun ke nol (supaya cepat diam)
+    if (l > 0 &&
+        now.difference(_lastVoice).inMilliseconds < 45 &&
+        (l - _lastLevel).abs() < 0.25) {
+      return;
+    }
+    _lastVoice = now;
+    _lastLevel = l;
+    _run(
+      "gyro.voice(${l.toStringAsFixed(3)}, '${fromGyro ? 'gyro' : 'user'}')",
+    );
+  }
+
+  /// Satu kata diucapkan Gyro → anggukan kecil.
+  void word([double strength = 0.7]) =>
+      _run('gyro.word(${strength.toStringAsFixed(2)})');
+
   /// Arahkan tatapan (-1..1). y positif = melihat ke bawah.
   void lookAt(double x, double y) => _run('gyro.lookAt($x, $y)');
 
@@ -66,9 +97,11 @@ class GyroMascotController {
     if (_framing != null && _framing!.closeTo(next)) return;
     _framing = next;
     if (_ready || _web != null) {
-      _run('gyro.setFraming(${next.feetX.toStringAsFixed(1)}, '
-          '${next.feetY.toStringAsFixed(1)}, '
-          '${next.height.toStringAsFixed(1)}, $animate)');
+      _run(
+        'gyro.setFraming(${next.feetX.toStringAsFixed(1)}, '
+        '${next.feetY.toStringAsFixed(1)}, '
+        '${next.height.toStringAsFixed(1)}, $animate)',
+      );
     }
   }
 
@@ -95,7 +128,8 @@ class GyroMascotController {
   void _run(String js) {
     final web = _web;
     if (web == null) return;
-    web.runJavaScript('window.gyro && $js').catchError((_) {});
+    // gyro.voice/word belum ada di gyro.html lama → cek dulu
+    web.runJavaScript('window.gyro && ($js)').catchError((_) {});
   }
 }
 
