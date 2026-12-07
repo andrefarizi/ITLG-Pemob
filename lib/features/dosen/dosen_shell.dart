@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import '../../core/services/device_notification_service.dart';
 import '../../core/widgets/itlg_ui.dart';
 import '../auth/auth_controller.dart';
+import '../gyro/adapters/gyro_dosen_adapter.dart';
+import '../gyro/agent/gyro_host.dart';
 import '../laboran/widgets/laboran_ui.dart';
 import 'dosen_store.dart';
 import 'pages/dosen_beranda_page.dart';
@@ -49,16 +51,25 @@ class _DosenShellState extends State<DosenShell> {
     });
   }
 
+  late final GyroDosenAdapter _gyro = GyroDosenAdapter(
+    rootContext: () => context,
+    store: _store,
+    goTab: _openTabFromSubPage,
+    openNotifikasi: _openNotifikasi,
+  );
+
   @override
   void initState() {
     super.initState();
     DeviceNotificationService.instance.requestPermissionOnce();
     DeviceNotificationService.instance.registerTapHandler(_handleNotifTap);
+    GyroHost.instance.attach(_gyro);
   }
 
   @override
   void dispose() {
     DeviceNotificationService.instance.unregisterTapHandler(_handleNotifTap);
+    GyroHost.instance.detach(_gyro);
     super.dispose();
   }
 

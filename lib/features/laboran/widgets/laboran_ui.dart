@@ -142,12 +142,13 @@ Future<T?> labPush<T>(BuildContext context, Widget page) {
 }
 
 /// Tanya Gyro: naik dari bawah, 350 ms ease-out.
-Future<void> labOpenGyro(BuildContext context) {
+/// [listen] = langsung mulai mendengarkan (tekan lama tombol Tanya Gyro).
+Future<void> labOpenGyro(BuildContext context, {bool listen = false}) {
   return Navigator.of(context).push<void>(
     PageRouteBuilder<void>(
       transitionDuration: const Duration(milliseconds: 350),
       reverseTransitionDuration: const Duration(milliseconds: 300),
-      pageBuilder: (_, __, ___) => const GyroPage(),
+      pageBuilder: (_, __, ___) => GyroPage(startListening: listen),
       transitionsBuilder: (_, anim, __, child) => SlideTransition(
         position: Tween<Offset>(begin: const Offset(0, 1), end: Offset.zero)
             .animate(CurvedAnimation(parent: anim, curve: Curves.easeOut)),
@@ -347,6 +348,7 @@ class LabTopBar extends StatelessWidget {
           GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () => labOpenGyro(context),
+            onLongPress: () => labOpenGyro(context, listen: true),
             child: Container(
               width: 146,
               height: 38.12,

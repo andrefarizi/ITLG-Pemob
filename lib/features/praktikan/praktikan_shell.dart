@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import '../../core/services/device_notification_service.dart';
 import '../../core/widgets/itlg_ui.dart';
 import '../auth/auth_controller.dart';
+import '../gyro/adapters/gyro_praktikan_adapter.dart';
+import '../gyro/agent/gyro_host.dart';
 import '../laboran/widgets/laboran_ui.dart';
 import 'pages/praktikan_absensi_page.dart';
 import 'pages/praktikan_beranda_page.dart';
@@ -28,6 +30,7 @@ class _PraktikanShellState extends State<PraktikanShell> {
     goTab: _openTabFromSubPage,
     rootContext: () => context,
   );
+  late final GyroPraktikanAdapter _gyro = GyroPraktikanAdapter(_nav);
   int _tab = PrakTab.beranda;
 
   static const List<LabNavItem> _items = [
@@ -51,11 +54,13 @@ class _PraktikanShellState extends State<PraktikanShell> {
     super.initState();
     DeviceNotificationService.instance.requestPermissionOnce();
     DeviceNotificationService.instance.registerTapHandler(_handleNotifTap);
+    GyroHost.instance.attach(_gyro);
   }
 
   @override
   void dispose() {
     DeviceNotificationService.instance.unregisterTapHandler(_handleNotifTap);
+    GyroHost.instance.detach(_gyro);
     super.dispose();
   }
 
