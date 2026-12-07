@@ -45,6 +45,12 @@ dependencies:
   mobile_scanner: ^7.5.0
   file_picker: ^13.4.1
 
+  # Gyro mode suara: rekam mic (sidik suara), ucapan→teks, teks→ucapan,
+  # dan penyimpanan latihan suara lokal
+  record: ^6.0.0
+  speech_to_text: ^7.0.0
+  flutter_tts: ^4.2.0
+  shared_preferences: ^2.3.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -70,6 +76,8 @@ flutter:
   assets:
     - assets/
     - assets/gyro/
+    - assets/gyro/brain/
+    - assets/gyro/voice/
     - assets/icons/
 
   # Font Montserrat (Design System ITLG) - dipakai di Splash Screen

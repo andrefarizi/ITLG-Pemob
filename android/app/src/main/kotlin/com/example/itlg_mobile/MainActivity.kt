@@ -11,6 +11,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
+import android.media.AudioAttributes
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -18,6 +19,9 @@ import android.os.Environment
 import android.provider.CalendarContract
 import android.provider.MediaStore
 import android.provider.OpenableColumns
+import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
+import android.speech.tts.Voice
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -27,7 +31,9 @@ import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.io.File
 import java.io.FileOutputStream
+import java.util.Locale
 import java.util.TimeZone
+import java.util.concurrent.ConcurrentHashMap
 
 class MainActivity : FlutterActivity() {
     companion object {
@@ -44,12 +50,283 @@ class MainActivity : FlutterActivity() {
     private var notificationChannel: MethodChannel? = null
     private var pendingNotificationTap: Boolean = false
 
+    private var gyroTts: TextToSpeech? = null
+    private var gyroTtsReady: Boolean = false
+    private var gyroTtsChannel: MethodChannel? = null
+    private var gyroVoiceStyle: String = "ceria"
+    private val pendingTtsInitCallbacks = mutableListOf<(Boolean) -> Unit>()
+    private data class UtteranceReq(
+        val text: String,
+        val pitch: Float,
+        val rate: Float,
+        val style: String,
+        val allowNetwork: Boolean
+    )
+    private val activeUtterances = ConcurrentHashMap<String, UtteranceReq>()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         ensureNotificationChannel()
         if (intent?.getBooleanExtra(EXTRA_OPEN_NOTIFICATIONS, false) == true) {
             pendingNotificationTap = true
             intent?.removeExtra(EXTRA_OPEN_NOTIFICATIONS)
+        }
+    }
+
+    override fun onDestroy() {
+        try {
+            activeUtterances.clear()
+            gyroTts?.stop()
+            gyroTts?.shutdown()
+            gyroTts = null
+            gyroTtsReady = false
+        } catch (_: Exception) {
+        }
+        super.onDestroy()
+    }
+
+    private fun ensureGyroTts(onReady: (Boolean) -> Unit) {
+        if (gyroTts != null && gyroTtsReady) {
+            onReady(true)
+            return
+        }
+        pendingTtsInitCallbacks.add(onReady)
+        if (gyroTts != null) return
+
+        val googlePkg = "com.google.android.tts"
+        val hasGoogleTts = try {
+            packageManager.getPackageInfo(googlePkg, 0)
+            true
+        } catch (_: Exception) {
+            false
+        }
+
+        val initListener = TextToSpeech.OnInitListener { status ->
+            runOnUiThread {
+                if (status == TextToSpeech.SUCCESS) {
+                    gyroTtsReady = true
+                    configureGyroTtsEngine(gyroVoiceStyle, allowNetwork = true)
+                    val cbs = pendingTtsInitCallbacks.toList()
+                    pendingTtsInitCallbacks.clear()
+                    cbs.forEach { it(true) }
+                } else if (hasGoogleTts) {
+                    gyroTts = TextToSpeech(applicationContext) { fallbackStatus ->
+                        runOnUiThread {
+                            gyroTtsReady = (fallbackStatus == TextToSpeech.SUCCESS)
+                            if (gyroTtsReady) {
+                                configureGyroTtsEngine(gyroVoiceStyle, allowNetwork = true)
+                            }
+                            val cbs = pendingTtsInitCallbacks.toList()
+                            pendingTtsInitCallbacks.clear()
+                            cbs.forEach { it(gyroTtsReady) }
+                        }
+                    }
+                } else {
+                    gyroTtsReady = false
+                    val cbs = pendingTtsInitCallbacks.toList()
+                    pendingTtsInitCallbacks.clear()
+                    cbs.forEach { it(false) }
+                }
+            }
+        }
+
+        gyroTts = if (hasGoogleTts) {
+            TextToSpeech(applicationContext, initListener, googlePkg)
+        } else {
+            TextToSpeech(applicationContext, initListener)
+        }
+    }
+
+    private fun configureGyroTtsEngine(style: String, allowNetwork: Boolean): String {
+        val tts = gyroTts ?: return ""
+        gyroVoiceStyle = style
+        try {
+            tts.setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ASSISTANT)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                    .build()
+            )
+        } catch (_: Exception) {
+        }
+
+        tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+            override fun onStart(utteranceId: String?) {
+                val id = utteranceId ?: return
+                runOnUiThread {
+                    gyroTtsChannel?.invokeMethod("onStart", mapOf("id" to id))
+                }
+            }
+
+            override fun onRangeStart(utteranceId: String?, start: Int, end: Int, frame: Int) {
+                val id = utteranceId ?: return
+                val req = activeUtterances[id]
+                val word = if (req != null && start >= 0 && end <= req.text.length && start < end) {
+                    req.text.substring(start, end)
+                } else {
+                    ""
+                }
+                runOnUiThread {
+                    gyroTtsChannel?.invokeMethod(
+                        "onWord",
+                        mapOf("id" to id, "word" to word, "start" to start, "end" to end)
+                    )
+                }
+            }
+
+            override fun onDone(utteranceId: String?) {
+                val id = utteranceId ?: return
+                activeUtterances.remove(id)
+                runOnUiThread {
+                    gyroTtsChannel?.invokeMethod("onDone", mapOf("id" to id))
+                }
+            }
+
+            @Deprecated("Deprecated in Java")
+            override fun onError(utteranceId: String?) {
+                handleTtsError(utteranceId)
+            }
+
+            override fun onError(utteranceId: String?, errorCode: Int) {
+                handleTtsError(utteranceId)
+            }
+
+            override fun onStop(utteranceId: String?, interrupted: Boolean) {
+                val id = utteranceId ?: return
+                activeUtterances.remove(id)
+                runOnUiThread {
+                    gyroTtsChannel?.invokeMethod("onDone", mapOf("id" to id))
+                }
+            }
+
+            private fun handleTtsError(utteranceId: String?) {
+                val id = utteranceId ?: return
+                val prev = activeUtterances[id]
+                if (prev != null && prev.allowNetwork) {
+                    // Fallback instan ke suara lokal bila perangkat sedang offline
+                    runOnUiThread {
+                        speakGyroUtterance(
+                            utteranceId = id,
+                            text = prev.text,
+                            pitch = prev.pitch,
+                            rate = prev.rate,
+                            style = prev.style,
+                            allowNetwork = false
+                        )
+                    }
+                    return
+                }
+                activeUtterances.remove(id)
+                runOnUiThread {
+                    gyroTtsChannel?.invokeMethod("onDone", mapOf("id" to id))
+                }
+            }
+        })
+
+        return selectBestIndonesianVoice(tts, style, allowNetwork)
+    }
+
+    private fun selectBestIndonesianVoice(
+        tts: TextToSpeech,
+        style: String,
+        allowNetwork: Boolean
+    ): String {
+        val idLocale = Locale("id", "ID")
+        try {
+            val allVoices = tts.voices
+            if (!allVoices.isNullOrEmpty()) {
+                val candidates = allVoices.filter { v ->
+                    val lang = v.locale?.language?.lowercase() ?: ""
+                    val isIndo = (lang == "id" || lang == "in")
+                    val notInstalled = v.features?.contains("notInstalled") == true
+                    val netOk = allowNetwork || !v.isNetworkConnectionRequired
+                    isIndo && !notInstalled && netOk
+                }
+                if (candidates.isNotEmpty()) {
+                    val best = candidates.maxByOrNull { v -> scoreIndonesianVoice(v, style, allowNetwork) }
+                    if (best != null) {
+                        tts.voice = best
+                        return best.name ?: "id-ID"
+                    }
+                }
+            }
+            val res = tts.setLanguage(idLocale)
+            if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
+                tts.setLanguage(Locale("in", "ID"))
+            }
+        } catch (_: Exception) {
+            try {
+                tts.setLanguage(idLocale)
+            } catch (_: Exception) {
+            }
+        }
+        return "id-ID"
+    }
+
+    private fun scoreIndonesianVoice(v: Voice, style: String, allowNetwork: Boolean): Int {
+        val name = (v.name ?: "").lowercase()
+        var score = v.quality // 500 = VERY_HIGH, 400 = HIGH, 300 = NORMAL
+        if (allowNetwork && (v.isNetworkConnectionRequired || name.contains("network"))) {
+            score += 260 // Google WaveNet / Neural2 voice
+        }
+        if (!v.isNetworkConnectionRequired && v.quality >= Voice.QUALITY_HIGH) {
+            score += 120
+        }
+        // Pilih karakter suara perempuan muda neural Google (idd = hangat ceria, idf = lembut imut)
+        when (style) {
+            "mungil" -> {
+                if (name.contains("-idf")) score += 220
+                else if (name.contains("-idd")) score += 190
+                else if (name.contains("female") || name.contains("gadis") || name.contains("damayanti")) score += 160
+                else if (!name.contains("-idc")) score += 60
+            }
+            "ramah" -> {
+                if (name.contains("-idd")) score += 220
+                else if (name.contains("-idf")) score += 180
+                else if (name.contains("female") || name.contains("gadis") || name.contains("damayanti")) score += 160
+                else if (!name.contains("-idc")) score += 60
+            }
+            else -> { // "ceria" (default)
+                if (name.contains("-idd")) score += 220
+                else if (name.contains("-idf")) score += 205
+                else if (name.contains("female") || name.contains("gadis") || name.contains("damayanti")) score += 170
+                else if (!name.contains("-idc")) score += 60
+            }
+        }
+        return score
+    }
+
+    private fun speakGyroUtterance(
+        utteranceId: String,
+        text: String,
+        pitch: Float,
+        rate: Float,
+        style: String,
+        allowNetwork: Boolean
+    ): Boolean {
+        val tts = gyroTts ?: return false
+        return try {
+            selectBestIndonesianVoice(tts, style, allowNetwork)
+            tts.setPitch(pitch.coerceIn(0.75f, 1.45f))
+            tts.setSpeechRate(rate.coerceIn(0.65f, 1.45f))
+            val params = Bundle().apply {
+                putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1.0f)
+                if (allowNetwork) {
+                    putString(TextToSpeech.Engine.KEY_FEATURE_NETWORK_SYNTHESIS, "true")
+                    putString(TextToSpeech.Engine.KEY_FEATURE_NETWORK_TIMEOUT_MS, "2800")
+                }
+            }
+            activeUtterances[utteranceId] = UtteranceReq(text, pitch, rate, style, allowNetwork)
+            val code = tts.speak(text, TextToSpeech.QUEUE_FLUSH, params, utteranceId)
+            if (code != TextToSpeech.SUCCESS) {
+                activeUtterances.remove(utteranceId)
+                false
+            } else {
+                true
+            }
+        } catch (_: Exception) {
+            activeUtterances.remove(utteranceId)
+            false
         }
     }
 
@@ -627,6 +904,61 @@ class MainActivity : FlutterActivity() {
                     val title = (args?.get("title") as? String) ?: "ITLG Mobile"
                     val body = (args?.get("body") as? String) ?: ""
                     result.success(showDeviceNotification(id, title, body))
+                }
+                else -> result.notImplemented()
+            }
+        }
+
+        val ttsCh = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.example.itlg_mobile/gyro_tts")
+        gyroTtsChannel = ttsCh
+        ttsCh.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "init" -> {
+                    val args = call.arguments as? Map<*, *>
+                    val style = (args?.get("style") as? String) ?: "ceria"
+                    ensureGyroTts { ok ->
+                        val voiceName = if (ok) configureGyroTtsEngine(style, allowNetwork = true) else ""
+                        result.success(mapOf("ok" to ok, "voice" to voiceName))
+                    }
+                }
+                "setStyle" -> {
+                    val args = call.arguments as? Map<*, *>
+                    val style = (args?.get("style") as? String) ?: "ceria"
+                    ensureGyroTts { ok ->
+                        val voiceName = if (ok) selectBestIndonesianVoice(gyroTts!!, style, allowNetwork = true) else ""
+                        result.success(voiceName)
+                    }
+                }
+                "speak" -> {
+                    val args = call.arguments as? Map<*, *>
+                    val id = (args?.get("id") as? String) ?: "utt_${System.currentTimeMillis()}"
+                    val text = (args?.get("text") as? String) ?: ""
+                    val pitch = ((args?.get("pitch") as? Number)?.toFloat()) ?: 1.08f
+                    val rate = ((args?.get("rate") as? Number)?.toFloat()) ?: 1.02f
+                    val style = (args?.get("style") as? String) ?: gyroVoiceStyle
+                    ensureGyroTts { ok ->
+                        if (!ok || text.isBlank()) {
+                            result.success(false)
+                        } else {
+                            val started = speakGyroUtterance(
+                                utteranceId = id,
+                                text = text,
+                                pitch = pitch,
+                                rate = rate,
+                                style = style,
+                                allowNetwork = true
+                            )
+                            result.success(started)
+                        }
+                    }
+                }
+                "stop" -> {
+                    activeUtterances.clear()
+                    try {
+                        gyroTts?.stop()
+                    } catch (_: Exception) {
+                    }
+                    result.success(true)
                 }
                 else -> result.notImplemented()
             }

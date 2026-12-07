@@ -66,5 +66,9 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Gyro memakai mikrofon untuk mendengar perintah dan mengenali suaramu.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Gyro mengubah ucapanmu menjadi teks supaya bisa menjalankan perintah.</string>
 </dict>
 </plist>
