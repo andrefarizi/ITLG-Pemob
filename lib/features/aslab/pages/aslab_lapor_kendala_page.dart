@@ -8,6 +8,8 @@ import '../../laboran/widgets/laboran_ui.dart';
 import '../../praktikan/widgets/praktikan_ui.dart';
 import '../../shared/lab_actions.dart';
 import '../aslab_nav.dart';
+import '../../gyro/agent/gyro_handoff.dart';
+import '../../gyro/widgets/gyro_fill_highlight.dart';
 
 /// Halaman Lapor Kendala Asisten Lab.
 class AslabLaporKendalaPage extends StatefulWidget {
@@ -39,6 +41,9 @@ class _AslabLaporKendalaPageState extends State<AslabLaporKendalaPage> {
   final TextEditingController _deskripsi = TextEditingController();
   int _lab = 0;
   int _kat = 0;
+
+  /// Field yang baru saja diisi Gyro (disorot sebentar).
+  final Set<String> _gyro = {};
   String? _photoName;
   bool _submitting = false;
 
@@ -60,6 +65,29 @@ class _AslabLaporKendalaPageState extends State<AslabLaporKendalaPage> {
   @override
   void initState() {
     super.initState();
+    final h = GyroHandoff.instance.take(GyroHandoff.aslabKendala);
+    if (h != null) {
+      final k = h['kat'];
+      if (k is int && k >= 0 && k < _kategori.length) {
+        _kat = k;
+        _gyro.add('kat');
+      }
+      final l = h['lab'];
+      if (l is int && l >= 0 && l < _labs.length) {
+        _lab = l;
+        _gyro.add('lab');
+      }
+      final pc = h['pc'];
+      if (pc is String && pc.isNotEmpty) {
+        _pc.text = pc;
+        _gyro.add('pc');
+      }
+      final d = h['deskripsi'];
+      if (d is String && d.isNotEmpty) {
+        _deskripsi.text = d;
+        _gyro.add('deskripsi');
+      }
+    }
     _sync.addListener(_onSyncChanged);
     _sync.refreshFromBackend();
   }
@@ -202,32 +230,44 @@ class _AslabLaporKendalaPageState extends State<AslabLaporKendalaPage> {
               child: LabSectionTitle(
                   icon: 'triangle_alert', text: 'Detail Kendala'),
             ),
-            PrakField(
-              label: 'Laboratorium',
-              child: PrakSelect(value: _labs[_lab], onTap: _pickLab),
-            ),
-            PrakField(
-              label: 'Kategori Perangkat',
-              child: PrakOptionChips(
-                options: _kategori,
-                index: _kat,
-                onChanged: (i) => setState(() => _kat = i),
+            GyroFillHighlight(
+              active: _gyro.contains('lab'),
+              child: PrakField(
+                label: 'Laboratorium',
+                child: PrakSelect(value: _labs[_lab], onTap: _pickLab),
               ),
             ),
-            PrakField(
-              label: _kat == 0 ? 'Nomor Meja / PC' : 'Detail Unit / Posisi',
-              child: PrakInput(
-                controller: _pc,
-                hint: _kat == 0
-                    ? 'Contoh : PC-12'
-                    : 'Contoh : Proyektor depan / AC tengah / Wi-Fi lab',
+            GyroFillHighlight(
+              active: _gyro.contains('kat'),
+              child: PrakField(
+                label: 'Kategori Perangkat',
+                child: PrakOptionChips(
+                  options: _kategori,
+                  index: _kat,
+                  onChanged: (i) => setState(() => _kat = i),
+                ),
               ),
             ),
-            PrakField(
-              label: 'Deskripsi Kendala :',
-              child: PrakTextArea(
-                controller: _deskripsi,
-                hint: 'Jelaskan kendala yang ditemukan...',
+            GyroFillHighlight(
+              active: _gyro.contains('pc'),
+              child: PrakField(
+                label: _kat == 0 ? 'Nomor Meja / PC' : 'Detail Unit / Posisi',
+                child: PrakInput(
+                  controller: _pc,
+                  hint: _kat == 0
+                      ? 'Contoh : PC-12'
+                      : 'Contoh : Proyektor depan / AC tengah / Wi-Fi lab',
+                ),
+              ),
+            ),
+            GyroFillHighlight(
+              active: _gyro.contains('deskripsi'),
+              child: PrakField(
+                label: 'Deskripsi Kendala :',
+                child: PrakTextArea(
+                  controller: _deskripsi,
+                  hint: 'Jelaskan kendala yang ditemukan...',
+                ),
               ),
             ),
             PrakField(

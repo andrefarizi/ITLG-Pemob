@@ -9,6 +9,8 @@ import '../../laboran/widgets/laboran_ui.dart';
 import '../../shared/lab_actions.dart';
 import '../praktikan_nav.dart';
 import '../widgets/praktikan_ui.dart';
+import '../../gyro/agent/gyro_handoff.dart';
+import '../../gyro/widgets/gyro_fill_highlight.dart';
 
 /// Halaman Laporkan Kerusakan Meja Praktikan.
 class PraktikanLaporkanKerusakanPage extends StatefulWidget {
@@ -44,6 +46,9 @@ class _PraktikanLaporkanKerusakanPageState
   ];
   final TextEditingController _mejaCtrl = TextEditingController();
   int _labIdx = 0;
+
+  /// Field yang baru saja diisi Gyro (disorot sebentar).
+  final Set<String> _gyro = {};
 
   /// Meja yang sedang dipesan pada sesi aktif (terkunci). Null bila dibuka
   /// dari Profil / tanpa sesi: lab & nomor meja dipilih sendiri.
@@ -85,6 +90,31 @@ class _PraktikanLaporkanKerusakanPageState
   @override
   void initState() {
     super.initState();
+    final h = GyroHandoff.instance.take(GyroHandoff.praktikanKerusakan);
+    if (h != null) {
+      final k = h['kat'];
+      if (k is int && k >= 0 && k < _kategori.length) {
+        _kat = k;
+        _gyro.add('kat');
+      }
+      final d = h['deskripsi'];
+      if (d is String && d.isNotEmpty) {
+        _deskripsi.text = d;
+        _gyro.add('deskripsi');
+      }
+      if (!_locked) {
+        final m = h['meja'];
+        if (m is int && m >= 1 && m <= 30) {
+          _mejaCtrl.text = '$m';
+          _gyro.add('meja');
+        }
+        final l = h['lab'];
+        if (l is int && l >= 0 && l < _labs.length) {
+          _labIdx = l;
+          _gyro.add('lab');
+        }
+      }
+    }
     _sync.addListener(_onSyncChanged);
     _presensi.addListener(_onSyncChanged);
     _sync.refreshFromBackend();
@@ -217,41 +247,53 @@ class _PraktikanLaporkanKerusakanPageState
                 ),
               )
             else ...[
-              PrakField(
-                label: 'Laboratorium',
-                child: PrakSelect(
-                  value: _labs[_labIdx],
-                  onTap: () async {
-                    final i = await prakShowPicker(context,
-                        title: 'Pilih Laboratorium',
-                        options: _labs,
-                        selected: _labIdx);
-                    if (i != null && mounted) setState(() => _labIdx = i);
-                  },
+              GyroFillHighlight(
+                active: _gyro.contains('lab'),
+                child: PrakField(
+                  label: 'Laboratorium',
+                  child: PrakSelect(
+                    value: _labs[_labIdx],
+                    onTap: () async {
+                      final i = await prakShowPicker(context,
+                          title: 'Pilih Laboratorium',
+                          options: _labs,
+                          selected: _labIdx);
+                      if (i != null && mounted) setState(() => _labIdx = i);
+                    },
+                  ),
                 ),
               ),
-              PrakField(
-                label: 'Nomor Meja (1–30)',
-                child: PrakInput(
-                  controller: _mejaCtrl,
-                  hint: 'Contoh: 12',
-                  keyboardType: TextInputType.number,
+              GyroFillHighlight(
+                active: _gyro.contains('meja'),
+                child: PrakField(
+                  label: 'Nomor Meja (1–30)',
+                  child: PrakInput(
+                    controller: _mejaCtrl,
+                    hint: 'Contoh: 12',
+                    keyboardType: TextInputType.number,
+                  ),
                 ),
               ),
             ],
-            PrakField(
-              label: 'Jenis Kendala (Alat / Software)',
-              child: PrakOptionChips(
-                options: _kategori,
-                index: _kat,
-                onChanged: (i) => setState(() => _kat = i),
+            GyroFillHighlight(
+              active: _gyro.contains('kat'),
+              child: PrakField(
+                label: 'Jenis Kendala (Alat / Software)',
+                child: PrakOptionChips(
+                  options: _kategori,
+                  index: _kat,
+                  onChanged: (i) => setState(() => _kat = i),
+                ),
               ),
             ),
-            PrakField(
-              label: 'Deskripsi Kendala :',
-              child: PrakTextArea(
-                controller: _deskripsi,
-                hint: 'Jelaskan kendala yang ditemukan...',
+            GyroFillHighlight(
+              active: _gyro.contains('deskripsi'),
+              child: PrakField(
+                label: 'Deskripsi Kendala :',
+                child: PrakTextArea(
+                  controller: _deskripsi,
+                  hint: 'Jelaskan kendala yang ditemukan...',
+                ),
               ),
             ),
             PrakField(

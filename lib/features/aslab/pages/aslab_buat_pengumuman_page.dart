@@ -7,6 +7,8 @@ import '../../laboran/laboran_store.dart';
 import '../../laboran/widgets/laboran_ui.dart';
 import '../../praktikan/widgets/praktikan_ui.dart';
 import '../aslab_nav.dart';
+import '../../gyro/agent/gyro_handoff.dart';
+import '../../gyro/widgets/gyro_fill_highlight.dart';
 
 /// Halaman Buat Pengumuman Asisten Lab.
 class AslabBuatPengumumanPage extends StatefulWidget {
@@ -64,6 +66,9 @@ class _AslabBuatPengumumanPageState extends State<AslabBuatPengumumanPage> {
   final TextEditingController _judul = TextEditingController();
   final TextEditingController _isi = TextEditingController();
   int _kat = 1; // bawaan "Umum": ubah jadwal harus dipilih dengan sadar
+
+  /// Field yang baru saja diisi Gyro (disorot sebentar).
+  final Set<String> _gyro = {};
   bool _sending = false;
   int _to = 0;
   int _jd = 0;
@@ -76,6 +81,29 @@ class _AslabBuatPengumumanPageState extends State<AslabBuatPengumumanPage> {
         '${s.courseName} • Kom C (${s.sessionShort} • ${s.dayShort} ${s.startTime}–${s.endTime})',
       'Semua praktikan Kom C (C1 & C2)',
     ];
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    final h = GyroHandoff.instance.take(GyroHandoff.aslabPengumuman);
+    if (h != null) {
+      final k = h['kat'];
+      if (k is int && k >= 0 && k < _kategori.length) {
+        _kat = k;
+        _gyro.add('kat');
+      }
+      final j = h['judul'];
+      if (j is String && j.isNotEmpty) {
+        _judul.text = j;
+        _gyro.add('judul');
+      }
+      final i = h['isi'];
+      if (i is String && i.isNotEmpty) {
+        _isi.text = i;
+        _gyro.add('isi');
+      }
+    }
   }
 
   @override
@@ -170,12 +198,15 @@ class _AslabBuatPengumumanPageState extends State<AslabBuatPengumumanPage> {
               child: LabSectionTitle(
                   icon: 'bullhorn_outline', text: 'Isi Pengumuman'),
             ),
-            PrakField(
-              label: 'Kategori',
-              child: PrakOptionChips(
-                options: _kategori,
-                index: _kat,
-                onChanged: (i) => setState(() => _kat = i),
+            GyroFillHighlight(
+              active: _gyro.contains('kat'),
+              child: PrakField(
+                label: 'Kategori',
+                child: PrakOptionChips(
+                  options: _kategori,
+                  index: _kat,
+                  onChanged: (i) => setState(() => _kat = i),
+                ),
               ),
             ),
             PrakField(
@@ -186,10 +217,16 @@ class _AslabBuatPengumumanPageState extends State<AslabBuatPengumumanPage> {
                     'Ditujukan Kepada', tujuanList, _to, (i) => _to = i),
               ),
             ),
-            PrakField(label: 'Judul', child: PrakInput(controller: _judul)),
-            PrakField(
-              label: 'Isi Pengumuman :',
-              child: PrakTextArea(controller: _isi, height: 96),
+            GyroFillHighlight(
+              active: _gyro.contains('judul'),
+              child: PrakField(label: 'Judul', child: PrakInput(controller: _judul)),
+            ),
+            GyroFillHighlight(
+              active: _gyro.contains('isi'),
+              child: PrakField(
+                label: 'Isi Pengumuman :',
+                child: PrakTextArea(controller: _isi, height: 96),
+              ),
             ),
             if (_kat == 0) ...[
               PrakField(

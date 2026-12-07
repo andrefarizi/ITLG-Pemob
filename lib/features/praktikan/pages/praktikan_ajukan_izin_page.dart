@@ -8,6 +8,8 @@ import '../../laboran/widgets/laboran_ui.dart';
 import '../praktikan_nav.dart';
 import '../praktikan_store.dart';
 import '../widgets/praktikan_ui.dart';
+import '../../gyro/agent/gyro_handoff.dart';
+import '../../gyro/widgets/gyro_fill_highlight.dart';
 
 /// Halaman Ajukan Izin Praktikan.
 class PraktikanAjukanIzinPage extends StatefulWidget {
@@ -32,11 +34,32 @@ class _PraktikanAjukanIzinPageState extends State<PraktikanAjukanIzinPage> {
   int _jenis = 0;
   final List<PrakFile> _files = [];
 
+  /// Field yang baru saja diisi Gyro (disorot sebentar).
+  final Set<String> _gyro = {};
+
   static const List<(String, String)> _options = [
     ('health', 'Sakit'),
     ('person', 'Izin'),
     ('camera', 'Kendala QR'),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    final h = GyroHandoff.instance.take(GyroHandoff.praktikanIzin);
+    if (h != null) {
+      final j = h['jenis'];
+      if (j is int && j >= 0 && j < _options.length) {
+        _jenis = j;
+        _gyro.add('jenis');
+      }
+      final a = h['alasan'];
+      if (a is String && a.isNotEmpty) {
+        _alasan.text = a;
+        _gyro.add('alasan');
+      }
+    }
+  }
 
   @override
   void dispose() {
@@ -152,24 +175,30 @@ class _PraktikanAjukanIzinPageState extends State<PraktikanAjukanIzinPage> {
               alignment: Alignment.centerLeft,
               child: LabSectionTitle(icon: 'file', text: 'Detail Pengajuan'),
             ),
-            PrakField(
-              label: 'Jenis Pengajuan',
-              child: PrakOptionChips(
-                options: _options,
-                index: _jenis,
-                onChanged: (i) => setState(() => _jenis = i),
+            GyroFillHighlight(
+              active: _gyro.contains('jenis'),
+              child: PrakField(
+                label: 'Jenis Pengajuan',
+                child: PrakOptionChips(
+                  options: _options,
+                  index: _jenis,
+                  onChanged: (i) => setState(() => _jenis = i),
+                ),
               ),
             ),
-            PrakField(
-              label: _jenis == 2
-                  ? 'Keterangan Kendala & Nomor Meja :'
-                  : 'Alasan Izin :',
-              child: PrakTextArea(
-                controller: _alasan,
-                height: 96,
-                hint: _jenis == 2
-                    ? 'Contoh: Kamera HP rusak, saya hadir di ${c.room}, Meja 14.'
-                    : 'Jelaskan alasan anda tidak dapat hadir...',
+            GyroFillHighlight(
+              active: _gyro.contains('alasan'),
+              child: PrakField(
+                label: _jenis == 2
+                    ? 'Keterangan Kendala & Nomor Meja :'
+                    : 'Alasan Izin :',
+                child: PrakTextArea(
+                  controller: _alasan,
+                  height: 96,
+                  hint: _jenis == 2
+                      ? 'Contoh: Kamera HP rusak, saya hadir di ${c.room}, Meja 14.'
+                      : 'Jelaskan alasan anda tidak dapat hadir...',
+                ),
               ),
             ),
             PrakField(
