@@ -373,5 +373,35 @@ void main() {
       expect(fillers.contains(data2.single), isTrue);
       expect(v.plan('Belum ada sesi presensi yang dibuka asisten.'), hasLength(1));
     });
+
+    test('kalimat berisi data/nama diucapkan langsung, kalimat tetap pakai klip', () {
+      final data = jsonDecode(File('assets/gyro/voice_lines/lines.json').readAsStringSync());
+      final map = {for (final e in data['lines'] as List) e['text'] as String: e['id'] as String};
+      final fillers = [for (final f in data['fillers'] as List) map[f]!];
+      final v = GyroElevenVoice.instance
+        ..debugSetClips(map, fillers)
+        ..userNames = ['Andre'];
+
+      // "Halo Andre!" menyebut nama → langsung (cadangan: klip "Halo!")
+      final greet = v.planParts('Halo Andre! Aku Gyro, mau aku bantu apa hari ini?', live: true)!;
+      expect(greet.first.live, 'Halo Andre!');
+      expect(greet.first.fallback, isNotNull);
+      expect(greet[1].clip, isNotNull);
+
+      // kalimat data → langsung, cadangan kalimat umum
+      const nilai = 'Rata-rata nilai Pemrograman Mobile kamu 88,3 dari 4 modul yang sudah dinilai.';
+      final d = v.planParts(nilai, live: true)!.single;
+      expect(d.live, nilai);
+      expect(fillers.contains(d.fallback), isTrue);
+
+      // tanpa suara langsung → sama seperti sebelumnya
+      expect(v.planParts(nilai, live: false)!.single.clip, isIn(fillers));
+      expect(v.planParts('Belum ada sesi presensi yang dibuka asisten.', live: true)!.single.clip, isNotNull);
+
+      // batas per jawaban: paling banyak 4 kalimat langsung
+      final banyak = List.generate(6, (i) => 'Modul ${i + 1} nilainya ${80 + i}.').join(' ');
+      final parts = v.planParts(banyak, live: true)!;
+      expect(parts.where((p) => p.live != null).length, 4);
+    });
   });
 }
