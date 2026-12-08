@@ -1,71 +1,130 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../../../core/services/jadwal_sync_service.dart';
 import '../../../core/services/lab_desk_sync_service.dart';
 import '../../../core/services/praktikum_sync_service.dart';
 import '../../../core/services/presensi_sync_service.dart';
-import '../../../core/widgets/itlg_ui.dart';
 import '../../auth/auth_controller.dart';
 import '../../laboran/widgets/laboran_ui.dart';
 import '../praktikan_nav.dart';
+import '../praktikan_session_window.dart';
 import '../praktikan_store.dart';
 import '../widgets/desk_map.dart';
 import '../widgets/praktikan_ui.dart';
 
 /// Halaman Meja Kamu Praktikan.
-class PraktikanMejaKamuPage extends StatelessWidget {
+///
+/// Pindah meja dilakukan di halaman ini juga (tanpa halaman baru/pop-up):
+/// tekan "Pindah Meja" → denah masuk mode pindah (meja kamu bergoyang, meja
+/// kosong bisa diketuk) → ketuk meja tujuan → "Pindah ke Meja NN".
+class PraktikanMejaKamuPage extends StatefulWidget {
   final PraktikanNav nav;
   const PraktikanMejaKamuPage({super.key, required this.nav});
 
-  Future<void> _pindahMeja(
-    BuildContext context, {
-    required String labName,
-    required int currentDesk,
-  }) async {
-    final newDesk = await showGeneralDialog<int>(
-      context: context,
-      barrierDismissible: true,
-      barrierLabel: 'Pindah Meja',
-      barrierColor: const Color(0x660A0B0C),
-      transitionDuration: const Duration(milliseconds: 220),
-      pageBuilder: (_, __, ___) => const SizedBox.shrink(),
-      transitionBuilder: (dialogCtx, anim, _, __) => FadeTransition(
-        opacity: CurvedAnimation(parent: anim, curve: Curves.easeOut),
-        child: AnimatedPadding(
-          duration: const Duration(milliseconds: 150),
-          curve: Curves.easeOut,
-          padding: EdgeInsets.only(
-            left: 16,
-            right: 16,
-            bottom: MediaQuery.of(dialogCtx).viewInsets.bottom,
-          ),
-          child: Center(
-            child: SingleChildScrollView(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 370),
-                child: Material(
-                  color: Colors.transparent,
-                  child: _PindahMejaDialog(
-                    labName: labName,
-                    currentDesk: currentDesk,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+  @override
+  State<PraktikanMejaKamuPage> createState() => _PraktikanMejaKamuPageState();
+}
 
-    if (newDesk == null) return;
-    nav.store.selectedDesk = newDesk;
-    nav.store.bookedDesk = newDesk;
-    if (!context.mounted) return;
-    labToast(context, 'Berhasil pindah ke Meja $newDesk', error: false);
+class _PraktikanMejaKamuPageState extends State<PraktikanMejaKamuPage> {
+  final GlobalKey _mapKey = GlobalKey();
+
+  /// Mode pindah meja aktif.
+  bool _moving = false;
+
+  /// Meja tujuan yang dipilih saat mode pindah.
+  int? _target;
+  bool _submitting = false;
+
+  PraktikanNav get nav => widget.nav;
+
+  static String _two(int n) => n.toString().padLeft(2, '0');
+
+  void _startMove() {
+    HapticFeedback.selectionClick();
+    setState(() {
+      _moving = true;
+      _target = null;
+    });
+    // Bawa denah ke layar supaya langsung bisa memilih.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final ctx = _mapKey.currentContext;
+      if (ctx != null) {
+        Scrollable.ensureVisible(
+          ctx,
+          duration: const Duration(milliseconds: 300),
+          curve: Curves.easeOutCubic,
+          // denah di tengah layar: judul kartu tidak tertutup bar atas
+          alignment: 0.5,
+        );
+      }
+    });
   }
 
-  Future<void> _akhiriMeja(
-    BuildContext context, {
+  void _cancelMove() {
+    setState(() {
+      _moving = false;
+      _target = null;
+    });
+  }
+
+  void _pickTarget(int desk, {required int current, required String labName}) {
+    if (_submitting) return;
+    if (desk == current) {
+      // Ketuk meja sendiri = batalkan pilihan tujuan.
+      setState(() => _target = null);
+      return;
+    }
+    final status = LabDeskSyncService.instance.deskStatusMap(
+      labName: labName,
+    )[desk];
+    if (status == PrakDesk.broken) {
+      labToast(context, 'Meja ${_two(desk)} sedang rusak', error: true);
+      return;
+    }
+    if (status != PrakDesk.available) {
+      labToast(context, 'Meja ${_two(desk)} sudah terisi', error: true);
+      return;
+    }
+    HapticFeedback.selectionClick();
+    setState(() => _target = desk);
+  }
+
+  Future<void> _confirmMove(String labName) async {
+    final target = _target;
+    if (target == null || _submitting) return;
+    setState(() => _submitting = true);
+    final auth = AuthController.instance;
+    final result = await LabDeskSyncService.instance.bookDesk(
+      labName: labName,
+      deskNumber: target,
+      userKey: auth.userIdentifier,
+      userName: auth.userName,
+    );
+    if (!mounted) return;
+    if (!result.success) {
+      setState(() {
+        _submitting = false;
+        _target = null; // status meja berubah; pilih lagi dari denah terbaru
+      });
+      labToast(
+        context,
+        result.errorMessage ?? 'Meja gagal dipilih, coba lagi.',
+        error: true,
+      );
+      return;
+    }
+    nav.store.selectedDesk = target;
+    nav.store.bookedDesk = target;
+    setState(() {
+      _submitting = false;
+      _moving = false;
+      _target = null;
+    });
+    labToast(context, 'Berhasil pindah ke Meja $target', error: false);
+  }
+
+  Future<void> _akhiriMeja({
     required String labName,
     required int deskNumber,
   }) async {
@@ -78,7 +137,7 @@ class PraktikanMejaKamuPage extends StatelessWidget {
       cancelLabel: 'Batal',
       confirmLabel: 'Ya, Akhiri',
     );
-    if (!ok || !context.mounted) return;
+    if (!ok || !mounted) return;
     final userKey = AuthController.instance.userIdentifier;
     await LabDeskSyncService.instance.releaseDesk(
       labName: labName,
@@ -86,7 +145,7 @@ class PraktikanMejaKamuPage extends StatelessWidget {
       userKey: userKey,
     );
     nav.store.bookedDesk = null;
-    if (!context.mounted) return;
+    if (!mounted) return;
     nav.home();
     labToast(context, 'Pemakaian Meja $deskNumber diakhiri dan dikosongkan');
   }
@@ -97,455 +156,190 @@ class PraktikanMejaKamuPage extends StatelessWidget {
     final presensi = PresensiSyncService.instance;
     final praktikum = PraktikumSyncService.instance;
     final s = nav.store;
+    return PopScope(
+      // Kembali saat mode pindah = batal pindah, bukan keluar halaman.
+      canPop: !_moving,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _moving) _cancelMove();
+      },
+      child: ListenableBuilder(
+        listenable: Listenable.merge([sync, presensi, praktikum]),
+        builder: (context, _) {
+          final session = presensi.activeSession;
+          final course = praktikum.courseById(session.courseId);
+          final window = PrakSessionWindow.of(
+            session,
+            JadwalSyncService.instance.schedules,
+          );
+          final labName = session.labName;
+          final userKey = AuthController.instance.userIdentifier;
+          final n =
+              sync.bookedDeskForUser(userKey, labName: labName) ??
+              s.bookedDesk ??
+              s.selectedDesk;
+          final shown = _moving ? (_target ?? n) : n;
+          final liveMap = sync.deskStatusMap(labName: labName);
+          final taken = sync.takenCount(labName: labName);
+          final deskRec = sync.deskRecord(shown, labName: labName);
+          final spec = deskRec?.spec ?? 'Core i5-12400 • 16 GB • SSD 512 GB';
+          final hasActiveTicket =
+              sync.activeTicketForDesk(shown, labName: labName) != null;
+          final target = _target;
 
-    return ListenableBuilder(
-      listenable: Listenable.merge([sync, presensi, praktikum]),
-      builder: (context, _) {
-        final session = presensi.activeSession;
-        final course = praktikum.courseById(session.courseId);
-        final labName = session.labName;
-        final userKey = AuthController.instance.userIdentifier;
-        final n = sync.bookedDeskForUser(userKey, labName: labName) ??
-            s.bookedDesk ??
-            s.selectedDesk;
-        final pc = n.toString().padLeft(2, '0');
-        final liveMap = sync.deskStatusMap(labName: labName);
-        final taken = sync.takenCount(labName: labName);
-        final deskRec = sync.deskRecord(n, labName: labName);
-        final spec = deskRec?.spec ?? 'Core i5-12400 • 16 GB • SSD 512 GB';
-        final hasActiveTicket =
-            sync.activeTicketForDesk(n, labName: labName) != null;
-
-        return NeuSubPage(
-          onLogoTap: nav.home,
-          onBack: nav.home,
-          gap: 24,
-          children: [
-            NeuCard(
-              children: [
-                const Align(
-                  alignment: Alignment.centerLeft,
-                  child: LabTag.blue('Kom C • Sesi C1'),
-                ),
-                LabOverline(
-                  overline: '$labName • ${course.name}',
-                  title: 'Meja Kamu',
-                ),
-                Row(
-                  children: [
-                    Flexible(
-                      child: LabMeta(
-                          icon: 'clock', text: course.jadwalAbsensi),
+          return NeuSubPage(
+            onLogoTap: nav.home,
+            onBack: _moving ? _cancelMove : nav.home,
+            gap: 24,
+            children: [
+              NeuCard(
+                children: [
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: LabTag.blue(window.sessionLabel ?? 'Kom C'),
+                  ),
+                  LabOverline(
+                    overline: '$labName • ${course.name}',
+                    title: 'Meja Kamu',
+                  ),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: LabMeta(
+                          icon: 'clock',
+                          text: course.jadwalAbsensi,
+                        ),
+                      ),
+                      const SizedBox(width: 24),
+                      Flexible(
+                        child: LabMeta(
+                          icon: 'people_group',
+                          text: '$taken / 30 terisi',
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              NeuCard(
+                children: [
+                  PrakSpaceRow(
+                    left: LabSectionTitle(
+                      icon: _moving ? 'arrow_right_left' : 'desktop_device',
+                      text: _moving ? 'Pilih Meja Tujuan' : 'Denah Meja',
                     ),
-                    const SizedBox(width: 24),
-                    Flexible(
-                      child: LabMeta(
-                          icon: 'people_group', text: '$taken / 30 terisi'),
+                    right: _moving
+                        ? const LabTag.red('Mode Pindah')
+                        : const LabTag.blue('30 PC'),
+                  ),
+                  if (_moving)
+                    Text(
+                      target == null
+                          ? 'Ketuk meja kosong (bergaris merah) untuk pindah dari Meja ${_two(n)}.'
+                          : 'Meja ${_two(n)} → Meja ${_two(target)}. Ketuk meja lain untuk mengganti.',
+                      style: labText(
+                        12,
+                        c: LabColors.textGrey,
+                      ).copyWith(height: 1.4),
+                    ),
+                  PrakDeskMap(
+                    key: _mapKey,
+                    desks: liveMap,
+                    selected: shown,
+                    origin: _moving ? n : null,
+                    choosing: _moving,
+                    onTap: _moving
+                        ? (d) => _pickTarget(d, current: n, labName: labName)
+                        : null,
+                  ),
+                  // Sebelum tujuan dipilih, kotak merah masih meja kamu.
+                  PrakDeskLegend(
+                    selectedLabel: _moving && target != null
+                        ? 'Tujuan'
+                        : 'Meja Kamu',
+                    originLabel: _moving && target != null ? 'Meja Kamu' : null,
+                  ),
+                ],
+              ),
+              NeuListItem(
+                leading: const NeuIconTile('desktop_device'),
+                title: 'Meja $shown • PC-${_two(shown)}',
+                subtitle: spec,
+                titleSize: 12,
+                trailing: _moving && target != null
+                    ? const LabChip.live('Tujuan')
+                    : (deskRec?.status == PrakDesk.broken || hasActiveTicket)
+                    ? const LabChip.danger('Dilaporkan Rusak')
+                    : const LabChip.live('Sedang Dipakai'),
+              ),
+              if (!_moving)
+                Text(
+                  'Meja $n tercatat atas namamu sampai sesi berakhir pukul ${window.endLabel}. '
+                  'Kalau PC bermasalah, pindah ke meja lain atau laporkan kendalanya. '
+                  'Akhiri pemakaian saat praktikum selesai.',
+                  style: labText(
+                    13,
+                    c: LabColors.textGrey,
+                  ).copyWith(height: 1.4),
+                ),
+              if (_moving)
+                LabColumn(
+                  gap: 12,
+                  children: [
+                    Opacity(
+                      opacity: target == null || _submitting ? 0.5 : 1,
+                      child: LabPrimaryButton(
+                        icon: 'arrow_right_left',
+                        label: _submitting
+                            ? 'Memproses...'
+                            : target == null
+                            ? 'Pilih meja tujuan'
+                            : 'Pindah ke Meja ${_two(target)}',
+                        large: true,
+                        onTap: target == null || _submitting
+                            ? null
+                            : () => _confirmMove(labName),
+                      ),
+                    ),
+                    NeuOutlineButton(
+                      icon: 'cross',
+                      label: 'Batal',
+                      large: true,
+                      onTap: _submitting ? null : _cancelMove,
+                    ),
+                  ],
+                )
+              else
+                LabColumn(
+                  gap: 12,
+                  children: [
+                    LabPrimaryButton(
+                      icon: 'home',
+                      label: 'Kembali ke Beranda',
+                      large: true,
+                      onTap: nav.home,
+                    ),
+                    LabButtonPair(
+                      left: NeuOutlineButton(
+                        icon: 'arrow_right_left',
+                        label: 'Pindah Meja',
+                        onTap: _startMove,
+                      ),
+                      right: NeuOutlineButton(
+                        icon: 'triangle_alert',
+                        label: 'Lapor Kendala',
+                        onTap: () => nav.laporkanKerusakan(context),
+                      ),
+                    ),
+                    LabSoftDangerButton(
+                      icon: 'stop',
+                      label: 'Akhiri Pemakaian Meja',
+                      onTap: () => _akhiriMeja(labName: labName, deskNumber: n),
                     ),
                   ],
                 ),
-              ],
-            ),
-            NeuCard(
-              children: [
-                const PrakSpaceRow(
-                  left: LabSectionTitle(
-                      icon: 'desktop_device', text: 'Denah Meja'),
-                  right: LabTag.blue('30 PC'),
-                ),
-                PrakDeskMap(desks: liveMap, selected: n),
-                const PrakDeskLegend(selectedLabel: 'Meja Kamu'),
-              ],
-            ),
-            NeuListItem(
-              leading: const NeuIconTile('desktop_device'),
-              title: 'Meja $n • PC-$pc',
-              subtitle: spec,
-              titleSize: 12,
-              trailing: (deskRec?.status == PrakDesk.broken || hasActiveTicket)
-                  ? const LabChip.danger('Dilaporkan Rusak')
-                  : const LabChip.live('Sedang Dipakai'),
-            ),
-            Text(
-              'Meja $n tercatat atas namamu sampai sesi berakhir pukul 09:40. '
-              'Kalau PC bermasalah, pindah ke meja lain atau laporkan kendalanya. '
-              'Akhiri pemakaian saat praktikum selesai.',
-              style: labText(13, c: LabColors.textGrey).copyWith(height: 1.4),
-            ),
-            LabColumn(
-              gap: 12,
-              children: [
-                LabPrimaryButton(
-                  icon: 'home',
-                  label: 'Kembali ke Beranda',
-                  large: true,
-                  onTap: nav.home,
-                ),
-                LabButtonPair(
-                  left: NeuOutlineButton(
-                    icon: 'arrow_right_left',
-                    label: 'Pindah Meja',
-                    onTap: () => _pindahMeja(
-                      context,
-                      labName: labName,
-                      currentDesk: n,
-                    ),
-                  ),
-                  right: NeuOutlineButton(
-                    icon: 'triangle_alert',
-                    label: 'Lapor Kendala',
-                    onTap: () => nav.laporkanKerusakan(context),
-                  ),
-                ),
-                LabSoftDangerButton(
-                  icon: 'stop',
-                  label: 'Akhiri Pemakaian Meja',
-                  onTap: () => _akhiriMeja(
-                    context,
-                    labName: labName,
-                    deskNumber: n,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        );
-      },
-    );
-  }
-}
-
-class _PindahMejaDialog extends StatefulWidget {
-  final String labName;
-  final int currentDesk;
-
-  const _PindahMejaDialog({
-    required this.labName,
-    required this.currentDesk,
-  });
-
-  @override
-  State<_PindahMejaDialog> createState() => _PindahMejaDialogState();
-}
-
-class _PindahMejaDialogState extends State<_PindahMejaDialog> {
-  final TextEditingController _controller = TextEditingController();
-  final FocusNode _focusNode = FocusNode();
-  bool _isFocused = false;
-  bool _submitting = false;
-  String? _errorText;
-
-  @override
-  void initState() {
-    super.initState();
-    _focusNode.addListener(_onFocusChange);
-  }
-
-  void _onFocusChange() {
-    if (_isFocused != _focusNode.hasFocus) {
-      setState(() => _isFocused = _focusNode.hasFocus);
-    }
-  }
-
-  @override
-  void dispose() {
-    _focusNode.removeListener(_onFocusChange);
-    _focusNode.dispose();
-    _controller.dispose();
-    super.dispose();
-  }
-
-  Future<void> _submit() async {
-    if (_submitting) return;
-    final raw = _controller.text.trim();
-    final targetDesk = int.tryParse(raw);
-
-    if (targetDesk == null) {
-      setState(() => _errorText = 'Masukkan nomor meja tujuan terlebih dahulu.');
-      return;
-    }
-    if (targetDesk < 1 || targetDesk > 30) {
-      setState(() => _errorText = 'Nomor meja harus berupa angka 1 sampai 30.');
-      return;
-    }
-    if (targetDesk == widget.currentDesk) {
-      setState(() => _errorText = 'Kamu sudah berada di Meja $targetDesk.');
-      return;
-    }
-
-    final sync = LabDeskSyncService.instance;
-    final liveMap = sync.deskStatusMap(labName: widget.labName);
-    final pc = targetDesk.toString().padLeft(2, '0');
-    final status = liveMap[targetDesk];
-
-    if (status == PrakDesk.broken) {
-      setState(
-        () => _errorText = 'Meja $pc sedang rusak, silakan pilih meja lain.',
-      );
-      return;
-    }
-    if (status == PrakDesk.taken) {
-      setState(
-        () => _errorText = 'Meja $pc sudah terisi praktikan lain.',
-      );
-      return;
-    }
-
-    setState(() {
-      _errorText = null;
-      _submitting = true;
-    });
-
-    final auth = AuthController.instance;
-    final result = await sync.bookDesk(
-      labName: widget.labName,
-      deskNumber: targetDesk,
-      userKey: auth.userIdentifier,
-      userName: auth.userName,
-    );
-
-    if (!mounted) return;
-    setState(() => _submitting = false);
-
-    if (!result.success) {
-      setState(
-        () => _errorText = result.errorMessage ?? 'Meja gagal dipilih, coba lagi.',
-      );
-      return;
-    }
-
-    Navigator.of(context).pop(targetDesk);
-  }
-
-  Widget _buildStatusHint() {
-    if (_errorText != null) {
-      return Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Padding(
-            padding: EdgeInsets.only(top: 1),
-            child: LabIcon('triangle_alert', size: 14, color: ItlgColors.error),
-          ),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Text(
-              _errorText!,
-              style: labText(12, w: kMedium, c: ItlgColors.error),
-            ),
-          ),
-        ],
-      );
-    }
-
-    final parsed = int.tryParse(_controller.text.trim());
-    if (parsed == null) return const SizedBox.shrink();
-    if (parsed < 1 || parsed > 30) {
-      return Text(
-        'Nomor meja tersedia dari 1 sampai 30.',
-        style: labText(12, w: kMedium, c: ItlgColors.error),
-      );
-    }
-    if (parsed == widget.currentDesk) {
-      return Text(
-        'Meja $parsed sedang kamu gunakan saat ini.',
-        style: labText(12, w: kMedium, c: LabColors.warnText),
-      );
-    }
-
-    final liveMap = LabDeskSyncService.instance.deskStatusMap(
-      labName: widget.labName,
-    );
-    final pc = parsed.toString().padLeft(2, '0');
-    final status = liveMap[parsed];
-
-    if (status == PrakDesk.available) {
-      return Row(
-        children: [
-          const LabIcon('circle_check', size: 14, color: LabColors.green),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Text(
-              'Meja $pc • PC-$pc tersedia dan siap dipakai',
-              style: labText(12, w: kSemiBold, c: LabColors.green),
-            ),
-          ),
-        ],
-      );
-    }
-    if (status == PrakDesk.broken) {
-      return Row(
-        children: [
-          const LabIcon('triangle_alert', size: 14, color: ItlgColors.error),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Text(
-              'Meja $pc • PC-$pc sedang rusak',
-              style: labText(12, w: kMedium, c: ItlgColors.error),
-            ),
-          ),
-        ],
-      );
-    }
-    return Row(
-      children: [
-        const LabIcon('triangle_alert', size: 14, color: LabColors.warnText),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Text(
-            'Meja $pc • PC-$pc sudah terisi',
-            style: labText(12, w: kMedium, c: LabColors.warnText),
-          ),
-        ),
-      ],
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(16, 22, 16, 22),
-      decoration: PrakNeu.card(radius: 24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Center(
-            child: Container(
-              width: 72,
-              height: 72,
-              alignment: Alignment.center,
-              decoration: PrakNeu.recessedBox(radius: 18),
-              child: const LabIcon(
-                'arrow_right_left',
-                size: 36,
-                color: ItlgColors.primary,
-              ),
-            ),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            'Pindah Meja',
-            textAlign: TextAlign.center,
-            style: labText(22, w: kBold, c: ItlgColors.text),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Masukkan nomor meja tujuan (1–30) yang tersedia untuk berpindah dari Meja ${widget.currentDesk}.',
-            textAlign: TextAlign.center,
-            style: labText(13, c: ItlgColors.textMuted),
-          ),
-          const SizedBox(height: 16),
-          Text('Nomor Meja Tujuan', style: labText(13, w: kSemiBold)),
-          const SizedBox(height: 8),
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            height: 48,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: _errorText != null
-                    ? ItlgColors.error
-                    : (_isFocused ? ItlgColors.primary : PrakNeu.innerBorder),
-                width: (_isFocused || _errorText != null) ? 1.5 : 1.0,
-              ),
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 14),
-            child: Row(
-              children: [
-                LabIcon(
-                  'desktop_device',
-                  size: 18,
-                  color:
-                      _isFocused ? ItlgColors.primary : ItlgColors.textMuted,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: TextField(
-                    controller: _controller,
-                    focusNode: _focusNode,
-                    autofocus: true,
-                    keyboardType: TextInputType.number,
-                    textInputAction: TextInputAction.done,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      LengthLimitingTextInputFormatter(2),
-                    ],
-                    onChanged: (_) {
-                      setState(() => _errorText = null);
-                    },
-                    onSubmitted: (_) => _submit(),
-                    cursorColor: ItlgColors.primary,
-                    cursorWidth: 2.0,
-                    cursorRadius: const Radius.circular(2),
-                    style: labText(14, w: kSemiBold, c: ItlgColors.text),
-                    decoration: InputDecoration(
-                      isDense: true,
-                      contentPadding:
-                          const EdgeInsets.symmetric(vertical: 12),
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                      errorBorder: InputBorder.none,
-                      focusedErrorBorder: InputBorder.none,
-                      disabledBorder: InputBorder.none,
-                      hintText: 'Contoh: 14',
-                      hintStyle: labText(14, c: ItlgColors.textSubtle),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-          _buildStatusHint(),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: _submitting ? null : () => Navigator.of(context).pop(),
-                  child: Container(
-                    height: 50,
-                    alignment: Alignment.center,
-                    decoration: PrakNeu.button(radius: 12),
-                    child: Text(
-                      'Batal',
-                      textAlign: TextAlign.center,
-                      style: labText(16, w: kBold, c: ItlgColors.primary),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: _submitting ? null : _submit,
-                  child: Container(
-                    height: 50,
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: _submitting
-                          ? LabColors.divider
-                          : ItlgColors.primary,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      _submitting ? 'Memproses...' : 'Pindah',
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: labText(16, w: kBold, c: ItlgColors.surfaceWhite),
-                    ),
-                  ),
-                ),
-              ),
             ],
-          ),
-        ],
+          );
+        },
       ),
     );
   }
