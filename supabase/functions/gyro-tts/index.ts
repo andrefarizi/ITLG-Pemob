@@ -21,6 +21,8 @@ const VOICE_ID = Deno.env.get('GYRO_VOICE_ID') ?? 'S7IsvAvEoDfui6GSZK3A'; // Oma
 const MODEL = 'eleven_v3';
 const BUCKET = 'gyro-tts';
 const MAX_CHARS = 300;
+/** Versi gaya suara; naikkan bila voice_settings/tag berubah. */
+const STYLE = 'v2';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -49,6 +51,21 @@ function tagFor(s: string): string {
   return '[cheerfully]';
 }
 
+const INTERJ = '(hmm+|nah|wah|aha|oke|ok|siap|yah|eh|hore|yeay|asik|beres|halo|hai|ups|aduh|hehe|hihi)';
+
+/**
+ * Teks ucap yang lebih hidup, sama dengan expressive() di extract_lines.py:
+ * tag nada + jeda napas setelah celetukan ("Nah, ketemu!" → "Nah... ketemu!")
+ * dan jeda kecil sebelum "ya/nih/dong" di akhir kalimat panjang.
+ */
+function expressive(s: string): string {
+  let t = s.replace(new RegExp(`^${INTERJ}\\s*,\\s*`, 'i'), (_m, w: string) => `${w}... `);
+  if (t.split(/\s+/).length >= 6 && !/,\s*(ya|yaa|nih|dong)[.!?]$/i.test(t)) {
+    t = t.replace(/\s+(ya|yaa|nih|dong)([.!?])$/i, (_m, w: string, p: string) => `, ${w}${p}`);
+  }
+  return `${tagFor(s)} ${t}`;
+}
+
 async function sha256(text: string): Promise<string> {
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
   return Array.from(new Uint8Array(d), (b) => b.toString(16).padStart(2, '0')).join('');
@@ -74,8 +91,10 @@ Deno.serve(async (req) => {
     if (!text) return json({ error: 'empty' }, 400);
     if (text.length > MAX_CHARS) return json({ error: 'too_long' }, 413);
 
-    const say = `${tagFor(text)} ${text}`;
-    const path = `${await sha256(`${VOICE_ID}|${MODEL}|${say}`)}.mp3`;
+    const say = expressive(text);
+    // STYLE ikut di kunci cache: kalau pengaturan suara berubah, kalimat lama
+    // dibuat ulang (bukan memakai hasil lama yang datar).
+    const path = `${await sha256(`${STYLE}|${VOICE_ID}|${MODEL}|${say}`)}.mp3`;
     // 1) Sudah pernah dibuat → ambil dari penyimpanan (tanpa credit).
     const hit = await admin.storage.from(BUCKET).download(path);
     if (hit.data) {
@@ -94,8 +113,10 @@ Deno.serve(async (req) => {
           text: say,
           model_id: MODEL,
           language_code: 'id',
-          // sama dengan klip bawaan (Creative); tanpa speaker boost supaya tidak pecah
-          voice_settings: { stability: 0.0, similarity_boost: 0.8, use_speaker_boost: false },
+          // sama persis dengan klip bawaan (generate_audio.py): Creative +
+          // speaker boost, supaya warna dan ekspresinya mirip suara sampel.
+          // Kerasnya diturunkan di aplikasi (GyroElevenVoice._liveVolume).
+          voice_settings: { stability: 0.0, similarity_boost: 0.8, use_speaker_boost: true },
         }),
       },
     );
