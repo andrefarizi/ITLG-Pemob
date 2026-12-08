@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:itlg_mobile/features/gyro/agent/gyro_agent.dart';
 import 'package:itlg_mobile/features/gyro/agent/gyro_drafts.dart';
 import 'package:itlg_mobile/features/gyro/agent/gyro_eleven.dart';
+import 'package:itlg_mobile/features/gyro/agent/gyro_live_voice.dart';
 import 'package:itlg_mobile/features/gyro/agent/gyro_speech.dart';
 import 'package:itlg_mobile/features/gyro/agent/gyro_speech.dart';
 import 'package:itlg_mobile/features/gyro/brain/gyro_brain.dart';
@@ -402,6 +403,20 @@ void main() {
       final banyak = List.generate(6, (i) => 'Modul ${i + 1} nilainya ${80 + i}.').join(' ');
       final parts = v.planParts(banyak, live: true)!;
       expect(parts.where((p) => p.live != null).length, 4);
+    });
+
+    test('permintaan suara langsung selalu selesai (tidak menunggu dirinya sendiri)', () async {
+      // Tanpa Supabase (tes) → null, tapi harus SELESAI; dulu macet selamanya
+      // sehingga Gyro tertahan di "Menjawab".
+      final f = await GyroLiveVoice.instance
+          .fetch('Kalimat uji suara langsung.')
+          .timeout(const Duration(seconds: 5));
+      expect(f, isNull);
+      // permintaan kedua untuk kalimat yang sama juga selesai
+      expect(
+        await GyroLiveVoice.instance.fetch('Kalimat uji suara langsung.').timeout(const Duration(seconds: 5)),
+        isNull,
+      );
     });
   });
 }
