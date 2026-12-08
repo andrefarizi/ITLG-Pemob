@@ -170,8 +170,12 @@ def main() -> int:
                     break
 
     have = sorted(p.stem for p in DIR.glob('L*.mp3'))
-    CLIPS.write_text(json.dumps({'voice': vname, 'model': a.model, 'clips': have}, ensure_ascii=False, indent=1),
-                     encoding='utf-8')
+    # Klip yang baru dibuat belum dirapikan (polish_audio.py), sisanya tetap.
+    redone = {e['id'] for e in todo}
+    old = json.loads(CLIPS.read_text(encoding='utf-8')) if CLIPS.exists() else {}
+    polished = sorted(set(old.get('polished', [])) - redone)
+    CLIPS.write_text(json.dumps({'voice': vname, 'model': a.model, 'clips': have, 'polished': polished},
+                                ensure_ascii=False, indent=1), encoding='utf-8')
     size = sum(p.stat().st_size for p in DIR.glob('L*.mp3')) / 1e6
     print(f'Selesai: {len(have)}/{len(lines)} klip ({size:.1f} MB). Gagal: {len(failed)}')
     return 1 if failed else 0
