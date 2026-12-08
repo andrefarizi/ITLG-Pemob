@@ -328,7 +328,7 @@ class _PraktikanBerandaPageState extends State<PraktikanBerandaPage> {
                   title:
                       'Meja Aktif: Meja ${myDesk.toString().padLeft(2, '0')} • $deskPc',
                   subtitle:
-                      '${session.labName} • dipakai sejak $clockLabel • sampai 09:40',
+                      '${session.labName} • dipakai sejak $clockLabel • sampai ${window.endLabel}',
                   titleSize: 12,
                   trailing: const LabIcon(
                     'chevron_right',
