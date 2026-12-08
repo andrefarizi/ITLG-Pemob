@@ -24,6 +24,12 @@ import 'package:flutter/services.dart';
 import 'gyro_live_voice.dart';
 import 'gyro_speech.dart' show GyroVoiceTone, GyroProsody;
 
+/// Dipanggil saat satu bagian suara mulai berbunyi: bagian itu mengucapkan
+/// teks dari pecahan [from] sampai [to] (0..1) selama [duration] (null bila
+/// tidak diketahui). Dipakai halaman Gyro supaya teks muncul seirama suara.
+typedef GyroSpeechProgress =
+    void Function(double from, double to, Duration? duration);
+
 /// Satu bagian ucapan: klip bawaan [clip], atau suara langsung [live]
 /// (kalimat berisi data/nama) dengan cadangan [fallback] bila gagal.
 @immutable
@@ -31,8 +37,14 @@ class GyroVoicePart {
   final String? clip;
   final String? live;
   final String? fallback;
-  const GyroVoicePart.clip(String this.clip) : live = null, fallback = null;
-  const GyroVoicePart.live(String this.live, this.fallback) : clip = null;
+
+  /// Pecahan teks ucapan (0..1) yang sudah terucap saat bagian ini selesai.
+  final double end;
+  const GyroVoicePart.clip(String this.clip, {this.end = 1})
+    : live = null,
+      fallback = null;
+  const GyroVoicePart.live(String this.live, this.fallback, {this.end = 1})
+    : clip = null;
 
   @override
   String toString() => clip ?? 'live($live | $fallback)';
@@ -174,12 +186,17 @@ class GyroElevenVoice {
       return _fillers[_rnd.nextInt(_fillers.length)];
     }
 
-    for (final s in sentences(spoken)) {
+    final all = sentences(spoken);
+    final total = all.fold<int>(0, (n, s) => n + s.length);
+    var said = 0;
+    for (final s in all) {
+      said += s.length;
+      final end = total == 0 ? 1.0 : said / total;
       final bare = _stripNames(s);
       final id = map[key(bare)];
       final hasName = key(bare) != key(s);
       if (id != null && !hasName) {
-        parts.add(GyroVoicePart.clip(id));
+        parts.add(GyroVoicePart.clip(id, end: end));
         continue;
       }
       final canLive =
@@ -190,11 +207,11 @@ class GyroElevenVoice {
       if (canLive) {
         liveCount++;
         liveChars += s.length;
-        parts.add(GyroVoicePart.live(s, id ?? filler()));
+        parts.add(GyroVoicePart.live(s, id ?? filler(), end: end));
         continue;
       }
       final f = id ?? filler();
-      if (f != null) parts.add(GyroVoicePart.clip(f));
+      if (f != null) parts.add(GyroVoicePart.clip(f, end: end));
     }
     debugPrint('[GyroVoice] bagian: $parts');
     return parts.isEmpty ? null : parts;
@@ -249,9 +266,38 @@ class GyroElevenVoice {
   /// jadi diputar sedikit lebih pelan supaya kerasnya setara dan tidak pecah.
   static const double _liveVolume = 0.75;
 
+  /// Batas tiap langkah pemutar. Tanpa batas, satu langkah yang macet di
+  /// sisi Android membuat Gyro tertahan di "Menjawab" dan input terkunci.
+  static const Duration _stepTimeout = Duration(seconds: 6);
+
+  /// Batas menyiapkan satu bagian (termasuk menunggu suara langsung).
+  static const Duration _partTimeout = Duration(seconds: 22);
+
+  Future<bool?> _prepareSafe(
+    AudioPlayer p,
+    GyroVoicePart part,
+    Future<File?>? liveFile,
+  ) {
+    final sw = Stopwatch()..start();
+    return _prepareAt(p, part, liveFile)
+        .timeout(
+          _partTimeout,
+          onTimeout: () {
+            debugPrint('[GyroVoice] siapkan $part terlalu lama, dilewati');
+            return null;
+          },
+        )
+        .then((ok) {
+          debugPrint(
+            '[GyroVoice] siap $part: $ok (${sw.elapsedMilliseconds} ms)',
+          );
+          return ok;
+        });
+  }
+
   Future<bool> _prepare(AudioPlayer p, String id) async {
     try {
-      await p.setSource(AssetSource(_asset(id)));
+      await p.setSource(AssetSource(_asset(id))).timeout(_stepTimeout);
       return true;
     } catch (e) {
       debugPrint('[GyroVoice] siapkan $id gagal: $e');
@@ -271,8 +317,8 @@ class GyroElevenVoice {
       final f = await (liveFile ?? Future<File?>.value());
       if (f != null) {
         try {
-          await p.setVolume(_liveVolume);
-          await p.setSource(DeviceFileSource(f.path));
+          await p.setVolume(_liveVolume).timeout(_stepTimeout);
+          await p.setSource(DeviceFileSource(f.path)).timeout(_stepTimeout);
           return true;
         } catch (e) {
           debugPrint('[GyroVoice] siapkan suara langsung gagal: $e');
@@ -282,7 +328,7 @@ class GyroElevenVoice {
       if (id == null) return null;
     }
     try {
-      await p.setVolume(1.0);
+      await p.setVolume(1.0).timeout(_stepTimeout);
     } catch (_) {}
     return _prepare(p, id!);
   }
@@ -294,6 +340,7 @@ class GyroElevenVoice {
     String spoken, {
     GyroVoiceTone tone = GyroVoiceTone.neutral,
     required bool Function() stillWanted,
+    GyroSpeechProgress? onProgress,
   }) async {
     if (kIsWeb) return false;
     await ensureLoaded();
@@ -309,18 +356,20 @@ class GyroElevenVoice {
     // Salin semua klip jawaban ini ke cache sekaligus (Android memutar dari
     // file), supaya tidak ada salin-file di tengah kalimat.
     try {
-      await players.first.audioCache.loadAll([
-        for (final part in parts)
-          for (final id in [part.clip, part.fallback])
-            if (id != null) _asset(id),
-      ]);
+      await players.first.audioCache
+          .loadAll([
+            for (final part in parts)
+              for (final id in [part.clip, part.fallback])
+                if (id != null) _asset(id),
+          ])
+          .timeout(_stepTimeout);
     } catch (e) {
       debugPrint('[GyroVoice] muat cache gagal: $e');
     }
     if (!stillWanted()) return true;
 
     var slot = 0;
-    var pending = _prepareAt(players[0], parts[0], liveFiles[0]);
+    var pending = _prepareSafe(players[0], parts[0], liveFiles[0]);
     var played = 0;
     var i = 0;
     while (i < parts.length) {
@@ -330,7 +379,7 @@ class GyroElevenVoice {
         // bagian ini dilewati; siapkan bagian berikutnya di pemutar yang sama
         i++;
         if (i < parts.length) {
-          pending = _prepareAt(players[slot], parts[i], liveFiles[i]);
+          pending = _prepareSafe(players[slot], parts[i], liveFiles[i]);
         }
         continue;
       }
@@ -342,11 +391,21 @@ class GyroElevenVoice {
         if (!done.isCompleted) done.complete();
       });
       try {
-        await p.resume();
+        await p.resume().timeout(_stepTimeout);
+        debugPrint('[GyroVoice] putar ${parts[i]}');
+        if (onProgress != null) {
+          Duration? length;
+          try {
+            length = await p.getDuration().timeout(
+              const Duration(milliseconds: 300),
+            );
+          } catch (_) {}
+          onProgress(i == 0 ? 0 : parts[i - 1].end, parts[i].end, length);
+        }
         // Siapkan bagian berikutnya selagi bagian ini berbunyi.
         final nextSlot = 1 - slot;
         if (i + 1 < parts.length) {
-          pending = _prepareAt(
+          pending = _prepareSafe(
             players[nextSlot],
             parts[i + 1],
             liveFiles[i + 1],

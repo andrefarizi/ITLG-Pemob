@@ -68,9 +68,12 @@ class GyroLiveVoice {
     if (text.isEmpty || text.length > maxCharsPerSentence) {
       return Future.value(null);
     }
-    return _inFlight[text] ??= _fetch(
-      text,
-    ).whenComplete(() => _inFlight.remove(text));
+    // Catatan: callback whenComplete TIDAK boleh mengembalikan Future yang
+    // sedang ditunggu (remove() mengembalikannya) — itu membuat Future
+    // menunggu dirinya sendiri selamanya dan Gyro tertahan di "Menjawab".
+    return _inFlight[text] ??= _fetch(text).whenComplete(() {
+      _inFlight.remove(text);
+    });
   }
 
   Future<File?> _fetch(String text) async {
