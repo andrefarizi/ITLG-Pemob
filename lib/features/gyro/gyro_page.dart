@@ -1026,13 +1026,15 @@ class _GyroPageState extends State<GyroPage> with WidgetsBindingObserver {
     final done = Completer<void>();
     var index = 0;
     _stream?.cancel();
-    _stream = Timer.periodic(const Duration(milliseconds: 24), (timer) {
+    // 5 huruf tiap 40 ms = kecepatan sama dengan 3 huruf/24 ms, tapi halaman
+    // lebih jarang digambar ulang (HP tidak sibuk saat suara Gyro diputar).
+    _stream = Timer.periodic(const Duration(milliseconds: 40), (timer) {
       if (!mounted) {
         timer.cancel();
         if (!done.isCompleted) done.complete();
         return;
       }
-      index = math.min(full.length, index + 3);
+      index = math.min(full.length, index + 5);
       // Jangan memotong di tengah emoji (pasangan surrogate UTF-16).
       if (index < full.length) {
         final c = full.codeUnitAt(index - 1);

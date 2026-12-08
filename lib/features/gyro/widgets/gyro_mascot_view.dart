@@ -66,9 +66,11 @@ class GyroMascotController {
   void voice(double level, {bool fromGyro = false}) {
     final now = DateTime.now();
     final l = level.isNaN ? 0.0 : level.clamp(0.0, 1.0).toDouble();
-    // kirim paling sering tiap 45 ms, kecuali turun ke nol (supaya cepat diam)
+    // kirim paling sering tiap 80 ms (±12×/dtk; maskot sudah menghaluskan
+    // geraknya sendiri), kecuali turun ke nol atau berubah besar. Lebih jarang
+    // memanggil WebView = HP tidak sibuk saat suara Gyro diputar.
     if (l > 0 &&
-        now.difference(_lastVoice).inMilliseconds < 45 &&
+        now.difference(_lastVoice).inMilliseconds < 80 &&
         (l - _lastLevel).abs() < 0.25) {
       return;
     }
