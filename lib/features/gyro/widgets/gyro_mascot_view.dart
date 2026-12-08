@@ -199,6 +199,10 @@ class _GyroMascotViewState extends State<GyroMascotView> {
         final mood = GyroMood.tryParse(data['state'] as String?);
         if (mood != null) controller.onMoodChanged?.call(mood);
         break;
+      case 'lite':
+        // HP lambat: maskot otomatis memakai mode gambar ringan.
+        debugPrint('[GyroMascot] mode ringan aktif');
+        break;
       case 'touch':
         controller.onTouched?.call(
           data['part'] as String? ?? 'body',

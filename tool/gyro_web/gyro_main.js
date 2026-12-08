@@ -247,7 +247,7 @@ window.gyro = {
     if (!animate || !cam.ready) { cam.x = cam.tx; cam.y = cam.ty; cam.d = cam.td; }
   },
   pause() { paused = true; },
-  resume() { if (paused) { paused = false; clock.getDelta(); requestAnimationFrame(loop); } },
+  resume() { if (paused) { paused = false; clock.getDelta(); perf.last = 0; requestAnimationFrame(loop); } },
 };
 
 // ---------------------------------------------------------------------
@@ -257,10 +257,50 @@ const clock = new THREE.Clock();
 let paused = false;
 let started = false;
 
+// ---------------------------------------------------------------------
+//  Mode ringan otomatis untuk HP lemah
+//  Detik ke-1..3 diukur kecepatan gambarnya. Bila rata-rata di bawah ±40 fps,
+//  resolusi dibatasi 1,25x, bayangan memakai versi yang lebih ringan, dan
+//  gambar dibatasi 30 fps. HP yang kuat tidak berubah sama sekali.
+// ---------------------------------------------------------------------
+const perf = { frames: 0, sum: 0, last: 0, lite: false, minGap: 0, lastDraw: 0 };
+
+function enableLite() {
+  if (perf.lite) return;
+  perf.lite = true;
+  perf.minGap = 1000 / 30 - 2;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  key.shadow.mapSize.set(512, 512);
+  if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; }
+  scene.traverse((o) => {
+    const mats = Array.isArray(o.material) ? o.material : (o.material ? [o.material] : []);
+    for (const m of mats) m.needsUpdate = true;
+  });
+  post({ type: 'lite' });
+}
+
+function measure(now) {
+  if (perf.lite || perf.frames > 240) return;
+  if (perf.last) {
+    perf.frames++;
+    // abaikan ±1 dtk pertama (memuat & kompilasi shader)
+    if (perf.frames > 60) perf.sum += now - perf.last;
+    if (perf.frames === 180 && perf.sum / 120 > 25) enableLite();
+  }
+  perf.last = now;
+}
+
 function loop() {
   if (paused) return;
-  const dt = Math.min(clock.getDelta(), 1 / 20);
   const now = performance.now();
+  if (perf.minGap && now - perf.lastDraw < perf.minGap) {
+    requestAnimationFrame(loop);
+    return;
+  }
+  perf.lastDraw = now;
+  measure(now);
+  const dt = Math.min(clock.getDelta(), 1 / 20);
 
   if (releaseLookAt && now > releaseLookAt) { ctrl.lookAt(0, 0); releaseLookAt = 0; }
   // Tidak ada interaksi ±25 dtk → menyapa lagi
