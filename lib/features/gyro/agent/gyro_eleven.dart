@@ -14,13 +14,29 @@
 // - bila belum ada klip sama sekali, GyroMouth memakai suara HP.
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import 'gyro_live_voice.dart';
 import 'gyro_speech.dart' show GyroVoiceTone, GyroProsody;
+
+/// Satu bagian ucapan: klip bawaan [clip], atau suara langsung [live]
+/// (kalimat berisi data/nama) dengan cadangan [fallback] bila gagal.
+@immutable
+class GyroVoicePart {
+  final String? clip;
+  final String? live;
+  final String? fallback;
+  const GyroVoicePart.clip(String this.clip) : live = null, fallback = null;
+  const GyroVoicePart.live(String this.live, this.fallback) : clip = null;
+
+  @override
+  String toString() => clip ?? 'live($live | $fallback)';
+}
 
 class GyroElevenVoice {
   GyroElevenVoice._();
@@ -28,8 +44,10 @@ class GyroElevenVoice {
 
   static const String _dir = 'gyro/voice_lines'; // relatif ke assets/
 
-  AudioPlayer? _p; // dibuat saat pertama dipakai
-  AudioPlayer get _player => _p ??= AudioPlayer(playerId: 'gyro_voice_lines');
+  // Dua pemutar bergantian: selagi satu berbunyi, klip berikutnya sudah
+  // disiapkan di pemutar lain, jadi tidak ada jeda/putus antar-kalimat.
+  // Dibuat saat pertama dipakai (bukan di konstruktor) supaya aman di tes.
+  List<AudioPlayer>? _players;
   final math.Random _rnd = math.Random();
   Map<String, String>? _byKey; // kunci kalimat → ID klip
   List<String> _fillers = const [];
@@ -139,6 +157,49 @@ class GyroElevenVoice {
     return ids.isEmpty ? null : ids;
   }
 
+  /// Seperti [plan], tetapi kalimat tanpa klip (berisi data) atau yang
+  /// menyebut nama pengguna diucapkan langsung bila [live] true, dengan batas
+  /// jumlah/panjang per jawaban supaya credit ElevenLabs tidak bocor.
+  @visibleForTesting
+  List<GyroVoicePart>? planParts(String spoken, {required bool live}) {
+    final map = _byKey;
+    if (map == null || map.isEmpty) return null;
+    final parts = <GyroVoicePart>[];
+    var fillerUsed = false;
+    var liveCount = 0;
+    var liveChars = 0;
+    String? filler() {
+      if (fillerUsed || _fillers.isEmpty) return null;
+      fillerUsed = true;
+      return _fillers[_rnd.nextInt(_fillers.length)];
+    }
+
+    for (final s in sentences(spoken)) {
+      final bare = _stripNames(s);
+      final id = map[key(bare)];
+      final hasName = key(bare) != key(s);
+      if (id != null && !hasName) {
+        parts.add(GyroVoicePart.clip(id));
+        continue;
+      }
+      final canLive =
+          live &&
+          liveCount < GyroLiveVoice.maxSentencesPerReply &&
+          s.length <= GyroLiveVoice.maxCharsPerSentence &&
+          liveChars + s.length <= GyroLiveVoice.maxCharsPerReply;
+      if (canLive) {
+        liveCount++;
+        liveChars += s.length;
+        parts.add(GyroVoicePart.live(s, id ?? filler()));
+        continue;
+      }
+      final f = id ?? filler();
+      if (f != null) parts.add(GyroVoicePart.clip(f));
+    }
+    debugPrint('[GyroVoice] bagian: $parts');
+    return parts.isEmpty ? null : parts;
+  }
+
   /// Muat data klip untuk pengujian.
   @visibleForTesting
   void debugSetClips(Map<String, String> textToId, List<String> fillerIds) {
@@ -148,6 +209,82 @@ class GyroElevenVoice {
     };
     _fillers = fillerIds;
     _loading = Future.value();
+  }
+
+  Future<List<AudioPlayer>> _ensurePlayers() async {
+    final existing = _players;
+    if (existing != null) return existing;
+    final players = [
+      AudioPlayer(playerId: 'gyro_voice_a'),
+      AudioPlayer(playerId: 'gyro_voice_b'),
+    ];
+    _players = players;
+    for (final p in players) {
+      try {
+        // Sumber tetap disimpan setelah selesai (tidak dilepas tiap klip).
+        await p.setReleaseMode(ReleaseMode.stop);
+        if (defaultTargetPlatform == TargetPlatform.android) {
+          // Suara ucapan; aplikasi lain cukup dipelankan sebentar. Hanya
+          // Android: di iOS sesi audio diatur bersama pengenal ucapan.
+          await p.setAudioContext(
+            AudioContext(
+              android: const AudioContextAndroid(
+                contentType: AndroidContentType.speech,
+                usageType: AndroidUsageType.media,
+                audioFocus: AndroidAudioFocus.gainTransientMayDuck,
+              ),
+            ),
+          );
+        }
+      } catch (e) {
+        debugPrint('[GyroVoice] atur pemutar gagal: $e');
+      }
+    }
+    return players;
+  }
+
+  static String _asset(String id) => '$_dir/$id.mp3';
+
+  /// Suara langsung belum dirapikan seperti klip bawaan (polish_audio.py),
+  /// jadi diputar sedikit lebih pelan supaya kerasnya setara dan tidak pecah.
+  static const double _liveVolume = 0.75;
+
+  Future<bool> _prepare(AudioPlayer p, String id) async {
+    try {
+      await p.setSource(AssetSource(_asset(id)));
+      return true;
+    } catch (e) {
+      debugPrint('[GyroVoice] siapkan $id gagal: $e');
+      return false;
+    }
+  }
+
+  /// Siapkan bagian ke-[i]: true = siap, false = gagal (berhenti),
+  /// null = dilewati (suara langsung gagal dan tidak ada cadangan).
+  Future<bool?> _prepareAt(
+    AudioPlayer p,
+    GyroVoicePart part,
+    Future<File?>? liveFile,
+  ) async {
+    var id = part.clip;
+    if (part.live != null) {
+      final f = await (liveFile ?? Future<File?>.value());
+      if (f != null) {
+        try {
+          await p.setVolume(_liveVolume);
+          await p.setSource(DeviceFileSource(f.path));
+          return true;
+        } catch (e) {
+          debugPrint('[GyroVoice] siapkan suara langsung gagal: $e');
+        }
+      }
+      id = part.fallback;
+      if (id == null) return null;
+    }
+    try {
+      await p.setVolume(1.0);
+    } catch (_) {}
+    return _prepare(p, id!);
   }
 
   /// Putar suara ElevenLabs untuk [spoken]. Mengembalikan false bila tidak ada
@@ -160,42 +297,87 @@ class GyroElevenVoice {
   }) async {
     if (kIsWeb) return false;
     await ensureLoaded();
-    final ids = plan(spoken);
-    if (ids == null) return false;
+    final live = GyroLiveVoice.instance;
+    final parts = planParts(spoken, live: live.available);
+    if (parts == null) return false;
+    // Minta semua suara langsung sekaligus (paralel) sebelum mulai bicara.
+    final liveFiles = <int, Future<File?>>{
+      for (var i = 0; i < parts.length; i++)
+        if (parts[i].live != null) i: live.fetch(parts[i].live!),
+    };
+    final players = await _ensurePlayers();
+    // Salin semua klip jawaban ini ke cache sekaligus (Android memutar dari
+    // file), supaya tidak ada salin-file di tengah kalimat.
+    try {
+      await players.first.audioCache.loadAll([
+        for (final part in parts)
+          for (final id in [part.clip, part.fallback])
+            if (id != null) _asset(id),
+      ]);
+    } catch (e) {
+      debugPrint('[GyroVoice] muat cache gagal: $e');
+    }
+    if (!stillWanted()) return true;
+
+    var slot = 0;
+    var pending = _prepareAt(players[0], parts[0], liveFiles[0]);
     var played = 0;
-    for (final id in ids) {
+    var i = 0;
+    while (i < parts.length) {
       if (!stillWanted()) return true;
+      final ok = await pending;
+      if (ok == null) {
+        // bagian ini dilewati; siapkan bagian berikutnya di pemutar yang sama
+        i++;
+        if (i < parts.length) {
+          pending = _prepareAt(players[slot], parts[i], liveFiles[i]);
+        }
+        continue;
+      }
+      if (!ok) return played > 0;
+      final p = players[slot];
       final done = Completer<void>();
       _playing = done;
-      final sub = _player.onPlayerComplete.listen((_) {
+      final sub = p.onPlayerComplete.listen((_) {
         if (!done.isCompleted) done.complete();
       });
       try {
-        await _player.play(AssetSource('$_dir/$id.mp3'));
+        await p.resume();
+        // Siapkan bagian berikutnya selagi bagian ini berbunyi.
+        final nextSlot = 1 - slot;
+        if (i + 1 < parts.length) {
+          pending = _prepareAt(
+            players[nextSlot],
+            parts[i + 1],
+            liveFiles[i + 1],
+          );
+        }
         await done.future.timeout(
           const Duration(seconds: 20),
           onTimeout: () {},
         );
         played++;
+        slot = nextSlot;
+        i++;
       } catch (e) {
-        debugPrint('[GyroVoice] putar $id gagal: $e');
+        debugPrint('[GyroVoice] putar bagian $i gagal: $e');
         return played > 0;
       } finally {
         await sub.cancel();
         if (identical(_playing, done)) _playing = null;
       }
     }
-    return true;
+    return played > 0;
   }
 
   Future<void> stop() async {
     final p = _playing;
     _playing = null;
     if (p != null && !p.isCompleted) p.complete();
-    final pl = _p;
-    if (pl == null) return;
-    try {
-      await pl.stop();
-    } catch (_) {}
+    for (final pl in _players ?? const <AudioPlayer>[]) {
+      try {
+        await pl.stop();
+      } catch (_) {}
+    }
   }
 }
