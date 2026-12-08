@@ -46,10 +46,12 @@ class GyroLiveVoice {
   }
 
   /// Nama file cache: FNV-1a 64-bit dari kalimat (cukup untuk cache lokal).
+  /// Awalan versi (v2) sama dengan STYLE di Edge Function gyro-tts: dinaikkan
+  /// saat gaya suara berubah supaya file lama tidak dipakai lagi.
   @visibleForTesting
   static String cacheName(String sentence) {
     var h = 0xcbf29ce484222325;
-    for (final b in utf8.encode('v1|${sentence.trim()}')) {
+    for (final b in utf8.encode('v2|${sentence.trim()}')) {
       h ^= b;
       h *= 0x100000001b3; // bilangan bulat 64-bit, meluap dengan sendirinya
     }

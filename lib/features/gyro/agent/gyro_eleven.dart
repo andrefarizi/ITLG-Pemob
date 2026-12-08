@@ -262,9 +262,10 @@ class GyroElevenVoice {
 
   static String _asset(String id) => '$_dir/$id.mp3';
 
-  /// Suara langsung belum dirapikan seperti klip bawaan (polish_audio.py),
-  /// jadi diputar sedikit lebih pelan supaya kerasnya setara dan tidak pecah.
-  static const double _liveVolume = 0.75;
+  /// Suara langsung belum dirapikan seperti klip bawaan (polish_audio.py):
+  /// terukur ±-12,5 LUFS, klip bawaan -18,4 LUFS. Diputar ±6 dB lebih pelan
+  /// supaya kerasnya setara dengan klip di sebelahnya dan tidak pecah.
+  static const double _liveVolume = 0.5;
 
   /// Batas tiap langkah pemutar. Tanpa batas, satu langkah yang macet di
   /// sisi Android membuat Gyro tertahan di "Menjawab" dan input terkunci.
