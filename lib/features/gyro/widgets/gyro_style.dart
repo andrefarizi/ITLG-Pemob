@@ -101,6 +101,12 @@ class GyroStatusPill extends StatelessWidget {
             const SizedBox(width: 8),
             AnimatedSwitcher(
               duration: const Duration(milliseconds: 200),
+              // Transisi tanpa key: transisi bawaan memberi key dari label,
+              // sehingga mood yang bolak-balik cepat (Senang → Kaget → Senang
+              // saat maskot diusap) memunculkan dua label sama sekaligus →
+              // "Duplicate keys" dan pill melebar menutupi tombol kembali.
+              transitionBuilder: (child, anim) =>
+                  FadeTransition(opacity: anim, child: child),
               child: Text(
                 label,
                 key: ValueKey(label),
