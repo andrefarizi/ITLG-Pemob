@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../../core/services/device_calendar_service.dart';
@@ -11,6 +13,7 @@ import '../../auth/auth_controller.dart';
 import '../../shared/profil_data.dart';
 import '../../laboran/widgets/laboran_ui.dart';
 import '../praktikan_nav.dart';
+import '../praktikan_session_window.dart';
 import '../praktikan_store.dart';
 import '../widgets/praktikan_ui.dart';
 
@@ -37,15 +40,29 @@ class _PraktikanBerandaPageState extends State<PraktikanBerandaPage> {
   static List<(String, String, String)> get _days {
     const hari = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
     const bulan = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
-      'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'Mei',
+      'Jun',
+      'Jul',
+      'Agu',
+      'Sep',
+      'Okt',
+      'Nov',
+      'Des',
     ];
     final mon = _weekMonday;
     return [
       for (var i = 0; i < 6; i++)
         () {
           final d = mon.add(Duration(days: i));
-          return (hari[i], d.day.toString().padLeft(2, '0'), bulan[d.month - 1]);
+          return (
+            hari[i],
+            d.day.toString().padLeft(2, '0'),
+            bulan[d.month - 1],
+          );
         }(),
     ];
   }
@@ -58,13 +75,27 @@ class _PraktikanBerandaPageState extends State<PraktikanBerandaPage> {
   PraktikanNav get _nav => widget.nav;
   PraktikanStore get _store => widget.nav.store;
 
+  /// Menyegarkan kartu presensi saat jam praktikum berakhir.
+  Timer? _clock;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _autoSyncDeviceCalendar();
     });
+    _clock = Timer.periodic(const Duration(minutes: 1), (_) => _refresh(null));
   }
+
+  @override
+  void dispose() {
+    _clock?.cancel();
+    super.dispose();
+  }
+
+  /// Jendela waktu sesi presensi terbaru (dari jadwal praktikum).
+  PrakSessionWindow _windowOf(AttendanceSessionRecord session) =>
+      PrakSessionWindow.of(session, JadwalSyncService.instance.schedules);
 
   Future<void> _autoSyncDeviceCalendar() async {
     final res = await DeviceCalendarService.instance
@@ -112,15 +143,20 @@ class _PraktikanBerandaPageState extends State<PraktikanBerandaPage> {
   Widget build(BuildContext context) {
     final jadwalSync = JadwalSyncService.instance;
     final praktikumSync = PraktikumSyncService.instance;
+    final presensiSync = PresensiSyncService.instance;
     return ListenableBuilder(
-      listenable: Listenable.merge([jadwalSync, praktikumSync]),
+      listenable: Listenable.merge([jadwalSync, praktikumSync, presensiSync]),
       builder: (context, _) {
         final daySchedules = jadwalSync.schedulesForDay(_day);
+        // Sesi lama yang lupa ditutup (hari lain) tidak ditampilkan.
+        final showPresensi = _windowOf(
+          presensiSync.activeSession,
+        ).showOnBeranda(DateTime.now());
         return PrakTabBody(
           left: 13,
           children: [
             _greeting(),
-            _presensiCard(),
+            if (showPresensi) _presensiCard(),
             _pengumuman(),
             _jadwalHeader(),
             if (daySchedules.isNotEmpty)
@@ -172,22 +208,25 @@ class _PraktikanBerandaPageState extends State<PraktikanBerandaPage> {
               mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Selamat Datang',
-                    style: labText(14, c: Colors.black)),
+                Text('Selamat Datang', style: labText(14, c: Colors.black)),
                 const SizedBox(height: 2),
                 ListenableBuilder(
                   listenable: ProfilData.praktikan,
                   builder: (_, __) => Text(
-                      ProfilData.praktikan.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: labText(16, w: kBold, c: Colors.black)),
+                    ProfilData.praktikan.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: labText(16, w: kBold, c: Colors.black),
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    const LabIcon('m_school',
-                        size: 12.8, color: ItlgColors.textSubtle),
+                    const LabIcon(
+                      'm_school',
+                      size: 12.8,
+                      color: ItlgColors.textSubtle,
+                    ),
                     const SizedBox(width: 4),
                     Flexible(
                       child: ListenableBuilder(
@@ -209,8 +248,9 @@ class _PraktikanBerandaPageState extends State<PraktikanBerandaPage> {
           ListenableBuilder(
             listenable: NotificationSyncService.instance,
             builder: (_, __) => LabBellButton(
-              unreadCount: NotificationSyncService.instance
-                  .unreadCountForRole('praktikan'),
+              unreadCount: NotificationSyncService.instance.unreadCountForRole(
+                'praktikan',
+              ),
               onTap: () => _nav.notifikasi(context).then(_refresh),
             ),
           ),
@@ -228,18 +268,28 @@ class _PraktikanBerandaPageState extends State<PraktikanBerandaPage> {
       listenable: Listenable.merge([presensiSync, praktikumSync, deskSync]),
       builder: (context, _) {
         final session = presensiSync.activeSession;
+        final window = _windowOf(session);
+        // Aktif = status aktif, hari ini, dan belum lewat jam selesai.
+        final open = window.isOpen(session, DateTime.now());
         final course = praktikumSync.courseById(session.courseId);
         final userId = AuthController.instance.userIdentifier;
         final myRec = presensiSync.recordFor(
-            session.courseId, session.meetingNumber, userId);
+          session.courseId,
+          session.meetingNumber,
+          userId,
+        );
         final alreadyPresent =
             myRec != null && myRec.status == PrakAttend.hadir;
-        final myDesk = deskSync.bookedDeskForUser(userId, labName: session.labName) ??
+        final myDesk =
+            deskSync.bookedDeskForUser(userId, labName: session.labName) ??
             _store.bookedDesk;
-        final deskPc = myDesk != null ? 'PC-${myDesk.toString().padLeft(2, '0')}' : null;
+        final deskPc = myDesk != null
+            ? 'PC-${myDesk.toString().padLeft(2, '0')}'
+            : null;
         // Jam WIB (UTC+7) tidak bergantung zona waktu perangkat.
-        final localRec =
-            myRec?.recordedAt.toUtc().add(const Duration(hours: 7));
+        final localRec = myRec?.recordedAt.toUtc().add(
+          const Duration(hours: 7),
+        );
         final clockLabel = localRec != null
             ? '${localRec.hour.toString().padLeft(2, '0')}:${localRec.minute.toString().padLeft(2, '0')}'
             : '08:05';
@@ -252,41 +302,53 @@ class _PraktikanBerandaPageState extends State<PraktikanBerandaPage> {
             children: [
               Align(
                 alignment: Alignment.centerLeft,
-                child: !session.isActive
-                    ? LabChip.idle(alreadyPresent
-                        ? 'Sesi Ditutup • Hadir $clockLabel'
-                        : 'Sesi Ditutup')
+                child: !open
+                    ? LabChip.idle(
+                        alreadyPresent
+                            ? 'Sesi Ditutup • Hadir $clockLabel'
+                            : 'Sesi Ditutup',
+                      )
                     : (alreadyPresent
-                        ? PrakLiveChip24('Sudah Presensi • $clockLabel')
-                        : const PrakLiveChip24('Presensi Berlangsung')),
+                          ? PrakLiveChip24('Sudah Presensi • $clockLabel')
+                          : const PrakLiveChip24('Presensi Berlangsung')),
               ),
-              Text('Praktikum \n${course.name}',
-                  style: labText(22, w: kBold, c: Colors.black)),
+              Text(
+                'Praktikum \n${course.name}',
+                style: labText(22, w: kBold, c: Colors.black),
+              ),
               PrakScheduleMeta(
                 jadwal: course.jadwalAbsensi,
                 room: session.labName,
                 asisten: session.startedBy,
               ),
-              if (session.isActive && alreadyPresent && myDesk != null)
+              if (open && alreadyPresent && myDesk != null)
                 NeuListItem(
                   flat: true,
                   leading: const NeuIconTile('desktop_device'),
-                  title: 'Meja Aktif: Meja ${myDesk.toString().padLeft(2, '0')} • $deskPc',
+                  title:
+                      'Meja Aktif: Meja ${myDesk.toString().padLeft(2, '0')} • $deskPc',
                   subtitle:
                       '${session.labName} • dipakai sejak $clockLabel • sampai 09:40',
                   titleSize: 12,
-                  trailing: const LabIcon('chevron_right',
-                      size: 16, color: ItlgColors.primary),
+                  trailing: const LabIcon(
+                    'chevron_right',
+                    size: 16,
+                    color: ItlgColors.primary,
+                  ),
                   onTap: () => _nav.mejaKamu(context).then(_refresh),
                 )
               else
                 GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: () {
-                    if (!session.isActive) {
-                      labToast(context,
-                          'Sesi presensi sudah ditutup oleh asisten',
-                          error: true);
+                    if (!open) {
+                      labToast(
+                        context,
+                        session.isActive
+                            ? 'Waktu praktikum sesi ini sudah berakhir'
+                            : 'Sesi presensi sudah ditutup oleh asisten',
+                        error: true,
+                      );
                     } else if (alreadyPresent) {
                       _nav.pilihMejaFromPresensi();
                     } else {
@@ -296,12 +358,11 @@ class _PraktikanBerandaPageState extends State<PraktikanBerandaPage> {
                   child: Container(
                     height: 50,
                     decoration: BoxDecoration(
-                      color: session.isActive
+                      color: open
                           ? ItlgColors.primary
                           : const Color(0xFFB5B9BC),
                       borderRadius: BorderRadius.circular(12),
-                      boxShadow:
-                          session.isActive ? ItlgShadows.primary : null,
+                      boxShadow: open ? ItlgShadows.primary : null,
                     ),
                     child: Row(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -309,13 +370,17 @@ class _PraktikanBerandaPageState extends State<PraktikanBerandaPage> {
                         const LabIcon('m_qr', size: 22, color: Colors.white),
                         const SizedBox(width: 6),
                         Text(
-                            !session.isActive
-                                ? 'Sesi Ditutup'
-                                : (alreadyPresent
+                          !open
+                              ? 'Sesi Ditutup'
+                              : (alreadyPresent
                                     ? 'Pilih Meja Praktikum'
                                     : 'Presensi Sekarang'),
-                            style: labText(16,
-                                w: kBold, c: ItlgColors.surfaceWhite)),
+                          style: labText(
+                            16,
+                            w: kBold,
+                            c: ItlgColors.surfaceWhite,
+                          ),
+                        ),
                       ],
                     ),
                   ),
@@ -331,7 +396,8 @@ class _PraktikanBerandaPageState extends State<PraktikanBerandaPage> {
     final anns = JadwalSyncService.instance.announcements;
     final latest = anns.isNotEmpty ? anns.first : null;
     final title = latest?.title ?? _store.announcements.first.title;
-    final subtitle = latest?.body ??
+    final subtitle =
+        latest?.body ??
         'Praktikum Machine Learning Kom C (C1 & C2) hari Kamis di Lab Jaringan 3';
     final timeText = latest?.relativeTime ?? _store.announcements.first.time;
     return LabColumn(
@@ -361,15 +427,22 @@ class _PraktikanBerandaPageState extends State<PraktikanBerandaPage> {
                         subtitle,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: labText(11,
-                            w: kMedium, c: ItlgColors.textSubtle),
+                        style: labText(
+                          11,
+                          w: kMedium,
+                          c: ItlgColors.textSubtle,
+                        ),
                       ),
-                      Text(timeText,
-                          style: labText(11,
-                              w: kMedium,
-                              c: _store.announcementUnread
-                                  ? ItlgColors.primary
-                                  : ItlgColors.textSubtle)),
+                      Text(
+                        timeText,
+                        style: labText(
+                          11,
+                          w: kMedium,
+                          c: _store.announcementUnread
+                              ? ItlgColors.primary
+                              : ItlgColors.textSubtle,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -410,11 +483,16 @@ class _PraktikanBerandaPageState extends State<PraktikanBerandaPage> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const LabIcon('m_calendar_small',
-                      size: 11.7, color: ItlgColors.textSubtle),
+                  const LabIcon(
+                    'm_calendar_small',
+                    size: 11.7,
+                    color: ItlgColors.textSubtle,
+                  ),
                   const SizedBox(width: 4),
-                  Text('Minggu ini',
-                      style: labText(12, c: ItlgColors.textSubtle)),
+                  Text(
+                    'Minggu ini',
+                    style: labText(12, c: ItlgColors.textSubtle),
+                  ),
                 ],
               ),
             ),
@@ -495,10 +573,18 @@ class _DayButton extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text(day.$1,
-                style: labText(12, w: selected ? kSemiBold : kMedium, c: fgTop)),
-            Text(day.$2, style: labText(18, w: kBold, c: fgMid)),
-            Text(day.$3, style: labText(11, w: kMedium, c: fgTop)),
+            Text(
+              day.$1,
+              style: labText(12, w: selected ? kSemiBold : kMedium, c: fgTop),
+            ),
+            Text(
+              day.$2,
+              style: labText(18, w: kBold, c: fgMid),
+            ),
+            Text(
+              day.$3,
+              style: labText(11, w: kMedium, c: fgTop),
+            ),
           ],
         ),
       ),
@@ -571,8 +657,10 @@ class _TodayRow extends StatelessWidget {
               child: LabColumn(
                 gap: 2,
                 children: [
-                  Text(item.start,
-                      style: labText(14, w: kBold, c: ItlgColors.primary)),
+                  Text(
+                    item.start,
+                    style: labText(14, w: kBold, c: ItlgColors.primary),
+                  ),
                   Text(item.end, style: labText(12, c: LabColors.textGrey)),
                 ],
               ),
@@ -584,15 +672,18 @@ class _TodayRow extends StatelessWidget {
               child: LabColumn(
                 gap: 4,
                 children: [
-                  Text(item.titleOverride ?? item.course.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: labText(14, w: kBold)),
                   Text(
-                      '${item.roomOverride ?? item.course.room} • ${item.asistenOverride ?? item.course.asisten}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: labText(12, c: LabColors.textGrey)),
+                    item.titleOverride ?? item.course.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: labText(14, w: kBold),
+                  ),
+                  Text(
+                    '${item.roomOverride ?? item.course.room} • ${item.asistenOverride ?? item.course.asisten}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: labText(12, c: LabColors.textGrey),
+                  ),
                 ],
               ),
             ),
