@@ -5,6 +5,7 @@ import '../../../core/services/praktikum_sync_service.dart';
 import '../../../core/services/presensi_sync_service.dart';
 import '../../../core/widgets/itlg_ui.dart';
 import '../../laboran/widgets/laboran_ui.dart';
+import '../../praktikan/widgets/list_filter.dart';
 import '../../praktikan/widgets/praktikan_ui.dart';
 import '../dosen_store.dart';
 import '../widgets/dosen_ui.dart';
@@ -34,6 +35,52 @@ class _DosenPeringatanPageState extends State<DosenPeringatanPage> {
 
   /// 0 Semua, 1 Kehadiran, 2 Nilai.
   int _tab = 0;
+
+  /// Chip status di kartu (kosong = semua).
+  static const List<String> _statuses = [
+    'Risiko Tinggi',
+    'Perlu Perhatian',
+    'Ditindaklanjuti',
+  ];
+  Set<int> _statusSel = {};
+
+  /// 0 Urutan Default, 1 Kehadiran Terendah, 2 Nilai Terendah, 3 Nama A–Z.
+  int _sort = 0;
+
+  bool get _filterActive =>
+      _tab != 0 || _statusSel.isNotEmpty || _sort != 0;
+
+  /// Status chip yang tampil di kartu [s].
+  int _statusOf(DosenStudent s, NilaiSyncService sync) =>
+      sync.latestFollowUpForStudent(s.nim) != null ? 2 : (s.highRisk ? 0 : 1);
+
+  Future<void> _openFilter(List<String> tabLabels) async {
+    final v = await showListFilterSheet(
+      context,
+      title: 'Filter Peringatan',
+      sections: [
+        FilterSection('Masalah', tabLabels),
+        const FilterSection('Status', _statuses, multi: true),
+        const FilterSection('Urutkan', [
+          'Urutan Default',
+          'Kehadiran Terendah',
+          'Nilai Terendah',
+          'Nama A–Z',
+        ]),
+      ],
+      current: [
+        {_tab},
+        _statusSel,
+        {_sort},
+      ],
+    );
+    if (v == null || !mounted) return;
+    setState(() {
+      _tab = v[0].first;
+      _statusSel = v[1];
+      _sort = v[2].first;
+    });
+  }
 
   static const List<String> _courseOptions = [
     'Semua',
@@ -72,6 +119,10 @@ class _DosenPeringatanPageState extends State<DosenPeringatanPage> {
         final shown = all.where((s) {
           if (_tab == 1 && !s.lowAttendance) return false;
           if (_tab == 2 && !s.lowScore) return false;
+          if (_statusSel.isNotEmpty &&
+              !_statusSel.contains(_statusOf(s, nilaiSync))) {
+            return false;
+          }
           if (_courseFilter != 0) {
             final expectedAsisten = switch (_courseFilter) {
               1 => 'andi',
@@ -99,6 +150,26 @@ class _DosenPeringatanPageState extends State<DosenPeringatanPage> {
           }
           return true;
         }).toList();
+        switch (_sort) {
+          case 1:
+            shown.sort((a, b) => a.attendance.compareTo(b.attendance));
+          case 2:
+            // Nilai "-" (belum ada) di belakang.
+            shown.sort(
+              (a, b) => (a.score < 0 ? 1 << 20 : a.score).compareTo(
+                b.score < 0 ? 1 << 20 : b.score,
+              ),
+            );
+          case 3:
+            shown.sort(
+              (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+            );
+        }
+        final tabLabels = [
+          'Semua (${all.length})',
+          'Kehadiran ($lowAttCount)',
+          'Nilai ($lowScoreCount)',
+        ];
 
         return LabTabBody(
           children: [
@@ -111,18 +182,8 @@ class _DosenPeringatanPageState extends State<DosenPeringatanPage> {
               hint: 'Cari nama atau NIM praktikan...',
               controller: _search,
               onChanged: (v) => setState(() => _query = v),
-              filterActive: _courseFilter != 0 || _sessionFilter != 0,
-              onFilter: () async {
-                final picked = await dosenShowPicker(
-                  context,
-                  title: 'Filter Mata Kuliah',
-                  options: _courseOptions,
-                  selected: _courseFilter,
-                );
-                if (picked != null && mounted) {
-                  setState(() => _courseFilter = picked);
-                }
-              },
+              filterActive: _filterActive,
+              onFilter: () => _openFilter(tabLabels),
             ),
             Wrap(
               spacing: 8,
@@ -191,7 +252,7 @@ class _DosenPeringatanPageState extends State<DosenPeringatanPage> {
               ],
             ),
             NeuTabs(
-              labels: ['Semua (${all.length})', 'Kehadiran', 'Nilai'],
+              labels: tabLabels,
               index: _tab,
               onChanged: (i) => setState(() => _tab = i),
             ),

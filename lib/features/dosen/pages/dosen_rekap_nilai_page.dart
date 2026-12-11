@@ -7,6 +7,7 @@ import '../../../core/services/presensi_sync_service.dart';
 import '../../../core/widgets/itlg_ui.dart';
 import '../../auth/auth_controller.dart';
 import '../../laboran/widgets/laboran_ui.dart';
+import '../../praktikan/widgets/list_filter.dart';
 import '../../praktikan/widgets/praktikan_ui.dart';
 import '../dosen_store.dart';
 import '../widgets/dosen_ui.dart';
@@ -36,6 +37,54 @@ class _DosenRekapNilaiPageState extends State<DosenRekapNilaiPage> {
   /// 0 Semua, 1 Lulus, 2 Tidak Lulus.
   int _tab = 0;
 
+  /// Nilai huruf yang dipilih (kosong = semua), sesuai label di kolom Akhir.
+  Set<String> _hurufSel = {};
+
+  /// Urutan sesuai kolom tabel (lihat [_sorts]).
+  int _sort = 0;
+
+  static const List<String> _sorts = [
+    'Urutan Default',
+    'Nilai Akhir Tertinggi',
+    'Nilai Akhir Terendah',
+    'Tugas Tertinggi',
+    'Presensi Tertinggi',
+    'Nama A–Z',
+  ];
+
+  bool get _filterActive => _tab != 0 || _hurufSel.isNotEmpty || _sort != 0;
+
+  Future<void> _openFilter(
+    List<String> statusLabels,
+    List<String> hurufOptions,
+  ) async {
+    final v = await showListFilterSheet(
+      context,
+      title: 'Filter Rekap Nilai',
+      sections: [
+        FilterSection('Status', statusLabels),
+        FilterSection('Nilai Huruf', hurufOptions, multi: true),
+        const FilterSection('Urutkan', _sorts),
+      ],
+      current: [
+        {_tab},
+        {
+          for (var i = 0; i < hurufOptions.length; i++)
+            if (_hurufSel.contains(hurufOptions[i])) i,
+        },
+        {_sort},
+      ],
+    );
+    if (v == null || !mounted) return;
+    setState(() {
+      _tab = v[0].first;
+      _hurufSel = {for (final i in v[1]) hurufOptions[i]};
+      _sort = v[2].first;
+    });
+  }
+
+  static int _num(String v) => int.tryParse(v.replaceAll(RegExp(r'[^0-9]'), '')) ?? -1;
+
   Future<void> _pickCourse() async {
     final courses = PraktikumSyncService.instance.courses;
     final idx = courses.indexWhere((c) => c.id == _activeCourseId);
@@ -46,7 +95,10 @@ class _DosenRekapNilaiPageState extends State<DosenRekapNilaiPage> {
       selected: idx < 0 ? 0 : idx,
     );
     if (picked != null && picked < courses.length && mounted) {
-      setState(() => _activeCourseId = courses[picked].id);
+      setState(() {
+        _activeCourseId = courses[picked].id;
+        _hurufSel = {};
+      });
       NilaiSyncService.instance.selectCourse(courses[picked].id);
     }
   }
@@ -250,10 +302,34 @@ class _DosenRekapNilaiPageState extends State<DosenRekapNilaiPage> {
         final shown = all.where((g) {
           if (_tab == 1 && !g.lulus) return false;
           if (_tab == 2 && g.lulus) return false;
+          if (_hurufSel.isNotEmpty && !_hurufSel.contains(g.huruf)) {
+            return false;
+          }
           return q.isEmpty ||
               g.name.toLowerCase().contains(q) ||
               g.nim.contains(q);
         }).toList();
+        int desc(String a, String b) => _num(b).compareTo(_num(a));
+        switch (_sort) {
+          case 1:
+            shown.sort((a, b) => desc(a.akhir, b.akhir));
+          case 2:
+            shown.sort((a, b) => -desc(a.akhir, b.akhir));
+          case 3:
+            shown.sort((a, b) => desc(a.tugas, b.tugas));
+          case 4:
+            shown.sort((a, b) => desc(a.presensi, b.presensi));
+          case 5:
+            shown.sort(
+              (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+            );
+        }
+        final statusLabels = [
+          'Semua (${all.length})',
+          'Lulus ($lulus)',
+          'Tidak Lulus (${all.length - lulus})',
+        ];
+        final hurufOptions = {for (final g in all) g.huruf}.toList()..sort();
 
         return LabSubPage(
           onLogoTap: widget.onLogoTap,
@@ -286,27 +362,11 @@ class _DosenRekapNilaiPageState extends State<DosenRekapNilaiPage> {
               hint: 'Cari nama atau NIM praktikan...',
               controller: _search,
               onChanged: (v) => setState(() => _query = v),
-              filterActive: _tab != 0,
-              onFilter: () async {
-                final i = await dosenShowPicker(
-                  context,
-                  title: 'Filter Status Kelulusan',
-                  options: [
-                    'Semua (${all.length})',
-                    'Lulus ($lulus)',
-                    'Tidak Lulus (${all.length - lulus})',
-                  ],
-                  selected: _tab,
-                );
-                if (i != null && mounted) setState(() => _tab = i);
-              },
+              filterActive: _filterActive,
+              onFilter: () => _openFilter(statusLabels, hurufOptions),
             ),
             NeuTabs(
-              labels: [
-                'Semua (${all.length})',
-                'Lulus ($lulus)',
-                'Tidak Lulus (${all.length - lulus})',
-              ],
+              labels: statusLabels,
               index: _tab,
               onChanged: (i) => setState(() => _tab = i),
             ),
