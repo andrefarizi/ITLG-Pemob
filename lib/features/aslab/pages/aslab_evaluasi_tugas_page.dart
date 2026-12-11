@@ -4,6 +4,7 @@ import '../../../core/services/nilai_sync_service.dart';
 import '../../../core/services/praktikum_sync_service.dart';
 import '../../../core/widgets/itlg_ui.dart';
 import '../../laboran/widgets/laboran_ui.dart';
+import '../../praktikan/widgets/list_filter.dart';
 import '../../praktikan/widgets/praktikan_ui.dart';
 import '../../shared/lab_actions.dart';
 import '../aslab_nav.dart';
@@ -49,8 +50,58 @@ class _AslabEvaluasiTugasPageState extends State<AslabEvaluasiTugasPage> {
   final TextEditingController _search = TextEditingController();
   String _query = '';
 
-  /// 0 Menunggu, 1 Sudah Dinilai, 2 Terlambat.
+  /// Status sesuai chip kartu: 0 Belum Dinilai, 1 Sudah Dinilai, 2 Semua.
   int _tab = 0;
+
+  /// Jenis kiriman sesuai pil di kartu (kosong = semua).
+  static const List<(String, Set<String>)> _kinds = [
+    ('Berkas', {'file', 'attach'}),
+    ('Tautan', {'link_chain'}),
+    ('Sanggahan', {'chat_bubble'}),
+  ];
+  Set<int> _kindSel = {};
+
+  /// 0 Urutan Default, 1 Nama A–Z, 2 NIM.
+  int _sort = 0;
+
+  bool get _filterActive => _tab != 0 || _kindSel.isNotEmpty || _sort != 0;
+
+  Future<void> _openFilter(List<String> statusLabels) async {
+    final sections = [
+      FilterSection('Status', statusLabels),
+      FilterSection('Jenis Kiriman', [for (final k in _kinds) k.$1], multi: true),
+      const FilterSection('Urutkan', ['Urutan Default', 'Nama A–Z', 'NIM']),
+    ];
+    final v = await showListFilterSheet(
+      context,
+      title: 'Filter Pengumpulan',
+      sections: sections,
+      current: [
+        {_tab},
+        _kindSel,
+        {_sort},
+      ],
+    );
+    if (v == null || !mounted) return;
+    setState(() {
+      _tab = v[0].first;
+      _kindSel = v[1];
+      _sort = v[2].first;
+    });
+  }
+
+  List<_Submission> _sorted(List<_Submission> list) {
+    if (_sort == 1) {
+      list.sort(
+        (a, b) => a.student.name.toLowerCase().compareTo(
+          b.student.name.toLowerCase(),
+        ),
+      );
+    } else if (_sort == 2) {
+      list.sort((a, b) => a.student.nim.compareTo(b.student.nim));
+    }
+    return list;
+  }
 
   @override
   void dispose() {
@@ -61,7 +112,10 @@ class _AslabEvaluasiTugasPageState extends State<AslabEvaluasiTugasPage> {
   bool _match(_Submission s) {
     if (_tab == 0 && s.graded) return false;
     if (_tab == 1 && !s.graded) return false;
-    if (_tab == 2) return false;
+    if (_kindSel.isNotEmpty &&
+        !_kindSel.any((k) => s.files.any((f) => _kinds[k].$2.contains(f.$1)))) {
+      return false;
+    }
     final q = _query.trim().toLowerCase();
     return q.isEmpty ||
         s.student.name.toLowerCase().contains(q) ||
@@ -128,9 +182,14 @@ class _AslabEvaluasiTugasPageState extends State<AslabEvaluasiTugasPage> {
             ),
           );
         }
-        final items = dynamicSubs.where(_match).toList();
+        final items = _sorted(dynamicSubs.where(_match).toList());
         final waitingCount = dynamicSubs.where((s) => !s.graded).length;
         final gradedCount = dynamicSubs.where((s) => s.graded).length;
+        final statusLabels = [
+          'Belum Dinilai ($waitingCount)',
+          'Sudah Dinilai ($gradedCount)',
+          'Semua (${dynamicSubs.length})',
+        ];
         // Kartu sanggahan tanpa pengumpulan tidak dihitung "Terkumpul".
         final totalCount =
             sync.submissionsForCourse(course.id, widget.meetingNumber).length;
@@ -153,20 +212,8 @@ class _AslabEvaluasiTugasPageState extends State<AslabEvaluasiTugasPage> {
               hint: 'Cari nama atau NIM praktikan...',
               controller: _search,
               onChanged: (v) => setState(() => _query = v),
-              filterActive: _tab != 0,
-              onFilter: () async {
-                final i = await prakShowPicker(
-                  context,
-                  title: 'Filter Status Tugas',
-                  options: [
-                    'Menunggu ($waitingCount)',
-                    'Sudah Dinilai',
-                    'Terlambat',
-                  ],
-                  selected: _tab,
-                );
-                if (i != null && mounted) setState(() => _tab = i);
-              },
+              filterActive: _filterActive,
+              onFilter: () => _openFilter(statusLabels),
             ),
             NeuCard(
               children: [
@@ -201,7 +248,7 @@ class _AslabEvaluasiTugasPageState extends State<AslabEvaluasiTugasPage> {
               ],
             ),
             NeuTabs(
-              labels: ['Menunggu ($waitingCount)', 'Sudah Dinilai', 'Terlambat'],
+              labels: statusLabels,
               index: _tab,
               onChanged: (i) => setState(() => _tab = i),
             ),

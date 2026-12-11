@@ -5,6 +5,7 @@ import '../../../core/services/praktikum_sync_service.dart';
 import '../../../core/services/presensi_sync_service.dart';
 import '../../../core/widgets/itlg_ui.dart';
 import '../../laboran/widgets/laboran_ui.dart';
+import '../../praktikan/widgets/list_filter.dart';
 import '../../praktikan/widgets/praktikan_ui.dart';
 import '../../shared/lab_actions.dart';
 import '../aslab_nav.dart';
@@ -17,11 +18,7 @@ class AslabHasilUjianPage extends StatefulWidget {
   final AslabNav nav;
   final PraktikumExamRecord exam;
 
-  const AslabHasilUjianPage({
-    super.key,
-    required this.nav,
-    required this.exam,
-  });
+  const AslabHasilUjianPage({super.key, required this.nav, required this.exam});
 
   @override
   State<AslabHasilUjianPage> createState() => _AslabHasilUjianPageState();
@@ -30,7 +27,84 @@ class AslabHasilUjianPage extends StatefulWidget {
 class _AslabHasilUjianPageState extends State<AslabHasilUjianPage> {
   final TextEditingController _search = TextEditingController();
   String _query = '';
+
+  /// Status sesuai chip kartu (pilgan: Semua/Lulus/Remedial; project:
+  /// Semua/Belum Dinilai/Sudah Dinilai).
   int _tab = 0;
+
+  /// Urutan (lihat [_sortLabels]).
+  int _sort = 0;
+
+  /// Project: jenis kiriman yang tampil sebagai pil (kosong = semua).
+  Set<int> _kindSel = {};
+
+  static List<String> _sortLabels(bool pilgan) => pilgan
+      ? const [
+          'Urutan Default',
+          'Skor Tertinggi',
+          'Skor Terendah',
+          'Waktu Tercepat',
+          'Nama A–Z',
+        ]
+      : const [
+          'Urutan Default',
+          'Nilai Tertinggi',
+          'Nilai Terendah',
+          'Nama A–Z',
+        ];
+
+  bool get _filterActive => _tab != 0 || _sort != 0 || _kindSel.isNotEmpty;
+
+  Future<void> _openFilter(
+    PraktikumExamRecord exam,
+    List<String> statusLabels,
+  ) async {
+    final pilgan = exam.type == ExamType.pilgan;
+    final v = await showListFilterSheet(
+      context,
+      title: 'Filter Hasil ${exam.kind.shortLabel}',
+      sections: [
+        FilterSection('Status', statusLabels),
+        if (!pilgan)
+          const FilterSection('Kiriman', ['Berkas', 'Tautan'], multi: true),
+        FilterSection('Urutkan', _sortLabels(pilgan)),
+      ],
+      current: [
+        {_tab},
+        if (!pilgan) _kindSel,
+        {_sort},
+      ],
+    );
+    if (v == null || !mounted) return;
+    setState(() {
+      _tab = v.first.first;
+      _sort = v.last.first;
+      if (!pilgan) _kindSel = v[1];
+    });
+  }
+
+  List<ExamSubmissionRecord> _sorted(
+    List<ExamSubmissionRecord> list,
+    bool pilgan,
+  ) {
+    int byName(ExamSubmissionRecord a, ExamSubmissionRecord b) =>
+        a.userName.toLowerCase().compareTo(b.userName.toLowerCase());
+    final label = _sortLabels(
+      pilgan,
+    )[_sort.clamp(0, _sortLabels(pilgan).length - 1)];
+    switch (label) {
+      case 'Skor Tertinggi' || 'Nilai Tertinggi':
+        list.sort((a, b) => (b.score ?? -1).compareTo(a.score ?? -1));
+      case 'Skor Terendah' || 'Nilai Terendah':
+        // Yang belum dinilai di belakang.
+        list.sort((a, b) => (a.score ?? 1 << 20).compareTo(b.score ?? 1 << 20));
+      case 'Waktu Tercepat':
+        list.sort((a, b) => a.durationSeconds.compareTo(b.durationSeconds));
+      case 'Nama A–Z':
+        list.sort(byName);
+    }
+    return list;
+  }
 
   @override
   void initState() {
@@ -118,8 +192,9 @@ class _AslabHasilUjianPageState extends State<AslabHasilUjianPage> {
         final exam = examSync.examById(widget.exam.id) ?? widget.exam;
         final course = prakSync.courseById(exam.courseId);
         final allSubs = examSync.submissionsForExam(exam.id);
-        final totalStudents = PresensiSyncService.instance
-            .knownStudentCount(course.id);
+        final totalStudents = PresensiSyncService.instance.knownStudentCount(
+          course.id,
+        );
         final denom = totalStudents > 0 ? totalStudents : 24;
         final q = _query.trim().toLowerCase();
 
@@ -130,12 +205,24 @@ class _AslabHasilUjianPageState extends State<AslabHasilUjianPage> {
           } else {
             if (_tab == 1 && s.isGraded) return false;
             if (_tab == 2 && !s.isGraded) return false;
+            if (_kindSel.isNotEmpty) {
+              final hasFile = s.files.isNotEmpty;
+              final hasLink =
+                  s.githubUrl.isNotEmpty ||
+                  s.figmaUrl.isNotEmpty ||
+                  s.projectUrl.isNotEmpty;
+              if (!((_kindSel.contains(0) && hasFile) ||
+                  (_kindSel.contains(1) && hasLink))) {
+                return false;
+              }
+            }
           }
           return q.isEmpty ||
               s.userName.toLowerCase().contains(q) ||
               s.userIdentifier.toLowerCase().contains(q) ||
               s.projectName.toLowerCase().contains(q);
         }).toList();
+        _sorted(filtered, exam.type == ExamType.pilgan);
 
         final passCount = allSubs.where((s) => s.isPassed).length;
         final failCount = allSubs.where((s) => !s.isPassed).length;
@@ -149,9 +236,9 @@ class _AslabHasilUjianPageState extends State<AslabHasilUjianPage> {
         final avgLabel = scoredList.isEmpty
             ? '-'
             : (scoredList.fold<int>(0, (acc, s) => acc + s.score!) /
-                    scoredList.length)
-                .toStringAsFixed(1)
-                .replaceAll('.', ',');
+                      scoredList.length)
+                  .toStringAsFixed(1)
+                  .replaceAll('.', ',');
 
         final tabLabels = exam.type == ExamType.pilgan
             ? [
@@ -161,7 +248,7 @@ class _AslabHasilUjianPageState extends State<AslabHasilUjianPage> {
               ]
             : [
                 'Semua (${allSubs.length})',
-                'Menunggu ($waitingCount)',
+                'Belum Dinilai ($waitingCount)',
                 'Sudah Dinilai ($gradedCount)',
               ];
 
@@ -180,16 +267,8 @@ class _AslabHasilUjianPageState extends State<AslabHasilUjianPage> {
                   : 'Cari nama, NIM, atau nama project...',
               controller: _search,
               onChanged: (v) => setState(() => _query = v),
-              filterActive: _tab != 0,
-              onFilter: () async {
-                final i = await prakShowPicker(
-                  context,
-                  title: 'Filter Hasil ${exam.kind.shortLabel}',
-                  options: tabLabels,
-                  selected: _tab,
-                );
-                if (i != null && mounted) setState(() => _tab = i);
-              },
+              filterActive: _filterActive,
+              onFilter: () => _openFilter(exam, tabLabels),
             ),
             NeuCard(
               children: [
@@ -208,10 +287,7 @@ class _AslabHasilUjianPageState extends State<AslabHasilUjianPage> {
                   exam.title,
                   style: labText(16, w: kBold, c: Colors.black),
                 ),
-                LabMeta(
-                  icon: 'clock',
-                  text: exam.scheduleSummary,
-                ),
+                LabMeta(icon: 'clock', text: exam.scheduleSummary),
                 NeuStatRow(
                   stats: exam.type == ExamType.pilgan
                       ? [

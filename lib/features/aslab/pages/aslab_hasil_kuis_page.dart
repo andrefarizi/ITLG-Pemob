@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/services/praktikum_sync_service.dart';
 import '../../../core/widgets/itlg_ui.dart';
 import '../../laboran/widgets/laboran_ui.dart';
+import '../../praktikan/widgets/list_filter.dart';
 import '../../praktikan/widgets/praktikan_ui.dart';
 import '../aslab_nav.dart';
 import '../aslab_store.dart';
@@ -51,6 +52,59 @@ class _AslabHasilKuisPageState extends State<AslabHasilKuisPage> {
 
   /// 0 Semua, 1 Lulus, 2 Remedial.
   int _tab = 0;
+
+  /// 0 Urutan Default, 1 Skor Tertinggi, 2 Skor Terendah,
+  /// 3 Waktu Tercepat, 4 Nama A–Z.
+  int _sort = 0;
+
+  static const List<String> _sorts = [
+    'Urutan Default',
+    'Skor Tertinggi',
+    'Skor Terendah',
+    'Waktu Tercepat',
+    'Nama A–Z',
+  ];
+
+  Future<void> _openFilter(List<String> statusLabels) async {
+    final v = await showListFilterSheet(
+      context,
+      title: 'Filter Hasil Kuis',
+      sections: [
+        FilterSection('Status', statusLabels),
+        const FilterSection('Urutkan', _sorts),
+      ],
+      current: [
+        {_tab},
+        {_sort},
+      ],
+    );
+    if (v == null || !mounted) return;
+    setState(() {
+      _tab = v[0].first;
+      _sort = v[1].first;
+    });
+  }
+
+  static int _minutes(String waktu) =>
+      int.tryParse(RegExp(r'\d+').firstMatch(waktu)?.group(0) ?? '') ?? 1 << 20;
+
+  List<_Result> _sorted(List<_Result> list) {
+    switch (_sort) {
+      case 1:
+        list.sort((a, b) => b.score.compareTo(a.score));
+      case 2:
+        list.sort((a, b) => a.score.compareTo(b.score));
+      case 3:
+        list.sort((a, b) => _minutes(a.waktu).compareTo(_minutes(b.waktu)));
+      case 4:
+        list.sort(
+          (a, b) => a.student.name.toLowerCase().compareTo(
+            b.student.name.toLowerCase(),
+          ),
+        );
+    }
+    return list;
+  }
 
   @override
   void dispose() {
@@ -183,12 +237,16 @@ class _AslabHasilKuisPageState extends State<AslabHasilKuisPage> {
           for (final q in liveAttempts) _resultFromAttempt(q),
         ];
         final combined = [...dynamicResults, ..._all];
-        final items = combined.where(_match).toList();
+        final items = _sorted(combined.where(_match).toList());
         final totalCount = (22 + dynamicResults.length).clamp(0, 24);
-        final passExtra = dynamicResults.where((r) => r.lulus).length;
-        final failExtra = dynamicResults.where((r) => !r.lulus).length;
-        final passCount = 18 + passExtra;
-        final failCount = 4 + failExtra;
+        // Angka di tab/filter = jumlah kartu yang benar-benar tampil.
+        final passCount = combined.where((r) => r.lulus).length;
+        final failCount = combined.length - passCount;
+        final statusLabels = [
+          'Semua (${combined.length})',
+          'Lulus ($passCount)',
+          'Remedial ($failCount)',
+        ];
         final maxScore = combined.fold<int>(
             0, (m, r) => r.score > m ? r.score : m);
         final avgNum = combined.isEmpty
@@ -211,20 +269,8 @@ class _AslabHasilKuisPageState extends State<AslabHasilKuisPage> {
               hint: 'Cari nama atau NIM praktikan...',
               controller: _search,
               onChanged: (v) => setState(() => _query = v),
-              filterActive: _tab != 0,
-              onFilter: () async {
-                final i = await prakShowPicker(
-                  context,
-                  title: 'Filter Hasil Kuis',
-                  options: [
-                    'Semua ($totalCount)',
-                    'Lulus ($passCount)',
-                    'Remedial ($failCount)',
-                  ],
-                  selected: _tab,
-                );
-                if (i != null && mounted) setState(() => _tab = i);
-              },
+              filterActive: _tab != 0 || _sort != 0,
+              onFilter: () => _openFilter(statusLabels),
             ),
             NeuCard(
               children: [
@@ -257,11 +303,7 @@ class _AslabHasilKuisPageState extends State<AslabHasilKuisPage> {
               ],
             ),
             NeuTabs(
-              labels: [
-                'Semua ($totalCount)',
-                'Lulus ($passCount)',
-                'Remedial ($failCount)',
-              ],
+              labels: statusLabels,
               index: _tab,
               onChanged: (i) => setState(() => _tab = i),
             ),
