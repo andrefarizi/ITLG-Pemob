@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/services/jadwal_sync_service.dart';
 import '../../../core/services/praktikum_sync_service.dart';
 import '../../../core/widgets/itlg_ui.dart';
 import '../../laboran/widgets/laboran_ui.dart';
+import '../../praktikan/praktikan_session_window.dart';
+import '../../praktikan/widgets/course_filter.dart';
+import '../../praktikan/widgets/list_filter.dart';
 import '../../praktikan/widgets/praktikan_ui.dart';
 import '../aslab_nav.dart';
 import '../aslab_store.dart';
@@ -20,17 +24,21 @@ class _AslabPraktikumSayaPageState extends State<AslabPraktikumSayaPage> {
   final TextEditingController _search = TextEditingController();
   String _query = '';
 
-  static const List<String> _sorts = [
-    'Urutan Default',
-    'Nama A–Z',
-    'Nama Z–A',
+  static const List<CourseFilterOption> _sorts = [
+    CourseFilterOption(CourseSort.standard, 'Urutan Default'),
+    CourseFilterOption(CourseSort.next, 'Jadwal Mengajar Terdekat'),
+    CourseFilterOption(CourseSort.mostMeetings, 'Pertemuan Terbanyak'),
+    CourseFilterOption(CourseSort.fewestMeetings, 'Pertemuan Tersedikit'),
+    CourseFilterOption(CourseSort.az, 'Nama A–Z'),
+    CourseFilterOption(CourseSort.za, 'Nama Z–A'),
   ];
-  int _sort = 0;
+  CourseFilter _filter = const CourseFilter();
 
   @override
   void initState() {
     super.initState();
     PraktikumSyncService.instance.addListener(_onSync);
+    JadwalSyncService.instance.addListener(_onSync);
     PraktikumSyncService.instance.refreshFromBackend();
   }
 
@@ -41,24 +49,67 @@ class _AslabPraktikumSayaPageState extends State<AslabPraktikumSayaPage> {
   @override
   void dispose() {
     PraktikumSyncService.instance.removeListener(_onSync);
+    JadwalSyncService.instance.removeListener(_onSync);
     _search.dispose();
     super.dispose();
   }
 
-  Future<void> _openFilter() async {
-    final i = await prakShowPicker(context,
-        title: 'Urutkan Praktikum', options: _sorts, selected: _sort);
-    if (i != null && mounted) setState(() => _sort = i);
+  /// Label kelas persis seperti di kartu ("Kom C (C1 & C2)").
+  static String _kelasLabel(String kelas) =>
+      kelas.contains(' - ') ? kelas.split(' - ').last : kelas;
+
+  /// Fakta filter diambil dari isi kartu: jadwal, ruangan, kelas, dan
+  /// jumlah pertemuan.
+  Map<String, CourseFacts> _facts(List<AslabCourse> courses) {
+    final now = PrakSessionWindow.wib(DateTime.now());
+    final slots = JadwalSyncService.instance.schedules;
+    return {
+      for (final c in courses)
+        c.id: () {
+          final sch = CourseFacts.schedule(
+            slots.where((s) => s.courseId == c.id),
+            now,
+            fallbackText: c.jadwal,
+          );
+          return CourseFacts(
+            name: c.name,
+            days: sch.days,
+            minutesUntilNext: sch.minutes,
+            room: c.room.trim().isEmpty ? null : c.room,
+            group: c.kelas.trim().isEmpty ? null : _kelasLabel(c.kelas),
+            meetings: c.meetings.length,
+          );
+        }(),
+    };
+  }
+
+  Future<void> _openFilter(Map<String, CourseFacts> facts) async {
+    final f = await showCourseFilterSheet(
+      context,
+      current: _filter,
+      sorts: _sorts,
+      days: {for (final x in facts.values) ...x.days},
+      rooms: {
+        for (final x in facts.values)
+          if (x.room != null) x.room!,
+      },
+      groups: {
+        for (final x in facts.values)
+          if (x.group != null) x.group!,
+      },
+    );
+    if (f != null && mounted) setState(() => _filter = f);
   }
 
   @override
   Widget build(BuildContext context) {
     final q = _query.trim().toLowerCase();
-    final courses = PraktikumSyncService.instance.aslabCourses
+    final all = PraktikumSyncService.instance.aslabCourses;
+    final facts = _facts(all);
+    final searched = all
         .where((c) => q.isEmpty || c.name.toLowerCase().contains(q))
         .toList();
-    if (_sort == 1) courses.sort((a, b) => a.name.compareTo(b.name));
-    if (_sort == 2) courses.sort((a, b) => b.name.compareTo(a.name));
+    final courses = applyCourseFilter(searched, (c) => facts[c.id]!, _filter);
     return LabTabBody(
       children: [
         const LabTitle(
@@ -69,13 +120,24 @@ class _AslabPraktikumSayaPageState extends State<AslabPraktikumSayaPage> {
           hint: 'Cari praktikum...',
           controller: _search,
           onChanged: (v) => setState(() => _query = v),
-          onFilter: _openFilter,
-          filterActive: _sort != 0,
+          onFilter: () => _openFilter(facts),
+          filterActive: !_filter.isDefault,
         ),
+        if (_filter.narrows)
+          FilterSummaryRow(
+            noun: 'praktikum',
+            shown: courses.length,
+            total: searched.length,
+            onClear: () =>
+                setState(() => _filter = CourseFilter(sort: _filter.sort)),
+          ),
         if (courses.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 24),
-            child: Text('Praktikum tidak ditemukan.',
+            child: Text(
+                _filter.narrows && searched.isNotEmpty
+                    ? 'Tidak ada praktikum yang cocok dengan filter.'
+                    : 'Praktikum tidak ditemukan.',
                 textAlign: TextAlign.center,
                 style: labText(12, c: ItlgColors.textSubtle)),
           )

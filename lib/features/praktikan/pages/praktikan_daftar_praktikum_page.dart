@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/services/jadwal_sync_service.dart';
 import '../../../core/services/praktikum_sync_service.dart';
 import '../../../core/widgets/itlg_ui.dart';
 import '../../laboran/widgets/laboran_ui.dart';
 import '../praktikan_nav.dart';
+import '../praktikan_session_window.dart';
 import '../praktikan_store.dart';
+import '../widgets/course_filter.dart';
+import '../widgets/list_filter.dart';
 import '../widgets/praktikan_ui.dart';
 
 /// Halaman Daftar Praktikum Praktikan.
@@ -23,23 +27,28 @@ class _PraktikanDaftarPraktikumPageState
   final TextEditingController _search = TextEditingController();
   String _query = '';
 
-  static const List<String> _sorts = [
-    'Urutan Default',
-    'Nama A–Z',
-    'Nama Z–A',
+  static const List<CourseFilterOption> _sorts = [
+    CourseFilterOption(CourseSort.standard, 'Urutan Default'),
+    CourseFilterOption(CourseSort.next, 'Jadwal Terdekat'),
+    CourseFilterOption(CourseSort.mostMeetings, 'Pertemuan Terbanyak'),
+    CourseFilterOption(CourseSort.fewestMeetings, 'Pertemuan Tersedikit'),
+    CourseFilterOption(CourseSort.az, 'Nama A–Z'),
+    CourseFilterOption(CourseSort.za, 'Nama Z–A'),
   ];
-  int _sort = 0;
+  CourseFilter _filter = const CourseFilter();
 
   @override
   void initState() {
     super.initState();
     _sync.addListener(_onSyncChanged);
+    JadwalSyncService.instance.addListener(_onSyncChanged);
     _sync.refreshFromBackend();
   }
 
   @override
   void dispose() {
     _sync.removeListener(_onSyncChanged);
+    JadwalSyncService.instance.removeListener(_onSyncChanged);
     _search.dispose();
     super.dispose();
   }
@@ -48,47 +57,104 @@ class _PraktikanDaftarPraktikumPageState
     if (mounted) setState(() {});
   }
 
-  Future<void> _openFilter() async {
-    final i = await prakShowPicker(context,
-        title: 'Urutkan Praktikum', options: _sorts, selected: _sort);
-    if (i != null && mounted) setState(() => _sort = i);
+  /// Fakta filter diambil dari isi kartu: jadwal, ruangan, asisten, dan
+  /// jumlah pertemuan.
+  Map<String, CourseFacts> _facts(List<PrakCourse> courses) {
+    final now = PrakSessionWindow.wib(DateTime.now());
+    final slots = JadwalSyncService.instance.schedules;
+    return {
+      for (final c in courses)
+        c.id: () {
+          final sch = CourseFacts.schedule(
+            slots.where((s) => s.courseId == c.id),
+            now,
+            fallbackText: c.jadwalDaftar,
+          );
+          return CourseFacts(
+            name: c.name,
+            days: sch.days,
+            minutesUntilNext: sch.minutes,
+            room: c.room.trim().isEmpty ? null : c.room,
+            group: c.asisten.trim().isEmpty ? null : c.asisten,
+            meetings: c.meetings.length.clamp(0, 12),
+          );
+        }(),
+    };
+  }
+
+  Future<void> _openFilter(Map<String, CourseFacts> facts) async {
+    final f = await showCourseFilterSheet(
+      context,
+      current: _filter,
+      sorts: _sorts,
+      days: {for (final x in facts.values) ...x.days},
+      rooms: {
+        for (final x in facts.values)
+          if (x.room != null) x.room!,
+      },
+      groups: {
+        for (final x in facts.values)
+          if (x.group != null) x.group!,
+      },
+      groupTitle: 'Asisten',
+    );
+    if (f != null && mounted) setState(() => _filter = f);
   }
 
   @override
   Widget build(BuildContext context) {
     final q = _query.trim().toLowerCase();
-    final courses = _sync.courses
+    final all = _sync.courses;
+    final facts = _facts(all);
+    final searched = all
         .where((c) => q.isEmpty || c.name.toLowerCase().contains(q))
         .toList();
-    if (_sort == 1) courses.sort((a, b) => a.name.compareTo(b.name));
-    if (_sort == 2) courses.sort((a, b) => b.name.compareTo(a.name));
+    final courses = applyCourseFilter(searched, (c) => facts[c.id]!, _filter);
 
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(16, labTopBarHeight(context) + 16, 16, 40),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Daftar Praktikum',
-              style: labText(22, w: kBold, c: Colors.black)),
+          Text(
+            'Daftar Praktikum',
+            style: labText(22, w: kBold, c: Colors.black),
+          ),
           const SizedBox(height: 6),
-          Text('Daftar Praktikum Semester Ganjil 2026/2027',
-              style: labText(14, c: Colors.black)),
+          Text(
+            'Daftar Praktikum Semester Ganjil 2026/2027',
+            style: labText(14, c: Colors.black),
+          ),
           const SizedBox(height: 21),
           PrakSearchField(
             hint: 'Cari mata kuliah praktikum...',
             controller: _search,
             compact: true,
             onChanged: (v) => setState(() => _query = v),
-            onFilter: _openFilter,
-            filterActive: _sort != 0,
+            onFilter: () => _openFilter(facts),
+            filterActive: !_filter.isDefault,
           ),
           const SizedBox(height: 16),
+          if (_filter.narrows) ...[
+            FilterSummaryRow(
+              noun: 'praktikum',
+              shown: courses.length,
+              total: searched.length,
+              onClear: () =>
+                  setState(() => _filter = CourseFilter(sort: _filter.sort)),
+            ),
+            const SizedBox(height: 12),
+          ],
           if (courses.isEmpty)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 24),
-              child: Text('Praktikum tidak ditemukan.',
-                  textAlign: TextAlign.center,
-                  style: labText(12, c: ItlgColors.textSubtle)),
+              child: Text(
+                _filter.narrows && searched.isNotEmpty
+                    ? 'Tidak ada praktikum yang cocok dengan filter.'
+                    : 'Praktikum tidak ditemukan.',
+                textAlign: TextAlign.center,
+                style: labText(12, c: ItlgColors.textSubtle),
+              ),
             )
           else
             for (var row = 0; row < courses.length; row += 2) ...[
@@ -104,7 +170,9 @@ class _PraktikanDaftarPraktikumPageState
                             ? _CourseCard(
                                 course: courses[row + col],
                                 onTap: () => widget.nav.detailPraktikum(
-                                    context, courses[row + col]),
+                                  context,
+                                  courses[row + col],
+                                ),
                               )
                             : const SizedBox.shrink(),
                       ),
@@ -139,10 +207,12 @@ class _CourseCard extends StatelessWidget {
           ),
           const SizedBox(width: 6),
           Expanded(
-            child: Text(text,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: labText(11, w: kMedium, c: color)),
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: labText(11, w: kMedium, c: color),
+            ),
           ),
         ],
       ),
@@ -184,8 +254,10 @@ class _CourseCard extends StatelessWidget {
             const SizedBox(height: 6),
             Padding(
               padding: const EdgeInsets.only(left: 12, right: 6),
-              child: Text('Praktikum \n${course.name}',
-                  style: labText(16, w: kBold, c: Colors.black)),
+              child: Text(
+                'Praktikum \n${course.name}',
+                style: labText(16, w: kBold, c: Colors.black),
+              ),
             ),
             const SizedBox(height: 16),
             const Spacer(),
@@ -201,8 +273,12 @@ class _CourseCard extends StatelessWidget {
                 gap: 6,
                 children: [
                   _meta('m_person_small', 9.3, course.asisten, PrakColors.ink),
-                  _meta('m_clock', 11.7, course.jadwalDaftar,
-                      ItlgColors.textSubtle),
+                  _meta(
+                    'm_clock',
+                    11.7,
+                    course.jadwalDaftar,
+                    ItlgColors.textSubtle,
+                  ),
                   _meta('m_door', 10.5, course.room, ItlgColors.textSubtle),
                 ],
               ),
@@ -216,15 +292,21 @@ class _CourseCard extends StatelessWidget {
                   Row(
                     children: [
                       Expanded(
-                        child: Text('Pertemuan',
-                            style: labText(10, c: ItlgColors.textSubtle)),
+                        child: Text(
+                          'Pertemuan',
+                          style: labText(10, c: ItlgColors.textSubtle),
+                        ),
                       ),
-                      Text('$meetingCount / 12',
-                          style:
-                              labText(10, w: kSemiBold, c: PrakColors.ink)),
+                      Text(
+                        '$meetingCount / 12',
+                        style: labText(10, w: kSemiBold, c: PrakColors.ink),
+                      ),
                     ],
                   ),
-                  PrakTrack(fraction: meetingCount / 12, color: LabColors.green),
+                  PrakTrack(
+                    fraction: meetingCount / 12,
+                    color: LabColors.green,
+                  ),
                 ],
               ),
             ),
