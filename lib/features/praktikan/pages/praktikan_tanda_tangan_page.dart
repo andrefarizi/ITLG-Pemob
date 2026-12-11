@@ -55,7 +55,9 @@ class _PraktikanTandaTanganPageState extends State<PraktikanTandaTanganPage> {
     final canvas = Canvas(recorder)..scale(scale);
     _SignaturePainter(_strokes).paint(canvas, size);
     final image = await recorder.endRecording().toImage(
-        (size.width * scale).round(), (size.height * scale).round());
+      (size.width * scale).round(),
+      (size.height * scale).round(),
+    );
     final data = await image.toByteData(format: ui.ImageByteFormat.png);
     return data?.buffer.asUint8List();
   }
@@ -63,8 +65,8 @@ class _PraktikanTandaTanganPageState extends State<PraktikanTandaTanganPage> {
   bool get _signed => _strokes.any((s) => s.length > 1);
 
   void _clear() => setState(() {
-        _strokes.clear();
-      });
+    _strokes.clear();
+  });
 
   Future<void> _kirim() async {
     if (_submitting) return;
@@ -85,7 +87,9 @@ class _PraktikanTandaTanganPageState extends State<PraktikanTandaTanganPage> {
       // Simpan goresan asli dulu; tanpa itu presensi tidak dikirim.
       final png = await _signaturePng();
       if (png == null) {
-        throw StateError('Tanda tangan gagal diproses. Coba tanda tangan ulang.');
+        throw StateError(
+          'Tanda tangan gagal diproses. Coba tanda tangan ulang.',
+        );
       }
       await PresensiSyncService.instance.uploadSignature(
         courseId: courseId,
@@ -139,7 +143,8 @@ class _PraktikanTandaTanganPageState extends State<PraktikanTandaTanganPage> {
             PrakSpaceRow(
               left: Text('Verifikasi Berhasil', style: labText(14, w: kBold)),
               right: LabChip.live(
-                  widget.method == 'qr' ? 'QR Terverifikasi' : 'Lokasi Sesuai'),
+                widget.method == 'qr' ? 'QR Terverifikasi' : 'Lokasi Sesuai',
+              ),
             ),
             LabColumn(
               gap: 8,
@@ -151,8 +156,9 @@ class _PraktikanTandaTanganPageState extends State<PraktikanTandaTanganPage> {
                 ),
                 LabMeta(
                   icon: 'location',
-                  text: PresensiSyncService.instance
-                      .labPlaceLabel(session.labName),
+                  text: PresensiSyncService.instance.labPlaceLabel(
+                    session.labName,
+                  ),
                 ),
                 const LabMeta(
                   icon: 'map_marker_radius_outline',
@@ -177,7 +183,9 @@ class _PraktikanTandaTanganPageState extends State<PraktikanTandaTanganPage> {
           children: [
             PrakSpaceRow(
               left: const LabSectionTitle(
-                  icon: 'signature_freehand', text: 'Tanda Tangan'),
+                icon: 'signature_freehand',
+                text: 'Tanda Tangan',
+              ),
               right: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: _clear,
@@ -186,8 +194,11 @@ class _PraktikanTandaTanganPageState extends State<PraktikanTandaTanganPage> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const LabIcon('eraser',
-                          size: 14, color: ItlgColors.primary),
+                      const LabIcon(
+                        'eraser',
+                        size: 14,
+                        color: ItlgColors.primary,
+                      ),
                       const SizedBox(width: 4),
                       Text('Hapus', style: labText(12, c: ItlgColors.primary)),
                     ],
@@ -205,8 +216,9 @@ class _PraktikanTandaTanganPageState extends State<PraktikanTandaTanganPage> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                        'Saya menyatakan benar hadir pada pertemuan ini.',
-                        style: labText(12)),
+                      'Saya menyatakan benar hadir pada pertemuan ini.',
+                      style: labText(12),
+                    ),
                   ),
                 ],
               ),
@@ -227,46 +239,45 @@ class _PraktikanTandaTanganPageState extends State<PraktikanTandaTanganPage> {
   Widget _signaturePad() {
     return Container(
       height: _padHeight,
-      decoration: PrakNeu.recessedBox(
-        radius: 12,
-        color: Colors.white,
+      decoration: PrakNeu.recessedBox(radius: 12, color: Colors.white),
+      child: LayoutBuilder(
+        builder: (context, box) {
+          if (box.maxWidth.isFinite && box.maxWidth > 0) {
+            _padWidth = box.maxWidth;
+          }
+          return GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onPanStart: (d) => setState(() {
+              _strokes.add([d.localPosition]);
+            }),
+            onPanUpdate: (d) =>
+                setState(() => _strokes.last.add(d.localPosition)),
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: CustomPaint(painter: _SignaturePainter(_strokes)),
+                ),
+                Positioned(
+                  left: 25,
+                  right: 25,
+                  top: 131.25,
+                  child: Container(height: 1.5, color: LabColors.divider),
+                ),
+                Positioned(
+                  left: 0,
+                  right: 0,
+                  bottom: 14,
+                  child: Text(
+                    'Tanda tangani di atas garis menggunakan jari',
+                    textAlign: TextAlign.center,
+                    style: labText(11, w: kMedium, c: ItlgColors.textSubtle),
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
       ),
-      child: LayoutBuilder(builder: (context, box) {
-        if (box.maxWidth.isFinite && box.maxWidth > 0) {
-          _padWidth = box.maxWidth;
-        }
-        return GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onPanStart: (d) => setState(() {
-          _strokes.add([d.localPosition]);
-        }),
-        onPanUpdate: (d) =>
-            setState(() => _strokes.last.add(d.localPosition)),
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: CustomPaint(painter: _SignaturePainter(_strokes)),
-            ),
-            Positioned(
-              left: 25,
-              right: 25,
-              top: 131.25,
-              child: Container(height: 1.5, color: LabColors.divider),
-            ),
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 14,
-              child: Text(
-                'Tanda tangani di atas garis menggunakan jari',
-                textAlign: TextAlign.center,
-                style: labText(11, w: kMedium, c: ItlgColors.textSubtle),
-              ),
-            ),
-          ],
-        ),
-      );
-      }),
     );
   }
 }

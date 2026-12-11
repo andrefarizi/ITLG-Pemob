@@ -1,5 +1,4 @@
-// Agen Gyro: memahami perintah, menjalankan fitur sesuai peran, dan menjaga
-// aksi yang mengubah data lewat konfirmasi + pengecekan suara pemilik akun.
+// Agen Gyro: memahami perintah dan menjalankan fitur sesuai peran.
 import 'dart:math' as math;
 
 import 'package:flutter/widgets.dart';
@@ -75,8 +74,7 @@ class GyroAgent {
   GyroReply greetVoice(VoiceMatch m) {
     final p = m.person;
     final account = AuthController.instance.userIdentifier;
-    // Tidak dikenali atau belum yakin: cukup beri tahu singkat, tanpa
-    // menyebut suaranya mirip siapa.
+    // Suara tidak dikenali atau belum yakin.
     if (p == null || !m.isConfident) {
       return GyroReply(
         'Suara tidak dikenali, tapi aku tetap bantu ya. Mau apa?',
@@ -116,8 +114,7 @@ class GyroAgent {
 
   String _pick(List<String> options) => options[_rnd.nextInt(options.length)];
 
-  /// Proses satu kalimat dari pengguna (pendek, panjang, atau berisi
-  /// beberapa perintah sekaligus).
+  /// Proses satu ucapan pengguna (bisa berisi beberapa perintah).
   Future<GyroReply> handle(String text, BuildContext context) async {
     final GyroBrain brain;
     try {
@@ -166,8 +163,7 @@ class GyroAgent {
       }
     }
 
-    // Ucapan terpotong / belum jelas ("lihat", "buka yang") → tanya dulu,
-    // jangan menebak halaman.
+    // Ucapan terpotong → tanya dulu, jangan menebak.
     final bare = _bareVerb(text);
     if (bare != null) {
       return GyroReply(
@@ -335,8 +331,7 @@ class GyroAgent {
         suggestions: starterSuggestions,
       );
     }
-    // "masuk ke halaman nilai", "buka halaman jadwal", "pindah ke presensi":
-    // pengguna ingin dibawa ke halamannya, bukan hanya diberi ringkasan.
+    // Pengguna minta dibawa ke halaman, bukan hanya ringkasan.
     if (r.navigate != null &&
         !r.autoNavigate &&
         r.pending == null &&
@@ -422,8 +417,7 @@ class GyroAgent {
     );
   }
 
-  /// Jejak otomatis untuk navigasi: cukup judul singkat apa yang dibuka Gyro
-  /// (tanpa mengulang perintah pengguna atau rincian konteks).
+  /// Jejak otomatis untuk navigasi.
   GyroReply _autoTrace(GyroReply r, GyroUnderstanding u, GyroBrain brain) {
     if (r.trace != null || r.navigate == null) return r;
     return r.withTrace(
@@ -435,8 +429,7 @@ class GyroAgent {
     );
   }
 
-  /// Label tombol jadi nama halaman: "Lihat di Beranda" → "Beranda",
-  /// "Buka Nilai" → "Nilai".
+  /// Label tombol jadi nama halaman ("Buka Nilai" → "Nilai").
   static String traceLabel(String label) {
     final t = label.replaceFirst(
       RegExp(r'^(lihat|buka)\s+(di\s+)?', caseSensitive: false),
@@ -736,8 +729,7 @@ class GyroAgent {
     );
   }
 
-  /// Cocokkan jawaban lisan dengan opsi klarifikasi: urutan ("yang kedua"),
-  /// nama fitur ("nilai"), atau hasil pemahaman yang jatuh ke salah satu opsi.
+  /// Cocokkan jawaban lisan dengan opsi klarifikasi.
   String? _pickChoice(
     String text,
     GyroUnderstanding u,

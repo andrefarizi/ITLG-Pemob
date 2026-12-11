@@ -1,17 +1,4 @@
-// Suara Gyro dari rekaman ElevenLabs (suara "Omar J – Very Young Storyteller")
-// yang sudah dibuat sekali dan disimpan di assets/gyro/voice_lines/.
-//
-// Tidak ada pemanggilan API saat aplikasi dipakai: tidak butuh internet, tidak
-// memakai kuota, dan tidak ada kunci di dalam APK. Klip dibuat ulang dengan:
-//   python tool/gyro_voice_lines/extract_lines.py
-//   python tool/gyro_voice_lines/generate_audio.py
-//
-// Cara memilih klip untuk satu jawaban:
-// - nama panggilan pengguna dibuang dulu ("Halo Andre!" → "Halo!");
-// - tiap kalimat dicari klipnya;
-// - kalimat yang berisi data (nilai, judul, jam) tidak punya klip: diganti
-//   satu kalimat umum ("cek di layar ya"), datanya tetap tampil di layar;
-// - bila belum ada klip sama sekali, GyroMouth memakai suara HP.
+// Pemutar suara Gyro dari klip ElevenLabs bawaan (assets/gyro/voice_lines/).
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -24,14 +11,11 @@ import 'package:flutter/services.dart';
 import 'gyro_live_voice.dart';
 import 'gyro_speech.dart' show GyroVoiceTone, GyroProsody;
 
-/// Dipanggil saat satu bagian suara mulai berbunyi: bagian itu mengucapkan
-/// teks dari pecahan [from] sampai [to] (0..1) selama [duration] (null bila
-/// tidak diketahui). Dipakai halaman Gyro supaya teks muncul seirama suara.
+/// Callback saat satu bagian suara mulai berbunyi (rentang teks & durasinya).
 typedef GyroSpeechProgress =
     void Function(double from, double to, Duration? duration);
 
-/// Satu bagian ucapan: klip bawaan [clip], atau suara langsung [live]
-/// (kalimat berisi data/nama) dengan cadangan [fallback] bila gagal.
+/// Satu bagian ucapan: klip bawaan atau suara langsung dengan cadangan.
 @immutable
 class GyroVoicePart {
   final String? clip;
@@ -56,9 +40,7 @@ class GyroElevenVoice {
 
   static const String _dir = 'gyro/voice_lines'; // relatif ke assets/
 
-  // Dua pemutar bergantian: selagi satu berbunyi, klip berikutnya sudah
-  // disiapkan di pemutar lain, jadi tidak ada jeda/putus antar-kalimat.
-  // Dibuat saat pertama dipakai (bukan di konstruktor) supaya aman di tes.
+  // Dua pemutar bergantian agar tidak ada jeda antar-kalimat.
   List<AudioPlayer>? _players;
   final math.Random _rnd = math.Random();
   Map<String, String>? _byKey; // kunci kalimat → ID klip
@@ -169,9 +151,7 @@ class GyroElevenVoice {
     return ids.isEmpty ? null : ids;
   }
 
-  /// Seperti [plan], tetapi kalimat tanpa klip (berisi data) atau yang
-  /// menyebut nama pengguna diucapkan langsung bila [live] true, dengan batas
-  /// jumlah/panjang per jawaban supaya credit ElevenLabs tidak bocor.
+  /// Seperti [plan], dengan suara langsung untuk kalimat berisi data (dibatasi).
   @visibleForTesting
   List<GyroVoicePart>? planParts(String spoken, {required bool live}) {
     final map = _byKey;
@@ -207,9 +187,7 @@ class GyroElevenVoice {
       if (canLive) {
         liveCount++;
         liveChars += s.length;
-        // Kalimat panjang dipecah di koma/titik dua: potongan pendek dibuat
-        // ElevenLabs jauh lebih cepat dan bersamaan, jadi potongan pertama
-        // cepat siap dan sisanya siap selagi potongan sebelumnya berbunyi.
+        // Kalimat panjang dipecah agar potongan pertama cepat siap.
         final pieces = chunk(s);
         final start = said - s.length;
         var at = 0;
@@ -244,8 +222,7 @@ class GyroElevenVoice {
   static int _lengthOf(List<String> pieces) =>
       pieces.fold<int>(0, (n, p) => n + p.length);
 
-  /// Pecah kalimat panjang di koma/titik dua/titik koma menjadi potongan
-  /// ±25–70 huruf. Kalimat pendek dikembalikan utuh.
+  /// Pecah kalimat panjang menjadi potongan ±25–70 huruf.
   @visibleForTesting
   static List<String> chunk(String sentence) {
     final s = sentence.trim();
@@ -297,8 +274,7 @@ class GyroElevenVoice {
         // Sumber tetap disimpan setelah selesai (tidak dilepas tiap klip).
         await p.setReleaseMode(ReleaseMode.stop);
         if (defaultTargetPlatform == TargetPlatform.android) {
-          // Suara ucapan; aplikasi lain cukup dipelankan sebentar. Hanya
-          // Android: di iOS sesi audio diatur bersama pengenal ucapan.
+          // Aplikasi lain cukup dipelankan (khusus Android).
           await p.setAudioContext(
             AudioContext(
               android: const AudioContextAndroid(
@@ -318,30 +294,22 @@ class GyroElevenVoice {
 
   static String _asset(String id) => '$_dir/$id.mp3';
 
-  /// Suara langsung belum dirapikan seperti klip bawaan (polish_audio.py):
-  /// terukur ±-12,5 LUFS, klip bawaan -18,4 LUFS. Diputar ±6 dB lebih pelan
-  /// supaya kerasnya setara dengan klip di sebelahnya dan tidak pecah.
+  /// Volume suara langsung, disetarakan dengan klip bawaan.
   static const double _liveVolume = 0.5;
 
-  /// Batas tiap langkah pemutar. Tanpa batas, satu langkah yang macet di
-  /// sisi Android membuat Gyro tertahan di "Menjawab" dan input terkunci.
+  /// Batas waktu tiap langkah pemutar agar Gyro tidak macet.
   static const Duration _stepTimeout = Duration(seconds: 6);
 
   /// Batas menyiapkan satu bagian (termasuk menunggu suara langsung).
   static const Duration _partTimeout = Duration(seconds: 22);
 
-  /// Batas tunggu suara langsung untuk kalimat PERTAMA. Lewat dari ini Gyro
-  /// langsung bicara dengan klip cadangan (mis. "Halo!" untuk "Halo Andre!")
-  /// supaya tidak diam lama sementara teks sudah tampil. Unduhannya tetap
-  /// berjalan dan tersimpan, jadi lain kali kalimat itu langsung siap.
+  /// Batas tunggu suara langsung kalimat pertama sebelum memakai klip cadangan.
   static const Duration _firstLiveWait = Duration(milliseconds: 1200);
 
-  /// Tambahan tunggu suara langsung untuk kalimat berikutnya, dihitung dari
-  /// akhir kalimat yang sedang berbunyi.
+  /// Tambahan tunggu suara langsung untuk kalimat berikutnya.
   static const Duration _nextLiveGrace = Duration(milliseconds: 1500);
 
-  /// Kalimat "tunggu sebentar" saat suara langsung berisi data belum siap:
-  /// Gyro langsung bersuara, lalu membacakan datanya begitu siap.
+  /// Kalimat jeda saat suara berisi data belum siap.
   static const List<String> _waitLines = [
     'Hmm, aku cek dulu ya...',
     'Sebentar, aku carikan...',
@@ -361,13 +329,11 @@ class GyroElevenVoice {
     return ids.isEmpty ? null : ids[_rnd.nextInt(ids.length)];
   }
 
-  /// Cadangan bagian ini adalah klip kalimat yang sama (mis. "Halo!" untuk
-  /// "Halo Andre!"), bukan kalimat umum.
+  /// Cadangan bagian ini adalah klip kalimat yang sama.
   bool _hasSentenceFallback(GyroVoicePart part) =>
       part.fallback != null && !_fillers.contains(part.fallback);
 
-  /// Suara langsung yang belum siap dalam [wait] dianggap tidak ada (pakai
-  /// cadangan); unduhannya sendiri tidak dibatalkan.
+  /// Suara langsung yang belum siap dalam [wait] dianggap tidak ada.
   static Future<File?>? _within(Future<File?>? live, Duration wait) =>
       live?.timeout(wait, onTimeout: () => null);
 
@@ -403,8 +369,7 @@ class GyroElevenVoice {
     }
   }
 
-  /// Siapkan bagian ke-[i]: true = siap, false = gagal (berhenti),
-  /// null = dilewati (suara langsung gagal dan tidak ada cadangan).
+  /// Siapkan bagian ke-[i]: true siap, false gagal, null dilewati.
   Future<bool?> _prepareAt(
     AudioPlayer p,
     GyroVoicePart part,
@@ -431,9 +396,7 @@ class GyroElevenVoice {
     return _prepare(p, id!);
   }
 
-  /// Putar suara ElevenLabs untuk [spoken]. Mengembalikan false bila tidak ada
-  /// klip (pemanggil lalu memakai suara HP). [stillWanted] dicek tiap klip
-  /// supaya jawaban yang sudah dibatalkan berhenti bersuara.
+  /// Putar suara ElevenLabs; false bila tidak ada klip.
   Future<bool> speak(
     String spoken, {
     GyroVoiceTone tone = GyroVoiceTone.neutral,
@@ -452,8 +415,7 @@ class GyroElevenVoice {
         if (parts[i].live != null) i: live.fetch(parts[i].live!),
     };
     final players = await _ensurePlayers();
-    // Salin semua klip jawaban ini ke cache sekaligus (Android memutar dari
-    // file), supaya tidak ada salin-file di tengah kalimat.
+    // Salin semua klip ke cache sekaligus.
     try {
       await players.first.audioCache
           .loadAll([
@@ -478,8 +440,7 @@ class GyroElevenVoice {
       );
       first = Future.value(quick);
       if (quick == null && !_hasSentenceFallback(parts[0])) {
-        // Kalimat berisi data belum siap: "Hmm, aku cek dulu ya..." dulu,
-        // lalu kalimat datanya dibacakan begitu suaranya siap.
+        // Data belum siap: putar kalimat jeda dulu.
         final wait = _waitClip();
         if (wait != null) {
           debugPrint('[GyroVoice] suara langsung belum siap → $wait dulu');
@@ -491,8 +452,7 @@ class GyroElevenVoice {
       }
       if (!stillWanted()) return true;
     }
-    // Bagian tanpa cadangan (potongan lanjutan kalimat) ditunggu lebih lama:
-    // melewatinya berarti isi kalimat hilang.
+    // Bagian tanpa cadangan ditunggu lebih lama.
     Future<File?>? liveFor(int i, Duration wait) =>
         patient.contains(i) || parts[i].fallback == null
         ? _within(liveFiles[i], _patientLiveWait)
@@ -534,9 +494,7 @@ class GyroElevenVoice {
           );
         } catch (_) {}
         onProgress?.call(i == 0 ? 0 : parts[i - 1].end, parts[i].end, length);
-        // Siapkan bagian berikutnya selagi bagian ini berbunyi. Suara
-        // langsungnya ditunggu paling lama sampai bagian ini selesai + jeda
-        // singkat; selebihnya pakai klip cadangan supaya tidak ada diam lama.
+        // Siapkan bagian berikutnya selagi bagian ini berbunyi.
         final nextSlot = 1 - slot;
         if (i + 1 < parts.length) {
           pending = _prepareSafe(

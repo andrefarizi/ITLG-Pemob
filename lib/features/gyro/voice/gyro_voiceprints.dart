@@ -1,10 +1,4 @@
-// Buku sidik suara Gyro: siapa saja yang dikenali, dan cara mencocokkannya.
-//
-// Sumber sidik suara:
-//   1. assets/gyro/voice/voiceprints.json — dibuat dari rekaman sampel tim.
-//   2. Rekaman "Latih Suaraku" di HP (disimpan lokal, tidak dikirim ke server).
-// Rekaman dari mic HP sendiri jauh lebih akurat daripada sampel, jadi
-// sidik suara lokal diberi prioritas saat dicocokkan.
+// Kumpulan sidik suara Gyro dan pencocokannya.
 import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -175,8 +169,7 @@ class GyroVoiceprintBook {
     return c;
   }
 
-  /// Skor satu orang: gabungan kemiripan ke pusat sidik suara dan ke
-  /// rekaman yang paling mirip. Rekaman lokal (mic HP ini) diutamakan.
+  /// Skor kemiripan suara terhadap satu orang.
   double scorePerson(VoicePerson p, Float32List e) {
     double scoreSet(List<Float32List> set) {
       if (set.isEmpty) return -1;
@@ -248,8 +241,7 @@ class GyroVoiceprintBook {
 
   void clearLocal(String personId) => byId(personId)?.localEmbeddings.clear();
 
-  /// Orang untuk akun yang login. Bila akun ini belum ada di sampel tim,
-  /// dibuat entri baru (sidik suaranya hanya dari Latih Suaraku di HP ini).
+  /// Orang untuk akun yang login; dibuat baru bila belum ada di sampel.
   VoicePerson ensureAccountPerson({
     required String identifier,
     required String name,

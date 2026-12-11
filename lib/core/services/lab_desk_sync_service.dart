@@ -915,8 +915,7 @@ class LabDeskSyncService extends ChangeNotifier {
 
   List<LabTicketRecord> get allTickets => List.unmodifiable(_tickets);
 
-  /// Cari tiket dari kodenya. Kode di database memakai "#" ("#LK-0924"),
-  /// sedangkan ucapan/ketikan biasanya tanpa itu ("LK-0924", "lk 0924").
+  /// Cari tiket dari kode, dengan atau tanpa awalan "#".
   LabTicketRecord? ticketByCode(String code) {
     String norm(String c) => c.replaceAll('#', '').trim().toUpperCase();
     final want = norm(code);

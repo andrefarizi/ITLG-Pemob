@@ -1,5 +1,4 @@
-// Featurizer teks Gyro — HARUS identik dengan tool/gyro_brain/featurize.py.
-// (Peta slang dibuat otomatis dari featurize.py; ubah di sana lalu generate ulang.)
+// Featurizer teks Gyro, harus identik dengan tool/gyro_brain/featurize.py.
 
 const Map<String, String> gyroSlang = {
   'abs': 'absen',

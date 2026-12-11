@@ -37,8 +37,7 @@ class AuthController extends ChangeNotifier {
   static const String _kIdentifier = 'auth.remembered_identifier';
   static const String _kRole = 'auth.remembered_role';
 
-  /// Baca pilihan "Ingat Saya" yang tersimpan di perangkat (NIM/NIP & peran;
-  /// kata sandi tidak pernah disimpan).
+  /// Muat NIM/NIP & peran "Ingat Saya" (kata sandi tidak disimpan).
   Future<void> loadRemembered() async {
     try {
       final prefs = await SharedPreferences.getInstance();
@@ -71,8 +70,7 @@ class AuthController extends ChangeNotifier {
     }
   }
 
-  /// Saat aplikasi dibuka: bila "Ingat Saya" aktif dan sesi Supabase masih
-  /// berlaku, langsung masuk tanpa kata sandi. Mengembalikan true bila berhasil.
+  /// Masuk otomatis bila "Ingat Saya" aktif dan sesi Supabase masih berlaku.
   Future<bool> tryRestoreSession() async {
     await loadRemembered();
     final id = _rememberedIdentifier;
@@ -198,10 +196,7 @@ class AuthController extends ChangeNotifier {
     setRole(role);
   }
 
-  /// Keluar. [endSession] false hanya mereset status di aplikasi dan
-  /// membiarkan sesi Supabase di perangkat (dipakai saat pemulihan "Ingat Saya"
-  /// gagal sementara, mis. tanpa internet). NIM/NIP & peran yang diingat tetap
-  /// dipakai untuk mengisi halaman Masuk.
+  /// Keluar; [endSession] false hanya mereset status aplikasi tanpa menutup sesi Supabase.
   Future<void> logout({bool endSession = true}) async {
     debugPrint('[Auth] keluar (akhiri sesi: $endSession)');
     if (endSession) await AuthService.instance.logout();

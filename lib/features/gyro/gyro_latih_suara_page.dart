@@ -1,5 +1,4 @@
-// Latih Suaraku: rekam beberapa kalimat supaya Gyro mengenali suara pemilik
-// akun dengan mic HP ini. Sidik suara disimpan lokal di HP.
+// Halaman Latih Suaraku untuk mengenali suara pemilik akun.
 import 'package:flutter/material.dart';
 
 import '../../core/widgets/itlg_ui.dart';

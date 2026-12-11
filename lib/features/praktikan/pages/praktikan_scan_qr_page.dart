@@ -38,11 +38,11 @@ class _PraktikanScanQrPageState extends State<PraktikanScanQrPage>
   DateTime? _lastInvalidToast;
 
   void _verified(String courseId, int meetingNumber) => widget.nav.tandaTangan(
-        context,
-        method: 'qr',
-        courseId: courseId,
-        meetingNumber: meetingNumber,
-      );
+    context,
+    method: 'qr',
+    courseId: courseId,
+    meetingNumber: meetingNumber,
+  );
 
   void _onDetect(BarcodeCapture capture) {
     if (_handled || !mounted) return;
@@ -134,18 +134,19 @@ class _PraktikanScanQrPageState extends State<PraktikanScanQrPage>
                               width: 198,
                               height: 198,
                               child: Image.asset(
-                                  'assets/praktikan_viewfinder.png',
-                                  fit: BoxFit.fill),
+                                'assets/praktikan_viewfinder.png',
+                                fit: BoxFit.fill,
+                              ),
                             ),
                             AnimatedBuilder(
                               animation: _scan,
                               builder: (_, __) => Positioned(
                                 left: 24,
                                 width: 152,
-                                top: 28.5 +
+                                top:
+                                    28.5 +
                                     140 *
-                                        Curves.easeInOut
-                                            .transform(_scan.value),
+                                        Curves.easeInOut.transform(_scan.value),
                                 child: Container(
                                   height: 3,
                                   decoration: BoxDecoration(
@@ -158,9 +159,11 @@ class _PraktikanScanQrPageState extends State<PraktikanScanQrPage>
                           ],
                         ),
                       ),
-                      Text('Arahkan kamera ke QR Code di layar asisten',
-                          textAlign: TextAlign.center,
-                          style: labText(12, c: Colors.white)),
+                      Text(
+                        'Arahkan kamera ke QR Code di layar asisten',
+                        textAlign: TextAlign.center,
+                        style: labText(12, c: Colors.white),
+                      ),
                     ],
                   ),
                 ),
@@ -172,8 +175,9 @@ class _PraktikanScanQrPageState extends State<PraktikanScanQrPage>
           listenable: PresensiSyncService.instance,
           builder: (_, __) {
             final session = PresensiSyncService.instance.activeSession;
-            final course =
-                PraktikumSyncService.instance.courseById(session.courseId);
+            final course = PraktikumSyncService.instance.courseById(
+              session.courseId,
+            );
             return NeuCard(
               children: [
                 PrakSpaceRow(
@@ -185,21 +189,28 @@ class _PraktikanScanQrPageState extends State<PraktikanScanQrPage>
                     text: 'Minggu ke-${session.meetingNumber}',
                   ),
                 ),
-                Text('Praktikum\n${course.name}',
-                    style: labText(22, w: kBold, c: Colors.black)),
+                Text(
+                  'Praktikum\n${course.name}',
+                  style: labText(22, w: kBold, c: Colors.black),
+                ),
                 const PrakSessionMeta(),
                 NeuInsetBox(
                   child: Row(
                     children: [
-                      const LabIcon('shield_check_outline',
-                          size: 20, color: ItlgColors.secondary),
+                      const LabIcon(
+                        'shield_check_outline',
+                        size: 20,
+                        color: ItlgColors.secondary,
+                      ),
                       const SizedBox(width: 10),
                       Expanded(
                         child: LabColumn(
                           gap: 2,
                           children: [
-                            Text('Validasi Sesi Aktif',
-                                style: labText(12, w: kBold)),
+                            Text(
+                              'Validasi Sesi Aktif',
+                              style: labText(12, w: kBold),
+                            ),
                             Text(
                               'QR diperbarui tiap 5 menit dan hanya berlaku pada '
                               'sesi yang sedang berjalan.',

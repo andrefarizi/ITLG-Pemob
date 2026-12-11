@@ -58,8 +58,7 @@ class _AslabPraktikumSayaPageState extends State<AslabPraktikumSayaPage> {
   static String _kelasLabel(String kelas) =>
       kelas.contains(' - ') ? kelas.split(' - ').last : kelas;
 
-  /// Fakta filter diambil dari isi kartu: jadwal, ruangan, kelas, dan
-  /// jumlah pertemuan.
+  /// Data filter dari isi kartu praktikum.
   Map<String, CourseFacts> _facts(List<AslabCourse> courses) {
     final now = PrakSessionWindow.wib(DateTime.now());
     final slots = JadwalSyncService.instance.schedules;

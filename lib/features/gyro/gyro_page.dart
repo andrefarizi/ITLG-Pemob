@@ -148,9 +148,7 @@ class _GyroPageState extends State<GyroPage> with WidgetsBindingObserver {
     }
   }
 
-  // ---------------------------------------------------------------------------
   // Maskot
-  // ---------------------------------------------------------------------------
 
   void _setMood(GyroMood mood) {
     _mascot.setMood(mood);
@@ -256,9 +254,7 @@ class _GyroPageState extends State<GyroPage> with WidgetsBindingObserver {
       setState(() => _level = level);
   }
 
-  // ---------------------------------------------------------------------------
   // Input teks
-  // ---------------------------------------------------------------------------
 
   void _onInputChanged(String text) {
     final has = text.trim().isNotEmpty;
@@ -286,9 +282,7 @@ class _GyroPageState extends State<GyroPage> with WidgetsBindingObserver {
     if (mounted) setState(() {});
   }
 
-  // ---------------------------------------------------------------------------
   // Suara
-  // ---------------------------------------------------------------------------
 
   Future<void> _onMicTap() async {
     if (_listening) {
@@ -417,9 +411,7 @@ class _GyroPageState extends State<GyroPage> with WidgetsBindingObserver {
     await _send(preset: text, fromVoice: true);
   }
 
-  // ---------------------------------------------------------------------------
   // Percakapan
-  // ---------------------------------------------------------------------------
 
   Future<void> _send({String? preset, bool fromVoice = false}) async {
     final text = (preset ?? _input.text).trim();
@@ -503,8 +495,7 @@ class _GyroPageState extends State<GyroPage> with WidgetsBindingObserver {
     await Future<void>.delayed(const Duration(milliseconds: 350));
     if (!alive()) return;
 
-    // Teks diketik seirama suara: tiap kalimat suara yang mulai berbunyi
-    // membuka potongan teksnya selama durasi kalimat itu.
+    // Teks muncul seirama suara.
     final pace = GyroTextPace(reply.text.length);
     final speaking = GyroMouth.instance.speak(
       reply.spoken,
@@ -562,8 +553,7 @@ class _GyroPageState extends State<GyroPage> with WidgetsBindingObserver {
     if (go == null) return;
     GyroMouth.instance.stop();
     _stopListening();
-    // Ambil overlay akar SEBELUM halaman Gyro ditutup, supaya jejak perubahan
-    // bisa ditampilkan di atas halaman tujuan.
+    // Ambil overlay akar sebelum halaman ditutup.
     final overlay = Overlay.maybeOf(context, rootOverlay: true);
     final trace = reply.trace;
     if (trace != null && trace.kind != 'ubah')
@@ -1036,9 +1026,7 @@ class _GyroPageState extends State<GyroPage> with WidgetsBindingObserver {
     final done = Completer<void>();
     var index = 0;
     _stream?.cancel();
-    // 5 huruf tiap 40 ms = kecepatan sama dengan 3 huruf/24 ms, tapi halaman
-    // lebih jarang digambar ulang (HP tidak sibuk saat suara Gyro diputar).
-    // Dengan [pace], kecepatan mengikuti suara Gyro.
+    // 5 huruf tiap 40 ms; dengan [pace], mengikuti suara.
     _stream = Timer.periodic(const Duration(milliseconds: 40), (timer) {
       if (!mounted) {
         timer.cancel();
@@ -1081,9 +1069,7 @@ class _GyroPageState extends State<GyroPage> with WidgetsBindingObserver {
     });
   }
 
-  // ---------------------------------------------------------------------------
   // Build
-  // ---------------------------------------------------------------------------
 
   @override
   Widget build(BuildContext context) {

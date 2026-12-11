@@ -1,20 +1,7 @@
-"""Buat audio semua kalimat Gyro dengan ElevenLabs lalu simpan ke assets.
+"""Buat audio kalimat Gyro dengan ElevenLabs ke assets/gyro/voice_lines/.
 
-Kunci API (tidak pernah dicetak) dicari berurutan dari:
-  1. variabel lingkungan ELEVENLABS_API_KEY
-  2. dart_defines.json  -> "ELEVENLABS_API_KEY"
-  3. tool/gyro_voice_lines/elevenlabs_key.txt  (di-.gitignore)
-
-Suara: "Omar J" dari My Voices (ganti dengan --voice-name / --voice-id).
-Model: eleven_v3, supaya tag nada seperti [excited] / [curious] ikut dibaca.
-
-Hasil: assets/gyro/voice_lines/<ID>.mp3 dan clips.json (daftar ID yang ada).
-Kalimat yang sudah punya mp3 dilewati, jadi aman dijalankan ulang.
-
-Jalankan:
-  python tool/gyro_voice_lines/extract_lines.py
-  python tool/gyro_voice_lines/generate_audio.py            # semua
-  python tool/gyro_voice_lines/generate_audio.py --limit 3  # coba 3 dulu
+Kunci API: env ELEVENLABS_API_KEY, dart_defines.json, atau elevenlabs_key.txt.
+Jalankan:  python tool/gyro_voice_lines/generate_audio.py [--limit N]
 """
 from __future__ import annotations
 

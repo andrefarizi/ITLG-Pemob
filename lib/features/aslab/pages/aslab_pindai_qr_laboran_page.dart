@@ -10,8 +10,7 @@ import '../../auth/auth_controller.dart';
 import '../../laboran/widgets/laboran_ui.dart';
 import '../../praktikan/widgets/praktikan_ui.dart';
 
-/// Shift milik asisten yang login pada HARI INI (WIB). Null bila tidak ada —
-/// jangan pernah jatuh ke shift asisten lain.
+/// Shift asisten yang login hari ini (WIB); null bila tidak ada.
 ShiftRecord? _resolveMyShift(ShiftSyncService shiftSync) {
   final myName = AuthController.instance.userName;
   final wd = DateTime.now().toUtc().add(const Duration(hours: 7)).weekday;

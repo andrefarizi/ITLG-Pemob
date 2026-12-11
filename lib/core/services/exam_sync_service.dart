@@ -317,8 +317,7 @@ class ExamSubmissionRecord {
   final String projectUrl;
   final String note;
 
-  // Status & Penilaian
-  /// 'submitted' | 'graded'
+  /// Status: 'submitted' | 'graded'.
   final String status;
   final int? score;
   final String? feedback;
@@ -552,8 +551,7 @@ class ExamSyncService extends ChangeNotifier {
         s.contains('does not exist');
   }
 
-  /// Simpan atau perbarui UTS / UAS oleh Asisten Lab.
-  /// Mengembalikan `true` jika tersinkron ke Supabase, `false` jika fallback lokal.
+  /// Simpan UTS/UAS dari Aslab; `true` bila tersinkron, `false` bila hanya lokal.
   Future<bool> saveExamFromAslab(PraktikumExamRecord exam) async {
     final isEdit = _exams.containsKey(exam.id);
     var synced = false;

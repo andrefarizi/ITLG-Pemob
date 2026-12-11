@@ -22,8 +22,7 @@ class AppNotificationRecord {
   final String? moduleLabel;
   final bool important;
 
-  /// Bila diisi, hanya pengguna dengan nomor induk ini yang melihat notifikasi
-  /// (mis. nilai pribadi). Null = untuk semua pengguna di peran tersebut.
+  /// Nomor induk penerima khusus; null = semua pengguna di peran tersebut.
   final String? targetUser;
   bool isRead;
   final DateTime createdAt;
@@ -113,12 +112,10 @@ class NotificationSyncService extends ChangeNotifier {
   bool _backendAvailable = false;
   bool get isBackendAvailable => _backendAvailable;
 
-  /// Status dibaca per pengguna dari `public.notification_reads`
-  /// (null = tabel belum tersedia → pakai kolom bersama `is_read`).
+  /// ID notifikasi yang sudah dibaca pengguna; null = tabel belum ada.
   Set<String>? _readIds;
 
-  /// ID notifikasi yang sudah ada sebelum sesi saat ini agar data historis
-  /// lama tidak memicu spam pop-up notifikasi HP saat aplikasi pertama dibuka.
+  /// ID notifikasi lama, agar tidak memicu pop-up saat aplikasi pertama dibuka.
   final Set<String> _baselineIds = {};
   bool _baselineCaptured = false;
 
@@ -163,8 +160,7 @@ class NotificationSyncService extends ChangeNotifier {
     );
   }
 
-  /// Dipanggil setelah pengguna berhasil login untuk menyinkronkan notifikasi
-  /// terbaru dan memunculkan notifikasi baru yang masuk ke status bar HP.
+  /// Sinkronkan notifikasi setelah login.
   Future<void> onUserLogin() async {
     await DeviceNotificationService.instance.requestPermissionOnce();
     await refreshFromBackend(notifyNewForActiveUser: false);
@@ -545,8 +541,7 @@ class NotificationSyncService extends ChangeNotifier {
               .select()
               .maybeSingle();
         } on PostgrestException catch (e) {
-          // Kolom target_user belum dibuat (SQL belum dijalankan): kirim
-          // tanpa kolom itu agar notifikasi tetap tersimpan.
+          // Kolom target_user belum ada: kirim tanpa kolom itu.
           if (targetUser == null || !e.message.contains('target_user')) {
             rethrow;
           }

@@ -130,8 +130,7 @@ class AuthService {
 
   static final RegExp _safeIdentifierPattern = RegExp(r'^[\w.@+-]+$');
 
-  /// Proses masuk (login) dengan dukungan Supabase + PostgreSQL
-  /// Aturan akun resmi ITLG: email kampus berdomain @students.usu.ac.id.
+  /// Pola email kampus resmi (@students.usu.ac.id).
   static final RegExp studentsUsuEmail = RegExp(
     r'^[\w.+-]+@students\.usu\.ac\.id$',
     caseSensitive: false,
@@ -154,7 +153,7 @@ class AuthService {
 
     final client = SupabaseService.instance.client;
 
-    // Bila login memakai email, wajib email @students.usu.ac.id (tanpa membocorkan format).
+    // Login dengan email wajib @students.usu.ac.id.
     if (trimmedId.contains('@') && !isStudentsUsuEmail(trimmedId)) {
       return const AuthResult.failure(invalidLoginMessage);
     }
@@ -189,7 +188,7 @@ class AuthService {
           return const AuthResult.failure(invalidLoginMessage);
         }
 
-        // 2. Validasi kesesuaian peran yang dipilih di UI (tanpa membocorkan peran asli)
+        // 2. Validasi peran yang dipilih (tanpa membocorkan peran asli).
         if (profile.role != selectedRole) {
           return const AuthResult.failure(invalidLoginMessage);
         }
@@ -274,10 +273,7 @@ class AuthService {
     return AuthResult.success(matchedUser.profile);
   }
 
-  /// Proses keluar (logout)
-  /// Pulihkan login dari sesi Supabase yang tersimpan di perangkat (fitur
-  /// "Ingat Saya"). Hanya berhasil bila sesi masih berlaku dan milik akun
-  /// [identifier] dengan peran [role]; kata sandi tidak pernah disimpan.
+  /// Pulihkan login "Ingat Saya" dari sesi Supabase yang tersimpan.
   Future<UserProfile?> restoreSession({
     required String identifier,
     required UserRole role,
@@ -517,8 +513,7 @@ class AuthService {
       }
       try {
         await client.auth.updateUser(UserAttributes(password: newPassword));
-        // Jika dibuka dari halaman Login (belum masuk ke aplikasi), tutup sesi recovery
-        // agar pengguna masuk kembali secara normal memakai kata sandi baru.
+        // Dibuka dari halaman Login: tutup sesi recovery agar masuk ulang dengan sandi baru.
         if (!AuthController.instance.isLoggedIn) {
           await client.auth.signOut();
         }

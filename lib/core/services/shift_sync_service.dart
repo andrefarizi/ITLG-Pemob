@@ -177,8 +177,7 @@ class ShiftSyncService extends ChangeNotifier {
   String get accessCode => _accessCode;
   String get accessValidUntil => _accessValidUntil;
 
-  /// Kode akses kedaluwarsa bila bukan dibuat hari ini (WIB) atau jam
-  /// "berlaku sampai" sudah lewat.
+  /// Kode akses kedaluwarsa bila bukan dibuat hari ini (WIB) atau sudah lewat jam berlaku.
   bool get isAccessCodeExpired {
     final nowWib = DateTime.now().toUtc().add(const Duration(hours: 7));
     final made = _accessUpdatedAt?.toUtc().add(const Duration(hours: 7));
@@ -201,7 +200,7 @@ class ShiftSyncService extends ChangeNotifier {
     return '$_accessCode|T:$minuteBucket';
   }
 
-  /// Validasi payload QR 60 detik (termasuk 1 menit masa tenggang) atau kode harian aktif.
+  /// Validasi payload QR 60 detik (tenggang 1 menit) atau kode harian aktif.
   bool isQrPayloadValid(String raw) {
     final cleaned = raw.trim().toUpperCase();
     final expected = _accessCode.trim().toUpperCase();
@@ -802,7 +801,7 @@ class ShiftSyncService extends ChangeNotifier {
     }
   }
 
-  /// Batalkan pengajuan tukar jadwal (hanya bisa dilakukan pemohon selama masih menunggu).
+  /// Batalkan pengajuan tukar jadwal yang masih menunggu (hanya pemohon).
   Future<bool> cancelSwap({
     required String swapCode,
     required String requesterName,
@@ -850,8 +849,7 @@ class ShiftSyncService extends ChangeNotifier {
   /// Laboran menghasilkan Kode Akses Presensi Asisten baru & menyimpannya ke BE.
   Future<String> generateAccessCode({required String generatedBy}) async {
     final nextCode = 'ITLG-${1000 + Random().nextInt(9000)}';
-    // Berlaku 3 jam sejak dibuat (paling lambat 23:59 WIB), bukan selalu
-    // "17:00 WIB" walau dibuat sore/malam.
+    // Berlaku 3 jam sejak dibuat, paling lambat 23:59 WIB.
     final nowWib = DateTime.now().toUtc().add(const Duration(hours: 7));
     var until = nowWib.add(const Duration(hours: 3));
     if (until.day != nowWib.day) {
@@ -866,8 +864,7 @@ class ShiftSyncService extends ChangeNotifier {
         '${until.hour.toString().padLeft(2, '0')}:${until.minute.toString().padLeft(2, '0')} WIB';
     notifyListeners();
 
-    // Kode TIDAK dikirim lewat notifikasi: asisten harus memindai QR /
-    // menanyakan kode ke Laboran di lab (mencegah check-in dari jauh).
+    // Kode sengaja tidak dikirim lewat notifikasi agar tidak bisa check-in dari jauh.
     NotificationSyncService.instance.push(
       role: 'aslab',
       icon: 'key',

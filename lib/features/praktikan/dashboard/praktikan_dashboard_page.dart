@@ -20,11 +20,7 @@ class PraktikanDashboardPage extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.school_rounded,
-              size: 64,
-              color: AppColors.praktikan,
-            ),
+            Icon(Icons.school_rounded, size: 64, color: AppColors.praktikan),
             SizedBox(height: 16),
             Text(
               'Welcome - Dashboard Praktikan',

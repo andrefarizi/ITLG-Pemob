@@ -1,9 +1,4 @@
-// Penghubung Gyro dengan shell peran yang sedang aktif.
-//
-// Setiap shell (Praktikan/Aslab/Laboran/Dosen) mendaftarkan adapter-nya di
-// initState lewat GyroHost.instance.attach(...) dan melepasnya di dispose.
-// Dengan begitu Gyro bisa membuka halaman memakai navigator peran yang benar
-// dan membaca data milik peran itu saja.
+// Penghubung Gyro dengan adapter shell peran yang aktif.
 import '../brain/gyro_entities.dart';
 import 'gyro_types.dart';
 
@@ -29,8 +24,7 @@ abstract class GyroRoleAdapter {
   /// Buka halaman Ubah Kata Sandi.
   Future<void> openChangePassword();
 
-  /// Jalankan intent khusus peran. Kembalikan null bila intent tidak dikenal
-  /// adapter ini (agent akan menjawab dengan pesan umum).
+  /// Jalankan intent khusus peran; null bila tidak dikenal.
   Future<GyroReply?> handle(GyroRequest request);
 }
 

@@ -1,12 +1,5 @@
-# Deploy Supabase Edge Function "gyro-tts" (suara Gyro langsung dari ElevenLabs).
-#
-# 1. Sekali saja, login ke Supabase CLI:   npx supabase login
-# 2. Jalankan skrip ini dari folder proyek:
-#      powershell -ExecutionPolicy Bypass -File tool/gyro_voice_lines/deploy_gyro_tts.ps1
-#
-# Kunci ElevenLabs dibaca dari tool/gyro_voice_lines/elevenlabs_key.txt lalu
-# disimpan sebagai secret ELEVENLABS_API_KEY di Supabase. Nilainya tidak
-# pernah ditampilkan; file sementara langsung dihapus.
+# Deploy Edge Function "gyro-tts" beserta secret ELEVENLABS_API_KEY.
+# Jalankan setelah `npx supabase login`.
 $ErrorActionPreference = 'Stop'
 $ref = 'ctdglzvbmhmgrsykikni'
 $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)

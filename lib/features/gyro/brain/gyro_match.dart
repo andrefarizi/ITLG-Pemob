@@ -1,10 +1,4 @@
-// Pencocokan judul dari ucapan bebas: "cari tugas implementasi state
-// manajemen" → tugas berjudul "Implementasi State Management".
-//
-// Dipakai adapter peran untuk menemukan tugas, materi, kuis, modul, nilai,
-// atau laporan yang disebut pengguna, bukan sekadar membuka yang terbaru.
-// Toleran terhadap ejaan campuran Indonesia/Inggris, imbuhan, dan salah
-// dengar ringan dari pengenal suara.
+// Pencocokan judul tugas/materi/kuis dari ucapan bebas.
 import 'gyro_text.dart';
 
 class GyroMatchHit<T> {
@@ -37,8 +31,7 @@ class GyroMatchResult<T> {
 class GyroMatch {
   GyroMatch._();
 
-  /// Kata yang terlalu umum di judul praktikum: tetap dihitung tapi ringan,
-  /// dan tidak cukup sendirian untuk dianggap cocok.
+  /// Kata umum di judul: bobot ringan dan tidak cukup sendirian.
   static const Set<String> _generic = {
     'tugas',
     'praktikum',
@@ -328,8 +321,7 @@ class GyroMatch {
     return (total == 0 ? 0 : got / total, strong);
   }
 
-  /// Urutkan [items] menurut kecocokan judulnya dengan [text]. Kata pada
-  /// [ignore] (mis. nama praktikum yang sudah dikenali) tidak ikut dihitung.
+  /// Urutkan [items] menurut kecocokan judul dengan [text].
   static List<GyroMatchHit<T>> rank<T>(
     String text,
     Iterable<T> items,

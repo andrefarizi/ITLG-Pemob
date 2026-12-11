@@ -62,8 +62,7 @@ class _DosenNotifikasiPageState extends State<DosenNotifikasiPage> {
 
   void _open(AppNotificationRecord n) {
     _sync.markRead(n.id);
-    // Buka praktikum yang dirujuk notifikasi (mis. sanggahan Desain Interaksi),
-    // bukan praktikum yang kebetulan sedang terpilih.
+    // Buka praktikum yang dirujuk notifikasi.
     final cid = n.courseId;
     if (cid != null && cid.isNotEmpty) {
       NilaiSyncService.instance.selectCourse(cid);

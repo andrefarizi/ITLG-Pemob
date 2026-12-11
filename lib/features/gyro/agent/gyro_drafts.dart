@@ -1,5 +1,4 @@
-// Gyro menyusun isian form dari ucapan pengguna (alasan izin, deskripsi
-// kerusakan, isi pengumuman). Pengguna tetap bisa mengedit sebelum mengirim.
+// Penyusun isian form Gyro dari ucapan pengguna.
 import '../brain/gyro_text.dart';
 
 class GyroDrafts {
@@ -85,8 +84,7 @@ class GyroDrafts {
     return RegExp(r'[.!?]$').hasMatch(cap) ? cap : '$cap.';
   }
 
-  /// Ambil inti isi dari ucapan: bagian setelah "kalau/bahwa" bila ada,
-  /// lalu buang kata perintah di awal kalimat.
+  /// Ambil inti isi dari ucapan tanpa kata perintah.
   static String core(String utterance) {
     final norm = gyroNormalize(utterance);
     var toks = norm.split(' ').where((t) => t.isNotEmpty).toList();
@@ -124,9 +122,7 @@ class GyroDrafts {
         .join(' ');
   }
 
-  // ---------------------------------------------------------------------------
   // Praktikan — izin
-  // ---------------------------------------------------------------------------
 
   /// Alasan izin (min. 10 huruf, sesuai validasi form).
   static String leaveReason(
@@ -144,9 +140,7 @@ class GyroDrafts {
     return base;
   }
 
-  // ---------------------------------------------------------------------------
   // Kerusakan (praktikan): 0 PC/Monitor, 1 Keyboard & Mouse, 2 Jaringan, 3 Software
-  // ---------------------------------------------------------------------------
 
   static int damageCategory(String utterance) {
     final t = ' ${gyroNormalize(utterance)} ';
@@ -194,9 +188,7 @@ class GyroDrafts {
     return '${names[damageCategory(utterance)]}$where bermasalah, mohon dicek.';
   }
 
-  // ---------------------------------------------------------------------------
   // Kendala lab (aslab): 0 PC, 1 Proyektor, 2 AC, 3 Jaringan, 4 Software
-  // ---------------------------------------------------------------------------
 
   static int labIssueCategory(String utterance) {
     final t = ' ${gyroNormalize(utterance)} ';
@@ -217,9 +209,7 @@ class GyroDrafts {
     return 0;
   }
 
-  // ---------------------------------------------------------------------------
   // Pengumuman (aslab): 0 Perubahan Jadwal, 1 Umum, 2 Penting
-  // ---------------------------------------------------------------------------
 
   static ({int kategori, String judul, String isi}) announcement(
     String utterance,

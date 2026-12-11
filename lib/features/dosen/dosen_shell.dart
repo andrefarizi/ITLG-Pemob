@@ -120,8 +120,7 @@ class _DosenShellState extends State<DosenShell> {
               _openTabFromSubPage(DosenShell.tabLaporan);
               break;
             case DosenNotifTarget.detailPeringatan:
-              // Daftar Peringatan berisi praktikan berisiko dari data nyata
-              // (bukan praktikan contoh pertama).
+              // Buka daftar praktikan berisiko.
               _openTabFromSubPage(DosenShell.tabPeringatan);
               break;
           }

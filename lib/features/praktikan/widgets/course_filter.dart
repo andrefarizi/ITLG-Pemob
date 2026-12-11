@@ -4,13 +4,9 @@ import '../../../core/services/jadwal_sync_service.dart';
 import '../../../core/widgets/itlg_ui.dart';
 import 'list_filter.dart';
 
-/// Filter daftar praktikum (dipakai Daftar Praktikum praktikan dan Praktikum
-/// Saya asisten). Semua pilihan memakai isi kartu praktikum: hari & jam,
-/// ruangan lab, progres pertemuan, dan kelas/asisten, supaya hasil saringan
-/// bisa langsung dicek di kartunya.
+// Filter daftar praktikum berdasarkan isi kartu.
 
-/// Nama hari pendek; indeks sama dengan [PraktikumScheduleRecord.dayIndex]
-/// (0 = Senin).
+/// Nama hari pendek; indeks sama dengan [PraktikumScheduleRecord.dayIndex].
 const List<String> kCourseDays = [
   'Sen',
   'Sel',
@@ -104,8 +100,7 @@ class CourseFacts {
     this.meetings = 0,
   });
 
-  /// Fakta jadwal dari slot jadwal praktikum; bila belum ada slot, hari
-  /// dibaca dari teks jadwal kartu ("Sen • C1 08:00 | C2 10:00").
+  /// Hari & jam mulai praktikum dari slot jadwal atau teks kartu.
   static ({Set<int> days, int? minutes}) schedule(
     Iterable<PraktikumScheduleRecord> slots,
     DateTime nowWib, {
@@ -126,8 +121,7 @@ class CourseFacts {
     return (days: days, minutes: best);
   }
 
-  /// Menit dari [nowWib] sampai slot (hari [day], jam "HH:MM") berikutnya.
-  /// Slot yang sedang berlangsung dihitung 0.
+  /// Menit menuju slot berikutnya (0 bila sedang berlangsung).
   static int? minutesUntil(int day, String start, String end, DateTime nowWib) {
     final st = _minuteOf(start);
     if (st == null) return null;
@@ -156,8 +150,7 @@ class CourseFacts {
   }
 }
 
-/// Saring lalu urutkan [items] menurut [filter]. Urutan stabil: praktikum
-/// yang tidak punya data urutan tetap di belakang dengan urutan asalnya.
+/// Saring lalu urutkan [items] menurut [filter] (stabil).
 List<T> applyCourseFilter<T>(
   List<T> items,
   CourseFacts Function(T) factsOf,
@@ -201,8 +194,7 @@ List<T> applyCourseFilter<T>(
   return [for (final r in rows) r.$2];
 }
 
-/// Lembar filter praktikum. Mengembalikan filter baru, atau null bila
-/// ditutup tanpa menekan Terapkan.
+/// Lembar filter praktikum; null bila ditutup tanpa Terapkan.
 Future<CourseFilter?> showCourseFilterSheet(
   BuildContext context, {
   required CourseFilter current,

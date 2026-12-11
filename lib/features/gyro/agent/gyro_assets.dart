@@ -63,9 +63,7 @@ class GyroAssets {
     }();
   }
 
-  // Closure untuk Isolate.run harus dibuat di fungsi statis: closure di dalam
-  // method objek ikut membawa `this` (berisi Future) yang tidak bisa dikirim
-  // ke isolate lain → "object is unsendable" dan model gagal dimuat.
+  // Harus statis: closure di method objek ikut membawa `this` yang tak bisa dikirim ke isolate.
   static Future<GyroIntentModel> _parseIntent(String json) =>
       Isolate.run(() => GyroIntentModel.fromJson(json));
 

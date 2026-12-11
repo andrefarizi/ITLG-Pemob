@@ -1353,7 +1353,7 @@ class PraktikumSyncService extends ChangeNotifier {
                 (c.id == 'desain' && c.jadwalDaftar.startsWith('Sen')),
           );
           if (needsKomCMigration) {
-            // Migrasi otomatis data lama (Kelas C / Desain Senin) ke Kom C (C1 & C2) beda hari
+            // Migrasi data lama ke Kom C (C1 & C2).
             _seedDefaults();
             try {
               final nowIso = DateTime.now().toUtc().toIso8601String();
@@ -1775,11 +1775,7 @@ class PraktikumSyncService extends ChangeNotifier {
     return rec;
   }
 
-  /// Simpan soal kuis kustom yang dibuat Aslab agar langsung muncul di sisi
-  /// Simpan soal kuis buatan Aslab ke `public.quiz_questions` (per praktikum,
-  /// urutan = `position`) agar terlihat di perangkat praktikan mana pun.
-  /// Bila tabel belum dibuat di Supabase, soal tetap dipakai di perangkat ini
-  /// dan galat dilaporkan.
+  /// Simpan soal kuis buatan Aslab ke `quiz_questions`; bila gagal tetap dipakai lokal.
   Future<void> saveQuizQuestionsFromAslab({
     required String courseId,
     required List<PrakQuestion> questions,

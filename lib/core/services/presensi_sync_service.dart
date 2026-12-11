@@ -331,8 +331,7 @@ class PresensiSyncService extends ChangeNotifier {
 
   AttendanceSessionRecord get activeSession => _activeSession;
 
-  /// Lokasi berkas tanda tangan presensi di Storage (satu per praktikan per
-  /// pertemuan; menandatangani ulang menimpa berkas yang sama).
+  /// Path berkas tanda tangan di Storage (satu per praktikan per pertemuan).
   static String signatureObjectPath(
       String courseId, int meetingNumber, String userIdentifier) {
     final nim = userIdentifier.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
@@ -349,8 +348,7 @@ class PresensiSyncService extends ChangeNotifier {
     return version == null ? url : '$url?v=${version.millisecondsSinceEpoch}';
   }
 
-  /// Unggah gambar goresan tanda tangan (PNG). Gagal → [StateError] agar
-  /// presensi tidak terkirim tanpa bukti tanda tangan.
+  /// Unggah tanda tangan PNG; melempar [StateError] bila gagal.
   Future<void> uploadSignature({
     required String courseId,
     required int meetingNumber,
@@ -376,8 +374,7 @@ class PresensiSyncService extends ChangeNotifier {
     }
   }
 
-  /// Jumlah praktikan yang tercatat di praktikum ini (punya presensi atau
-  /// pengumpulan tugas). Tidak ada tabel daftar peserta di server.
+  /// Jumlah praktikan yang tercatat di praktikum ini.
   int knownStudentCount(String courseId) {
     final ids = <String>{
       for (final r in recordsForCourse(courseId)) r.userIdentifier,
@@ -387,8 +384,7 @@ class PresensiSyncService extends ChangeNotifier {
     return ids.length;
   }
 
-  /// Gedung & lantai tiap lab (tabel `labs.building_floor`). Nilai awal sama
-  /// dengan daftar titik lokasi di Buat Sesi.
+  /// Gedung & lantai tiap lab.
   final Map<String, String> _labBuildings = {
     'Lab Jaringan 1': 'Gedung C Lantai 2',
     'Lab Jaringan 2': 'Gedung C Lantai 2',

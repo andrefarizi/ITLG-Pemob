@@ -13,11 +13,7 @@ import '../praktikan_store.dart';
 import '../widgets/desk_map.dart';
 import '../widgets/praktikan_ui.dart';
 
-/// Halaman Meja Kamu Praktikan.
-///
-/// Pindah meja dilakukan di halaman ini juga (tanpa halaman baru/pop-up):
-/// tekan "Pindah Meja" → denah masuk mode pindah (meja kamu bergoyang, meja
-/// kosong bisa diketuk) → ketuk meja tujuan → "Pindah ke Meja NN".
+/// Halaman Meja Kamu, termasuk mode pindah meja.
 class PraktikanMejaKamuPage extends StatefulWidget {
   final PraktikanNav nav;
   const PraktikanMejaKamuPage({super.key, required this.nav});
@@ -105,7 +101,7 @@ class _PraktikanMejaKamuPageState extends State<PraktikanMejaKamuPage> {
     if (!result.success) {
       setState(() {
         _submitting = false;
-        _target = null; // status meja berubah; pilih lagi dari denah terbaru
+        _target = null; // pilih lagi dari denah terbaru
       });
       labToast(
         context,

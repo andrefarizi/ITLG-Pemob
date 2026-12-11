@@ -10,10 +10,7 @@ import '../praktikan_nav.dart';
 import '../praktikan_store.dart';
 import '../widgets/praktikan_ui.dart';
 
-/// Halaman Ujian (UTS / UAS) Tipe 1: Pilihan Ganda (ABC) untuk Praktikan.
-/// - Sebelum mulai: menampilkan informasi ujian, jadwal buka/tutup, & tombol Mulai.
-/// - Saat mengerjakan: soal pilgan A–D dengan timer countdown & navigasi soal.
-/// - Setelah selesai: menampilkan skor, stat benar/salah, dan pembahasan soal.
+/// Halaman ujian pilihan ganda (UTS/UAS) praktikan.
 class PraktikanUjianPilganPage extends StatefulWidget {
   final PraktikanNav nav;
   final PrakCourse course;
@@ -146,8 +143,8 @@ class _PraktikanUjianPilganPageState extends State<PraktikanUjianPilganPage> {
     final msg = unanswered.isEmpty
         ? 'Anda telah menjawab semua $total soal. Yakin ingin mengumpulkan ${_exam.kind.shortLabel} sekarang?'
         : 'Anda telah menjawab ${_answers.length} dari $total soal. '
-            'Soal nomor ${unanswered.join(', ')} belum dijawab. '
-            'Yakin ingin mengumpulkan ${_exam.kind.shortLabel}?';
+              'Soal nomor ${unanswered.join(', ')} belum dijawab. '
+              'Yakin ingin mengumpulkan ${_exam.kind.shortLabel}?';
 
     final ok = await labShowConfirmDialog(
       context,
@@ -194,7 +191,10 @@ class _PraktikanUjianPilganPageState extends State<PraktikanUjianPilganPage> {
       _started = false;
     });
     if (autoSubmit) {
-      labToast(context, 'Waktu habis! Jawaban ${_exam.kind.shortLabel} otomatis dikumpulkan.');
+      labToast(
+        context,
+        'Waktu habis! Jawaban ${_exam.kind.shortLabel} otomatis dikumpulkan.',
+      );
     } else {
       labToast(context, '${_exam.kind.shortLabel} berhasil dikumpulkan');
     }
@@ -313,11 +313,12 @@ class _PraktikanUjianPilganPageState extends State<PraktikanUjianPilganPage> {
               right: status == ExamWindowStatus.open
                   ? const LabChip.live('Berlangsung')
                   : (status == ExamWindowStatus.upcoming
-                      ? const LabChip.warn('Belum Dibuka')
-                      : const LabChip.idle('Ditutup')),
+                        ? const LabChip.warn('Belum Dibuka')
+                        : const LabChip.idle('Ditutup')),
             ),
             LabOverline(
-              overline: 'Praktikum ${widget.course.name} • ${widget.course.kelas}',
+              overline:
+                  'Praktikum ${widget.course.name} • ${widget.course.kelas}',
               title: exam.title,
             ),
             if (exam.description.isNotEmpty)
@@ -478,10 +479,7 @@ class _PraktikanUjianPilganPageState extends State<PraktikanUjianPilganPage> {
     );
   }
 
-  Widget _buildResultView(
-    PraktikumExamRecord exam,
-    ExamSubmissionRecord sub,
-  ) {
+  Widget _buildResultView(PraktikumExamRecord exam, ExamSubmissionRecord sub) {
     final questions = exam.questions;
     final score = sub.score ?? 0;
     final timeStr = prakClock(sub.durationSeconds);
@@ -555,8 +553,8 @@ class _PraktikanUjianPilganPageState extends State<PraktikanUjianPilganPage> {
                       final desc = picked == null
                           ? 'Tidak dijawab • Kunci: $keyStr'
                           : (isOk
-                              ? 'Jawaban anda: ${_letters[picked.clamp(0, 3)]} • ${q.options[picked.clamp(0, 3)]}'
-                              : 'Jawaban anda: ${_letters[picked.clamp(0, 3)]} • Kunci: $keyStr');
+                                ? 'Jawaban anda: ${_letters[picked.clamp(0, 3)]} • ${q.options[picked.clamp(0, 3)]}'
+                                : 'Jawaban anda: ${_letters[picked.clamp(0, 3)]} • Kunci: $keyStr');
                       return NeuListItem(
                         flat: true,
                         leading: PrakNumberTile('${i + 1}'),

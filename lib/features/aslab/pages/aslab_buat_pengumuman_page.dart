@@ -65,7 +65,7 @@ class _AslabBuatPengumumanPageState extends State<AslabBuatPengumumanPage> {
 
   final TextEditingController _judul = TextEditingController();
   final TextEditingController _isi = TextEditingController();
-  int _kat = 1; // bawaan "Umum": ubah jadwal harus dipilih dengan sadar
+  int _kat = 1; // bawaan "Umum"
 
   /// Field yang baru saja diisi Gyro (disorot sebentar).
   final Set<String> _gyro = {};

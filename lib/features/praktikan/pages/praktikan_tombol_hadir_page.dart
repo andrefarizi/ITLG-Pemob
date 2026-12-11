@@ -51,15 +51,13 @@ class _PraktikanTombolHadirPageState extends State<PraktikanTombolHadirPage> {
     });
   }
 
-  /// Lab sesi presensi yang sedang berlangsung (hanya untuk teks tampilan;
-  /// pengecekan jarak tetap memakai [LocationService]).
+  /// Nama lab sesi presensi yang berlangsung (hanya tampilan).
   String get _labName {
     final lab = PresensiSyncService.instance.activeSession.labName;
     return lab.isEmpty ? 'lab' : lab;
   }
 
-  String get _labPlace =>
-      PresensiSyncService.instance.labPlaceLabel(_labName);
+  String get _labPlace => PresensiSyncService.instance.labPlaceLabel(_labName);
 
   /// Titik & radius lab dari sesi yang sedang dibuka Aslab.
   double get _targetLat {
@@ -83,8 +81,18 @@ class _PraktikanTombolHadirPageState extends State<PraktikanTombolHadirPage> {
     final t = session.startedAt.toUtc().add(const Duration(hours: 7));
     const hari = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
     const bulan = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
-      'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des',
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'Mei',
+      'Jun',
+      'Jul',
+      'Agu',
+      'Sep',
+      'Okt',
+      'Nov',
+      'Des',
     ];
     String two(int v) => v.toString().padLeft(2, '0');
     return 'Pertemuan ${session.meetingNumber} • ${hari[t.weekday - 1]}, '
@@ -126,8 +134,7 @@ class _PraktikanTombolHadirPageState extends State<PraktikanTombolHadirPage> {
     bool showToast = false,
   }) async {
     if (!mounted) return;
-    final dist =
-        LocationService.distanceToPoint(pos, _targetLat, _targetLng);
+    final dist = LocationService.distanceToPoint(pos, _targetLat, _targetLng);
     final mocked = pos.isMocked;
     final inaccurate = pos.accuracy > kMaxGpsAccuracy;
     // Sah hanya bila GPS asli, cukup akurat, dan di dalam radius lab sesi.
@@ -135,7 +142,8 @@ class _PraktikanTombolHadirPageState extends State<PraktikanTombolHadirPage> {
     final nextPos = LatLng(pos.latitude, pos.longitude);
     _updateCurrentTime();
 
-    final needGeocode = forceGeocode ||
+    final needGeocode =
+        forceGeocode ||
         _lastGeocodedPos == null ||
         LocationService.distanceInMeters(
               _lastGeocodedPos!.latitude,
@@ -157,8 +165,10 @@ class _PraktikanTombolHadirPageState extends State<PraktikanTombolHadirPage> {
 
     if (needGeocode) {
       _lastGeocodedPos = nextPos;
-      final addr = await LocationService.instance
-          .getAddress(pos.latitude, pos.longitude);
+      final addr = await LocationService.instance.getAddress(
+        pos.latitude,
+        pos.longitude,
+      );
       if (!mounted) return;
       setState(() {
         _addressTitle = addr.title;
@@ -173,11 +183,11 @@ class _PraktikanTombolHadirPageState extends State<PraktikanTombolHadirPage> {
         mocked
             ? 'Lokasi palsu terdeteksi. Matikan aplikasi pemalsu GPS.'
             : inaccurate
-                ? 'Sinyal GPS kurang akurat (± ${pos.accuracy.toStringAsFixed(0)} m). '
-                    'Pindah ke dekat jendela lalu perbarui lokasi.'
-                : isInside
-                    ? 'Terverifikasi di $_labName (${dist.toStringAsFixed(0)} m)'
-                    : 'Lokasi: $_addressTitle (${dist.toStringAsFixed(0)} m dari lab)',
+            ? 'Sinyal GPS kurang akurat (± ${pos.accuracy.toStringAsFixed(0)} m). '
+                  'Pindah ke dekat jendela lalu perbarui lokasi.'
+            : isInside
+            ? 'Terverifikasi di $_labName (${dist.toStringAsFixed(0)} m)'
+            : 'Lokasi: $_addressTitle (${dist.toStringAsFixed(0)} m dari lab)',
       );
     }
   }
@@ -203,7 +213,9 @@ class _PraktikanTombolHadirPageState extends State<PraktikanTombolHadirPage> {
       });
       if (showToast) {
         labToast(
-            context, 'Gagal mengambil GPS. Pastikan lokasi perangkat aktif.');
+          context,
+          'Gagal mengambil GPS. Pastikan lokasi perangkat aktif.',
+        );
       }
     }
   }
@@ -250,26 +262,32 @@ class _PraktikanTombolHadirPageState extends State<PraktikanTombolHadirPage> {
             icon: 'triangle_alert',
             text: _mocked
                 ? 'Lokasi palsu terdeteksi (aplikasi pemalsu GPS). Matikan '
-                    'aplikasi tersebut, lalu perbarui lokasi.'
+                      'aplikasi tersebut, lalu perbarui lokasi.'
                 : _inaccurate
-                    ? 'Sinyal GPS kurang akurat. Tunggu sebentar atau pindah ke '
-                        'dekat jendela, lalu perbarui lokasi.'
-                    : 'Anda berada di luar area lab. Dekati $_labName hingga '
-                        'jarak kurang dari ${_radius.toStringAsFixed(0)} meter, '
-                        'lalu perbarui lokasi.',
+                ? 'Sinyal GPS kurang akurat. Tunggu sebentar atau pindah ke '
+                      'dekat jendela, lalu perbarui lokasi.'
+                : 'Anda berada di luar area lab. Dekati $_labName hingga '
+                      'jarak kurang dari ${_radius.toStringAsFixed(0)} meter, '
+                      'lalu perbarui lokasi.',
           ),
         NeuCard(
           children: [
             PrakSpaceRow(
               left: const LabSectionTitle(
-                  icon: 'location', text: 'Verifikasi Lokasi'),
+                icon: 'location',
+                text: 'Verifikasi Lokasi',
+              ),
               right: _loading
                   ? const LabChip.idle('Mendeteksi...')
                   : (_inside
-                      ? const LabChip.live('Di Dalam Area')
-                      : LabChip.danger(_mocked
-                          ? 'Lokasi Palsu'
-                          : (_inaccurate ? 'GPS Kurang Akurat' : 'Di Luar Area'))),
+                        ? const LabChip.live('Di Dalam Area')
+                        : LabChip.danger(
+                            _mocked
+                                ? 'Lokasi Palsu'
+                                : (_inaccurate
+                                      ? 'GPS Kurang Akurat'
+                                      : 'Di Luar Area'),
+                          )),
             ),
             // Google Maps Nyata dengan Lokasi GPS Perangkat Aktual
             PrakGoogleMap(
@@ -338,9 +356,9 @@ class _PraktikanTombolHadirPageState extends State<PraktikanTombolHadirPage> {
             ),
             PrakSpaceRow(
               left: LabMeta(
-                  icon: 'door',
-                  text:
-                      '$_labName • Radius ${_radius.toStringAsFixed(0)} m'),
+                icon: 'door',
+                text: '$_labName • Radius ${_radius.toStringAsFixed(0)} m',
+              ),
               right: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: () => _checkLocation(showToast: true),
@@ -349,8 +367,11 @@ class _PraktikanTombolHadirPageState extends State<PraktikanTombolHadirPage> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const LabIcon('arrow_cycle',
-                          size: 12, color: ItlgColors.primary),
+                      const LabIcon(
+                        'arrow_cycle',
+                        size: 12,
+                        color: ItlgColors.primary,
+                      ),
                       const SizedBox(width: 4),
                       Text(
                         _loading ? 'Memperbarui...' : 'Perbarui Lokasi',
@@ -366,7 +387,8 @@ class _PraktikanTombolHadirPageState extends State<PraktikanTombolHadirPage> {
         if (!_loading && _inside) ...[
           NeuListItem(
             leading: const NeuIconTile('book_open'),
-            title: 'Praktikum ${PraktikumSyncService.instance.courseById(PresensiSyncService.instance.activeSession.courseId).name}',
+            title:
+                'Praktikum ${PraktikumSyncService.instance.courseById(PresensiSyncService.instance.activeSession.courseId).name}',
             subtitle: _sessionSubtitle,
             titleSize: 12,
           ),
@@ -385,9 +407,11 @@ class _PraktikanTombolHadirPageState extends State<PraktikanTombolHadirPage> {
                   distanceMeters: _distance,
                 ),
               ),
-              Text('Waktu dan lokasi anda dicatat saat tombol ditekan.',
-                  textAlign: TextAlign.center,
-                  style: labText(11, w: kMedium, c: ItlgColors.textSubtle)),
+              Text(
+                'Waktu dan lokasi anda dicatat saat tombol ditekan.',
+                textAlign: TextAlign.center,
+                style: labText(11, w: kMedium, c: ItlgColors.textSubtle),
+              ),
             ],
           ),
         ] else ...[
@@ -406,7 +430,10 @@ class _PraktikanTombolHadirPageState extends State<PraktikanTombolHadirPage> {
           PrakLink(
             'Tidak dapat hadir? Ajukan Izin',
             onTap: () => nav.ajukanIzin(
-                context, store.mobile, store.mobile.meetings.first),
+              context,
+              store.mobile,
+              store.mobile.meetings.first,
+            ),
           ),
         ],
       ],
@@ -438,8 +465,10 @@ class _Address extends StatelessWidget {
           child: LabColumn(
             gap: 2,
             children: [
-              Text(label,
-                  style: labText(11, w: kMedium, c: ItlgColors.textSubtle)),
+              Text(
+                label,
+                style: labText(11, w: kMedium, c: ItlgColors.textSubtle),
+              ),
               Text(title, style: labText(12, w: kBold)),
               Text(detail, style: labText(12, c: ItlgColors.textMuted)),
             ],

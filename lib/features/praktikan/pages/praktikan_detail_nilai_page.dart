@@ -67,19 +67,27 @@ class _PraktikanDetailNilaiPageState extends State<PraktikanDetailNilaiPage> {
                 LabColumn(
                   gap: 6,
                   children: [
-                    Text(c.kelas,
-                        style: labText(16, w: kBold, c: ItlgColors.primaryDark)),
-                    Text('Praktikum\n${c.name}',
-                        style: labText(22, w: kBold, c: Colors.black)),
+                    Text(
+                      c.kelas,
+                      style: labText(16, w: kBold, c: ItlgColors.primaryDark),
+                    ),
+                    Text(
+                      'Praktikum\n${c.name}',
+                      style: labText(22, w: kBold, c: Colors.black),
+                    ),
                   ],
                 ),
                 NeuInsetBox(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 16),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 16,
+                  ),
                   child: Column(
                     children: [
-                      Text('Nilai Rata-rata',
-                          style: labText(12, c: ItlgColors.textSubtle)),
+                      Text(
+                        'Nilai Rata-rata',
+                        style: labText(12, c: ItlgColors.textSubtle),
+                      ),
                       const SizedBox(height: 4),
                       PrakBigScore(avgLabel),
                       const SizedBox(height: 4),
@@ -94,13 +102,15 @@ class _PraktikanDetailNilaiPageState extends State<PraktikanDetailNilaiPage> {
                   gap: 13,
                   stats: [
                     NeuStat(
-                        icon: 'trophy',
-                        label: 'Akumulasi Nilai',
-                        value: graded > 0 ? akumulasiText : c.akumulasi),
+                      icon: 'trophy',
+                      label: 'Akumulasi Nilai',
+                      value: graded > 0 ? akumulasiText : c.akumulasi,
+                    ),
                     NeuStat(
-                        icon: 'clipboard',
-                        label: 'Modul Dinilai',
-                        value: '$graded / 12'),
+                      icon: 'clipboard',
+                      label: 'Modul Dinilai',
+                      value: '$graded / 12',
+                    ),
                   ],
                 ),
               ],
@@ -121,10 +131,10 @@ class _PraktikanDetailNilaiPageState extends State<PraktikanDetailNilaiPage> {
                         final sanggahLabel = validated
                             ? 'Nilai Tervalidasi'
                             : (appeal == null
-                                ? 'Sanggah Nilai'
-                                : (appeal.status == 'resolved'
-                                    ? 'Sanggahan Selesai'
-                                    : 'Sanggahan Diajukan'));
+                                  ? 'Sanggah Nilai'
+                                  : (appeal.status == 'resolved'
+                                        ? 'Sanggahan Selesai'
+                                        : 'Sanggahan Diajukan'));
                         return _GradeCard(
                           grade: g,
                           asisten: c.asisten,
@@ -177,8 +187,10 @@ class _GradeCard extends StatelessWidget {
                 cross: CrossAxisAlignment.start,
                 children: [
                   LabTag.red('Modul ${grade.modul} • Tugas ${grade.modul}'),
-                  Text(grade.title,
-                      style: labText(16, w: kBold, c: Colors.black)),
+                  Text(
+                    grade.title,
+                    style: labText(16, w: kBold, c: Colors.black),
+                  ),
                 ],
               ),
             ),
@@ -188,13 +200,16 @@ class _GradeCard extends StatelessWidget {
               children: [
                 Text(
                   waiting ? '–' : grade.score!,
-                  style: labText(22,
-                      w: kBold,
-                      c: waiting ? LabColors.divider : ItlgColors.primary),
+                  style: labText(
+                    22,
+                    w: kBold,
+                    c: waiting ? LabColors.divider : ItlgColors.primary,
+                  ),
                 ),
-                Text('/ 100',
-                    style:
-                        labText(11, w: kMedium, c: ItlgColors.textSubtle)),
+                Text(
+                  '/ 100',
+                  style: labText(11, w: kMedium, c: ItlgColors.textSubtle),
+                ),
               ],
             ),
           ],
@@ -222,16 +237,18 @@ class _GradeCard extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    const LabIcon('chat_bubble',
-                        size: 14, color: ItlgColors.secondary),
+                    const LabIcon(
+                      'chat_bubble',
+                      size: 14,
+                      color: ItlgColors.secondary,
+                    ),
                     const SizedBox(width: 6),
                     Text('Catatan Asisten', style: labText(12, w: kBold)),
                   ],
                 ),
                 Text(grade.note ?? '', style: labText(12, c: Colors.black)),
                 PrakSpaceRow(
-                  left: LabMeta(
-                      icon: 'person', text: '$asisten • Asisten Lab'),
+                  left: LabMeta(icon: 'person', text: '$asisten • Asisten Lab'),
                   right: PrakSideLink(sanggahLabel, onTap: onSanggah),
                 ),
               ],

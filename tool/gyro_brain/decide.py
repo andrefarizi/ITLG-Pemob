@@ -1,16 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Referensi Python untuk keputusan otak Gyro (HARUS sama dengan gyro_brain.dart).
-
-Langkah:
- 1. Peringkat intent untuk kalimat utuh (dibatasi peran).
- 2. Pecah kalimat di kata penghubung urutan (terus, lalu, habis itu, ...) menjadi
-    klausa utama; di tiap klausa buang anak kalimat alasan (soalnya, karena, biar, ...).
- 3. Probabilitas akhir = rata-rata (kalimat utuh, inti kalimat) bila inti berbeda.
- 4. Kalimat panjang: intent pengisi (sapa, makasih, obrolan, ya/tidak/batal) tidak
-    boleh menang bila ada perintah nyata.
- 5. Dua perintah: tiap klausa utama yang yakin (≥0,5) dengan intent berbeda.
- 6. Ragu: dua teratas berdekatan → minta klarifikasi.
-"""
+"""Referensi Python keputusan otak Gyro (harus sama dengan gyro_brain.dart)."""
 import json, base64, numpy as np
 from featurize import features, normalize
 

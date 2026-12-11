@@ -279,7 +279,7 @@ class NilaiSyncService extends ChangeNotifier {
       int? tugas = (sub != null && sub.status == 'graded') ? sub.score : null;
       int? kuis = quiz?.score;
 
-      // Untuk modul yang sudah lewat dan ada nilai seed course.grades bagi praktikan utama
+      // Nilai seed untuk modul yang sudah lewat (praktikan utama).
       if (isMainUser && tugas == null) {
         for (final g in course.grades) {
           if (g.modul == m.number) {

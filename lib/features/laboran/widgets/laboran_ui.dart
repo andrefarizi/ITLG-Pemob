@@ -64,7 +64,7 @@ class LabShadows {
     BoxShadow(offset: Offset(0, -4), blurRadius: 9.5, color: Color(0x40A3B1C6)),
   ];
 
-  /// Bayangan timbul lembut untuk subcard putih di dalam kartu utama (Light Neumorphism).
+  /// Bayangan timbul lembut untuk subcard putih.
   static const List<BoxShadow> subRaised = [
     BoxShadow(offset: Offset(-2.5, -2.5), blurRadius: 5.5, color: Colors.white),
     BoxShadow(offset: Offset(2.5, 3), blurRadius: 6.5, color: Color(0x13000000)),
@@ -141,8 +141,7 @@ Future<T?> labPush<T>(BuildContext context, Widget page) {
   );
 }
 
-/// Tanya Gyro: naik dari bawah, 350 ms ease-out.
-/// [listen] = langsung mulai mendengarkan (tekan lama tombol Tanya Gyro).
+/// Buka Tanya Gyro; [listen] = langsung mendengarkan.
 Future<void> labOpenGyro(BuildContext context, {bool listen = false}) {
   return Navigator.of(context).push<void>(
     PageRouteBuilder<void>(
@@ -1185,7 +1184,7 @@ class LabInsetBox extends StatelessWidget {
   }
 }
 
-/// Baris daftar. Set [flat] = true bila berada di dalam kartu utama (subcard putih lembut).
+/// Baris daftar; [flat] = true bila di dalam kartu utama.
 class LabListItem extends StatelessWidget {
   final Widget leading;
   final String title;
@@ -1608,8 +1607,7 @@ class LabInitialAvatar extends StatelessWidget {
   }
 }
 
-/// Menampilkan foto/ilustrasi avatar secara bersih; bila sumber berupa
-/// tangkapan layar vertikal penuh, otomatis memfokuskan area karakter tanpa teks mikro.
+/// Foto avatar yang dipotong ke area karakter bila berupa tangkapan layar.
 class _CleanAvatarPhoto extends StatefulWidget {
   final ImageProvider provider;
   final double size;

@@ -78,8 +78,7 @@ class GyroPraktikanAdapter extends GyroRoleAdapter {
     return null;
   }
 
-  /// Pertemuan yang dimaksud: disebut langsung, sesi aktif, atau pertemuan
-  /// terbaru yang sudah berjalan.
+  /// Pertemuan yang dimaksud: disebut, sesi aktif, atau yang terbaru.
   PrakMeeting? _meeting(PrakCourse course, GyroEntities e) {
     final ms = [...course.meetings]
       ..sort((a, b) => a.number.compareTo(b.number));
@@ -142,8 +141,7 @@ class GyroPraktikanAdapter extends GyroRoleAdapter {
 
   // --- Pencarian spesifik (judul tugas/materi/kuis/modul) -------------------
 
-  /// Pertemuan yang judul tugas/materi/kuis/modulnya disebut di ucapan,
-  /// dibatasi praktikum yang disebut (bila ada).
+  /// Pertemuan yang judul tugas/materi/kuisnya disebut di ucapan.
   GyroMatchResult<(PrakCourse, PrakMeeting)> _findMeeting(
     GyroRequest r,
     List<String> Function(PrakMeeting m) titles,
@@ -165,9 +163,7 @@ class GyroPraktikanAdapter extends GyroRoleAdapter {
   static List<String> _taskTitles(PrakMeeting m) =>
       m.tugasTitle.trim().isEmpty ? const [] : [m.tugasTitle, m.module];
 
-  /// Tugas dianggap selesai bila sudah dikumpulkan, sudah punya nilai, atau
-  /// data pertemuannya sendiri menandai "Sudah dinilai/dikumpulkan" (sama
-  /// dengan yang ditampilkan halaman Detail Pertemuan).
+  /// Tugas selesai bila sudah dikumpulkan, dinilai, atau ditandai selesai.
   bool _submitted(PrakCourse c, PrakMeeting m) {
     if (_prak.submissionFor(c.id, m.number, _uid)?.isSubmitted ?? false) {
       return true;
@@ -503,8 +499,7 @@ class GyroPraktikanAdapter extends GyroRoleAdapter {
             autoNavigate: true,
           );
         }
-        // "ada kuis ga?" / "kuisnya kapan?" = bertanya, bukan menyuruh mulai:
-        // kuis punya timer, jadi jangan dibuka otomatis.
+        // Pertanyaan tentang kuis tidak membuka kuis (kuis punya timer).
         final ask =
             r.text.trim().endsWith('?') ||
             gyroNormalize(r.text)
@@ -566,8 +561,7 @@ class GyroPraktikanAdapter extends GyroRoleAdapter {
         );
 
       case 'p_rekap_hadir':
-        // "lihat absen yang sedang terbuka" / "apakah ada absen hari ini" =
-        // sesi presensi yang sedang dibuka, bukan rekap kehadiran.
+        // Menanyakan sesi presensi yang sedang dibuka, bukan rekap.
         final t = gyroNormalize(r.text);
         final sesiCue = RegExp(
           r'\b(terbuka|dibuka|aktif|berlangsung|berjalan|lagi buka)\b'
@@ -619,8 +613,7 @@ class GyroPraktikanAdapter extends GyroRoleAdapter {
         );
 
       case 'p_izin':
-        // "izin besok/Selasa" → praktikum yang terjadwal di hari itu,
-        // bukan sesi yang kebetulan sedang aktif.
+        // Izin untuk hari tertentu → praktikum yang terjadwal di hari itu.
         final byDay = e.courseId == null && e.dayIndex != null
             ? _courseOnDay(e.dayIndex!)
             : null;
@@ -928,8 +921,7 @@ class GyroPraktikanAdapter extends GyroRoleAdapter {
           'Software',
         ];
         final kat = GyroDrafts.damageCategory(r.text);
-        // Saat memakai meja di sesi aktif, form hanya melaporkan meja itu
-        // (aturan form Laporan Kerusakan). Jangan menjanjikan meja lain.
+        // Saat sesi aktif, laporan hanya untuk meja yang dipakai.
         final sesi = _presensi.activeSession;
         final booked = sesi.isActive
             ? _desk.bookedDeskForUser(_uid, labName: sesi.labName)
