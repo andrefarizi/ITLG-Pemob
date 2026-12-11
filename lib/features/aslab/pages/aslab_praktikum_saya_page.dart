@@ -114,7 +114,7 @@ class _AslabPraktikumSayaPageState extends State<AslabPraktikumSayaPage> {
       children: [
         const LabTitle(
           title: 'Praktikum Saya',
-          subtitle: 'Praktikum yang anda ampu Semester Ganjil 2026/2027',
+          subtitle: 'Semester Ganjil 2026/2027',
         ),
         PrakSearchField(
           hint: 'Cari praktikum...',
