@@ -207,7 +207,25 @@ class GyroElevenVoice {
       if (canLive) {
         liveCount++;
         liveChars += s.length;
-        parts.add(GyroVoicePart.live(s, id ?? filler(), end: end));
+        // Kalimat panjang dipecah di koma/titik dua: potongan pendek dibuat
+        // ElevenLabs jauh lebih cepat dan bersamaan, jadi potongan pertama
+        // cepat siap dan sisanya siap selagi potongan sebelumnya berbunyi.
+        final pieces = chunk(s);
+        final start = said - s.length;
+        var at = 0;
+        for (var k = 0; k < pieces.length; k++) {
+          at += pieces[k].length;
+          final pieceEnd = total == 0
+              ? 1.0
+              : (start + at * s.length / _lengthOf(pieces)) / total;
+          parts.add(
+            GyroVoicePart.live(
+              pieces[k],
+              k == 0 ? (id ?? filler()) : null,
+              end: k == pieces.length - 1 ? end : pieceEnd,
+            ),
+          );
+        }
         continue;
       }
       final f = id ?? filler();
@@ -215,6 +233,44 @@ class GyroElevenVoice {
     }
     debugPrint('[GyroVoice] bagian: $parts');
     return parts.isEmpty ? null : parts;
+  }
+
+  /// Kalimat lebih panjang dari ini dipecah untuk suara langsung.
+  static const int chunkOver = 70;
+
+  /// Potongan tidak lebih pendek dari ini (supaya intonasi tetap wajar).
+  static const int minChunk = 25;
+
+  static int _lengthOf(List<String> pieces) =>
+      pieces.fold<int>(0, (n, p) => n + p.length);
+
+  /// Pecah kalimat panjang di koma/titik dua/titik koma menjadi potongan
+  /// ±25–70 huruf. Kalimat pendek dikembalikan utuh.
+  @visibleForTesting
+  static List<String> chunk(String sentence) {
+    final s = sentence.trim();
+    if (s.length <= chunkOver) return [s];
+    final bits = s.split(RegExp(r'(?<=[,;:])\s+'));
+    final out = <String>[];
+    var cur = '';
+    for (final b in bits) {
+      final next = cur.isEmpty ? b : '$cur $b';
+      if (cur.length >= minChunk && next.length > chunkOver) {
+        out.add(cur);
+        cur = b;
+      } else {
+        cur = next;
+      }
+    }
+    if (cur.isNotEmpty) {
+      // sisa yang terlalu pendek digabung ke potongan sebelumnya
+      if (out.isNotEmpty && cur.length < minChunk) {
+        out[out.length - 1] = '${out.last} $cur';
+      } else {
+        out.add(cur);
+      }
+    }
+    return out;
   }
 
   /// Muat data klip untuk pengujian.
@@ -273,6 +329,47 @@ class GyroElevenVoice {
 
   /// Batas menyiapkan satu bagian (termasuk menunggu suara langsung).
   static const Duration _partTimeout = Duration(seconds: 22);
+
+  /// Batas tunggu suara langsung untuk kalimat PERTAMA. Lewat dari ini Gyro
+  /// langsung bicara dengan klip cadangan (mis. "Halo!" untuk "Halo Andre!")
+  /// supaya tidak diam lama sementara teks sudah tampil. Unduhannya tetap
+  /// berjalan dan tersimpan, jadi lain kali kalimat itu langsung siap.
+  static const Duration _firstLiveWait = Duration(milliseconds: 1200);
+
+  /// Tambahan tunggu suara langsung untuk kalimat berikutnya, dihitung dari
+  /// akhir kalimat yang sedang berbunyi.
+  static const Duration _nextLiveGrace = Duration(milliseconds: 1500);
+
+  /// Kalimat "tunggu sebentar" saat suara langsung berisi data belum siap:
+  /// Gyro langsung bersuara, lalu membacakan datanya begitu siap.
+  static const List<String> _waitLines = [
+    'Hmm, aku cek dulu ya...',
+    'Sebentar, aku carikan...',
+  ];
+
+  /// Batas tunggu suara langsung setelah kalimat "tunggu sebentar".
+  static const Duration _patientLiveWait = Duration(seconds: 9);
+
+  String? _waitClip() {
+    final map = _byKey;
+    if (map == null) return null;
+    final ids = [
+      for (final t in _waitLines)
+        if ((map[key(GyroProsody.humanize(t))] ?? map[key(t)]) case final id?)
+          id,
+    ];
+    return ids.isEmpty ? null : ids[_rnd.nextInt(ids.length)];
+  }
+
+  /// Cadangan bagian ini adalah klip kalimat yang sama (mis. "Halo!" untuk
+  /// "Halo Andre!"), bukan kalimat umum.
+  bool _hasSentenceFallback(GyroVoicePart part) =>
+      part.fallback != null && !_fillers.contains(part.fallback);
+
+  /// Suara langsung yang belum siap dalam [wait] dianggap tidak ada (pakai
+  /// cadangan); unduhannya sendiri tidak dibatalkan.
+  static Future<File?>? _within(Future<File?>? live, Duration wait) =>
+      live?.timeout(wait, onTimeout: () => null);
 
   Future<bool?> _prepareSafe(
     AudioPlayer p,
@@ -349,7 +446,8 @@ class GyroElevenVoice {
     final parts = planParts(spoken, live: live.available);
     if (parts == null) return false;
     // Minta semua suara langsung sekaligus (paralel) sebelum mulai bicara.
-    final liveFiles = <int, Future<File?>>{
+    final fetchClock = Stopwatch()..start();
+    var liveFiles = <int, Future<File?>>{
       for (var i = 0; i < parts.length; i++)
         if (parts[i].live != null) i: live.fetch(parts[i].live!),
     };
@@ -369,8 +467,39 @@ class GyroElevenVoice {
     }
     if (!stillWanted()) return true;
 
+    // Kalimat pertama suara langsung: tunggu sebentar saja.
+    Future<File?>? first = liveFiles[0];
+    final patient = <int>{};
+    if (first != null) {
+      final left = _firstLiveWait - fetchClock.elapsed;
+      final quick = await _within(
+        first,
+        left.isNegative ? Duration.zero : left,
+      );
+      first = Future.value(quick);
+      if (quick == null && !_hasSentenceFallback(parts[0])) {
+        // Kalimat berisi data belum siap: "Hmm, aku cek dulu ya..." dulu,
+        // lalu kalimat datanya dibacakan begitu suaranya siap.
+        final wait = _waitClip();
+        if (wait != null) {
+          debugPrint('[GyroVoice] suara langsung belum siap → $wait dulu');
+          parts.insert(0, GyroVoicePart.clip(wait, end: 0));
+          liveFiles = {for (final e in liveFiles.entries) e.key + 1: e.value};
+          patient.add(1);
+          first = null;
+        }
+      }
+      if (!stillWanted()) return true;
+    }
+    // Bagian tanpa cadangan (potongan lanjutan kalimat) ditunggu lebih lama:
+    // melewatinya berarti isi kalimat hilang.
+    Future<File?>? liveFor(int i, Duration wait) =>
+        patient.contains(i) || parts[i].fallback == null
+        ? _within(liveFiles[i], _patientLiveWait)
+        : _within(liveFiles[i], wait);
+
     var slot = 0;
-    var pending = _prepareSafe(players[0], parts[0], liveFiles[0]);
+    var pending = _prepareSafe(players[0], parts[0], first);
     var played = 0;
     var i = 0;
     while (i < parts.length) {
@@ -380,7 +509,11 @@ class GyroElevenVoice {
         // bagian ini dilewati; siapkan bagian berikutnya di pemutar yang sama
         i++;
         if (i < parts.length) {
-          pending = _prepareSafe(players[slot], parts[i], liveFiles[i]);
+          pending = _prepareSafe(
+            players[slot],
+            parts[i],
+            liveFor(i, _nextLiveGrace),
+          );
         }
         continue;
       }
@@ -394,22 +527,25 @@ class GyroElevenVoice {
       try {
         await p.resume().timeout(_stepTimeout);
         debugPrint('[GyroVoice] putar ${parts[i]}');
-        if (onProgress != null) {
-          Duration? length;
-          try {
-            length = await p.getDuration().timeout(
-              const Duration(milliseconds: 300),
-            );
-          } catch (_) {}
-          onProgress(i == 0 ? 0 : parts[i - 1].end, parts[i].end, length);
-        }
-        // Siapkan bagian berikutnya selagi bagian ini berbunyi.
+        Duration? length;
+        try {
+          length = await p.getDuration().timeout(
+            const Duration(milliseconds: 300),
+          );
+        } catch (_) {}
+        onProgress?.call(i == 0 ? 0 : parts[i - 1].end, parts[i].end, length);
+        // Siapkan bagian berikutnya selagi bagian ini berbunyi. Suara
+        // langsungnya ditunggu paling lama sampai bagian ini selesai + jeda
+        // singkat; selebihnya pakai klip cadangan supaya tidak ada diam lama.
         final nextSlot = 1 - slot;
         if (i + 1 < parts.length) {
           pending = _prepareSafe(
             players[nextSlot],
             parts[i + 1],
-            liveFiles[i + 1],
+            liveFor(
+              i + 1,
+              (length ?? const Duration(seconds: 3)) + _nextLiveGrace,
+            ),
           );
         }
         await done.future.timeout(
