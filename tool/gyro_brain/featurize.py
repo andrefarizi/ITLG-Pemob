@@ -33,6 +33,7 @@ SLANG = {
     'dedlen': 'deadline', 'dedline': 'deadline', 'pratikum': 'praktikum', 'praktekum': 'praktikum',
     'aplot': 'unggah', 'uplot': 'unggah', 'apload': 'unggah', 'sken': 'scan', 'skan': 'scan',
     'kumpulin': 'kumpulkan', 'meteri': 'materi', 'nilay': 'nilai', 'lihatin': 'lihat', 'bukak': 'buka',
+    'resensi': 'presensi', 'jodoh': 'gyro', 'zero': 'gyro', 'bikinkan': 'buat', 'bikinin': 'buat', 'buatin': 'buat',
     'presense': 'presensi', 'kwis': 'kuis', 'basdad': 'basdat', 'pemop': 'pemob', 'manajement': 'manajemen',
 }
 
