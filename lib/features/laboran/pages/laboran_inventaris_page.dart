@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/services/lab_desk_sync_service.dart';
 import '../../../core/widgets/itlg_ui.dart';
+import '../../praktikan/widgets/list_filter.dart';
 import '../../praktikan/widgets/praktikan_ui.dart';
 import '../laboran_store.dart';
 import '../widgets/laboran_ui.dart';
@@ -33,7 +34,23 @@ class _LaboranInventarisPageState extends State<LaboranInventarisPage> {
     _Lab('Jaringan 4', 'Lab Jaringan 4', 'Gedung D • Lantai 3'),
   ];
 
-  static const List<String> _statusFilter = ['Semua Status', 'Siap', 'Rusak'];
+  /// Status sesuai tanda di daftar: chip Siap/Rusak untuk meja,
+  /// centang/silang untuk software.
+  static const List<String> _statusFilter = [
+    'Semua Status',
+    'Siap / Terpasang',
+    'Rusak / Belum Terpasang',
+  ];
+
+  /// Kartu daftar yang tampil (kosong = keduanya).
+  static const List<String> _sections = [
+    'Kelengkapan Software',
+    'Daftar Meja & PC',
+  ];
+  Set<int> _sectionSel = {};
+
+  bool _shows(int section) =>
+      _sectionSel.isEmpty || _sectionSel.contains(section);
 
   final LabDeskSyncService _sync = LabDeskSyncService.instance;
   final TextEditingController _search = TextEditingController();
@@ -62,13 +79,23 @@ class _LaboranInventarisPageState extends State<LaboranInventarisPage> {
   }
 
   Future<void> _openFilter() async {
-    final i = await prakShowPicker(
+    final v = await showListFilterSheet(
       context,
-      title: 'Filter Status Perangkat',
-      options: _statusFilter,
-      selected: _status,
+      title: 'Filter Inventaris',
+      sections: const [
+        FilterSection('Status', _statusFilter),
+        FilterSection('Tampilkan', _sections, multi: true),
+      ],
+      current: [
+        {_status},
+        _sectionSel,
+      ],
     );
-    if (i != null && mounted) setState(() => _status = i);
+    if (v == null || !mounted) return;
+    setState(() {
+      _status = v[0].first;
+      _sectionSel = v[1];
+    });
   }
 
   Future<void> _changeStatus(LabDeskRecord d) async {
@@ -372,7 +399,7 @@ class _LaboranInventarisPageState extends State<LaboranInventarisPage> {
           controller: _search,
           onChanged: (v) => setState(() => _query = v),
           onFilter: _openFilter,
-          filterActive: _status != 0,
+          filterActive: _status != 0 || _sectionSel.isNotEmpty,
         ),
         NeuTabs(
           labels: [for (final l in _labs) l.tab],
@@ -404,6 +431,7 @@ class _LaboranInventarisPageState extends State<LaboranInventarisPage> {
             ),
           ],
         ),
+        if (_shows(0))
         NeuCard(
           children: [
             Row(
@@ -438,6 +466,7 @@ class _LaboranInventarisPageState extends State<LaboranInventarisPage> {
                 ),
           ],
         ),
+        if (_shows(1))
         NeuCard(
           children: [
             Row(
@@ -451,6 +480,7 @@ class _LaboranInventarisPageState extends State<LaboranInventarisPage> {
                     setState(() {
                       _query = '';
                       _status = 0;
+                      _sectionSel = {};
                     });
                   },
                   child: Text(
