@@ -1,6 +1,4 @@
-// Model pemahaman perintah Gyro (offline).
-// TF-IDF biner + regresi logistik multinomial, dilatih dengan
-// tool/gyro_brain/train_brain.py → assets/gyro/brain/intent_model.json.
+// Model intent Gyro offline (TF-IDF + regresi logistik, dari train_brain.py).
 import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -162,8 +160,7 @@ class GyroIntentModel {
     return {for (final c in allowed) labels[c]: e[c]! / sum};
   }
 
-  /// Peringkat intent. Bila [role] diberikan, hanya intent milik peran itu
-  /// dan intent umum yang dipertimbangkan.
+  /// Peringkat intent, dibatasi peran [role] bila diisi.
   List<GyroIntentScore> rank(String text, {String? role, int top = 3}) {
     final z = logits(text);
     final allowed = <int>[

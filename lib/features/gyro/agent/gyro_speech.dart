@@ -1,5 +1,4 @@
-// Telinga & mulut Gyro: speech-to-text (bahasa Indonesia) dan text-to-speech
-// bernada natural, ekspresif, hangat, dan imut sesuai karakter maskot Gyro.
+// Speech-to-text dan text-to-speech Gyro.
 import 'dart:async';
 import 'dart:math' as math;
 
@@ -77,8 +76,7 @@ class GyroSpeechClause {
   });
 }
 
-/// Mesin prosodi & normalisasi bahasa Indonesia lisan agar terdengar seperti
-/// manusia sungguhan berbicara (bukan membaca simbol/angka secara kaku).
+/// Prosodi & normalisasi teks lisan bahasa Indonesia.
 class GyroProsody {
   GyroProsody._();
 
@@ -259,8 +257,7 @@ class GyroProsody {
     return digits.split('').map((d) => d == '0' ? 'kosong' : d).join(' ');
   }
 
-  /// Pecah kalimat panjang menjadi klausa napas alami dengan kontur intonasi
-  /// ekspresif sesuai tanda baca, kata seru, dan mood Gyro.
+  /// Pecah kalimat menjadi klausa napas dengan intonasi.
   static List<GyroSpeechClause> segment(
     String rawText, {
     GyroVoiceStyle style = GyroVoiceStyle.ceriaImut,
@@ -275,8 +272,7 @@ class GyroProsody {
     for (final m in matches) {
       final seg = m.group(0)?.trim() ?? '';
       if (seg.isEmpty) continue;
-      // Gabungkan kata seru sangat pendek ("Yeay!", "Halo!", "Siap!") bila terlalu singkat?
-      // Tidak: memisah kata seru pendek dengan jeda 90ms justru membuatnya terdengar ekspresif!
+      // Kata seru pendek sengaja dipisah agar terdengar ekspresif.
       parts.add(seg);
     }
     if (parts.isEmpty) parts.add(clean);
@@ -365,18 +361,15 @@ class GyroEars {
   String? _localeId;
   Completer<String?>? _pending;
 
-  // Satu sesi dengar bisa terdiri dari beberapa segmen: pengenal suara Android
-  // berhenti sendiri setelah ±1 detik jeda (pengaturan jeda dari aplikasi
-  // sering diabaikan), jadi Gyro menyambung segmen berikutnya sampai pengguna
-  // benar-benar diam ±5 detik.
+  // Satu sesi dengar bisa beberapa segmen; disambung sampai pengguna diam ±5 detik.
   String _acc = ''; // segmen yang sudah final
   String _seg = ''; // segmen yang sedang didengar
   bool _session = false;
   bool _restarting = false;
   int _restarts = 0;
-  int _errorsInRow = 0; // error berturut-turut tanpa hasil (untuk jeda mundur)
+  int _errorsInRow = 0; // error berturut-turut
   bool _lastWasError = false; // segmen terakhir berakhir karena error
-  bool _resetting = false; // sedang melepas pengenal: abaikan status/error-nya
+  bool _resetting = false; // sedang melepas pengenal
   String _lastCommitted = ''; // segmen terakhir yang sudah disimpan
   DateTime _started = DateTime.now();
   DateTime _lastVoice = DateTime.now();
@@ -439,8 +432,7 @@ class GyroEars {
       _finish();
       return;
     }
-    // no_match / speech_timeout (hening sejenak) dan error_client (pengenal
-    // belum selesai dilepas) bukan masalah: dengar lagi setelah jeda.
+    // Hening atau pengenal belum lepas: dengar lagi setelah jeda.
     _errorsInRow++;
     _lastWasError = true;
     // Sudah ada kalimat dan pengenal terus bermasalah: kirim yang ada saja.
@@ -453,15 +445,12 @@ class GyroEars {
     _segmentEnded();
   }
 
-  /// Segmen selesai (hening sebentar menurut Android). Kalau pengguna
-  /// mungkin masih bicara, dengar lagi; keputusan akhir ada di [_tick].
+  /// Segmen selesai; dengar lagi bila pengguna mungkin masih bicara.
   void _segmentEnded() {
     if (!_session || _restarting) return;
     _commitSegment();
     _restarting = true;
-    // Beri waktu pengenal Android benar-benar dilepas sebelum dipakai lagi;
-    // terlalu cepat memicu error_client berulang. Jeda makin panjang bila
-    // error terus berulang.
+    // Jeda sebelum pengenal dipakai lagi, makin panjang bila error berulang.
     final wait = Duration(milliseconds: 450 + 400 * _errorsInRow);
     Future<void>.delayed(wait, () async {
       if (!_session) {
@@ -469,8 +458,7 @@ class GyroEars {
         return;
       }
       if (_lastWasError) {
-        // Setelah error, lepas pengenal sepenuhnya dulu; tanpa ini Android
-        // sering membalas error_client berulang saat langsung dipakai lagi.
+        // Lepas pengenal sepenuhnya setelah error.
         _resetting = true;
         try {
           await _stt.cancel();
@@ -526,8 +514,7 @@ class GyroEars {
   void _onResult(SpeechRecognitionResult r) {
     if (!_session || _resetting) return;
     final w = r.recognizedWords.trim();
-    // Hasil akhir yang datang terlambat untuk segmen yang sudah disimpan
-    // (Android kadang mengirimnya setelah status selesai): jangan digandakan.
+    // Abaikan hasil akhir terlambat yang sudah disimpan.
     if (_seg.isEmpty && w.isNotEmpty && _same(w, _lastCommitted)) return;
     if (w != _seg) {
       _seg = w;
@@ -544,8 +531,7 @@ class GyroEars {
     _seg = '';
     if (seg.isEmpty) return;
     _lastCommitted = seg;
-    // Segmen baru kadang mengulang ujung segmen sebelumnya: buang tumpang
-    // tindihnya ("lihat absen" + "absen hari ini" → "lihat absen hari ini").
+    // Buang bagian yang tumpang tindih dengan segmen sebelumnya.
     _acc = joinSegments(_acc, seg);
   }
 
@@ -607,8 +593,7 @@ class GyroEars {
     'meja',
   };
 
-  /// Kalimat yang kelihatan belum selesai ("lihat absen yang", "buka") →
-  /// tunggu lebih lama sebelum menyimpulkan pengguna sudah selesai.
+  /// Kalimat yang tampak belum selesai.
   static bool _looksUnfinished(String text) {
     final w = text.toLowerCase().split(RegExp(r'\s+'));
     if (w.length <= 1) return true;
@@ -641,10 +626,7 @@ class GyroEars {
     }
   }
 
-  /// Dengarkan satu perintah sampai pengguna selesai bicara: tidak ada kata
-  /// baru selama ±[endSilence] (5 detik), sedikit lebih lama bila kalimat
-  /// terdengar menggantung. Tekan mikrofon lagi untuk mengirim lebih cepat.
-  /// [onPartial] menerima teks sementara, [onLevel] level suara 0..1.
+  /// Dengarkan satu perintah sampai pengguna diam ±[endSilence].
   Future<String?> listenOnce({
     required void Function(String partial) onPartial,
     required void Function(double level) onLevel,
@@ -1004,8 +986,7 @@ class GyroMouth extends ChangeNotifier {
       await waiter.future.timeout(maxWait, onTimeout: () {});
       _nativeWaiters.remove(uttId);
     } else {
-      // FlutterTts di iOS/Web: ~0.50-0.54 di iOS setara kecepatan normal,
-      // sedangkan di Web 1.0 adalah normal.
+      // Kecepatan normal: ±0.5 di iOS, 1.0 di Web.
       final flutterRate = kIsWeb
           ? clause.rate
           : (0.50 * clause.rate).clamp(0.42, 0.62);

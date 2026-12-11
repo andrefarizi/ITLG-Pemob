@@ -11,9 +11,7 @@ import '../../shared/lab_actions.dart';
 import '../aslab_nav.dart';
 import '../widgets/aslab_ui.dart';
 
-/// Halaman Hasil & Evaluasi UTS / UAS untuk Asisten Lab.
-/// - Tipe Pilihan Ganda: menampilkan skor, status Lulus/Remedial, dan rincian jawaban per soal.
-/// - Tipe Project: menampilkan daftar project, berkas/tautan, serta akses ke halaman penilaian.
+/// Halaman hasil & evaluasi UTS/UAS (pilihan ganda atau project).
 class AslabHasilUjianPage extends StatefulWidget {
   final AslabNav nav;
   final PraktikumExamRecord exam;
@@ -28,8 +26,7 @@ class _AslabHasilUjianPageState extends State<AslabHasilUjianPage> {
   final TextEditingController _search = TextEditingController();
   String _query = '';
 
-  /// Status sesuai chip kartu (pilgan: Semua/Lulus/Remedial; project:
-  /// Semua/Belum Dinilai/Sudah Dinilai).
+  /// Indeks chip filter status.
   int _tab = 0;
 
   /// Urutan (lihat [_sortLabels]).

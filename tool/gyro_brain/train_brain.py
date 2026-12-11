@@ -1,8 +1,6 @@
 # -*- coding: utf-8 -*-
-"""Latih model intent Gyro (TF-IDF biner + regresi logistik multinomial).
+"""Latih model intent Gyro ke assets/gyro/brain/intent_model.json.
 
-Hasil: assets/gyro/brain/intent_model.json (vocab, idf, bobot float16 base64, bias, label, peran)
-       tool/gyro_brain/brain_test_vectors.json (contoh prediksi untuk uji paritas Dart)
 Jalankan: python3 train_brain.py
 """
 import base64, json, math, os, random, re, sys
@@ -68,9 +66,7 @@ def stt_noise(s, p=0.12):
     return ' '.join(w)
 
 
-# Gaya ucapan (perintah suara): ragu-ragu, kata terulang, dan salah dengar
-# khas pengenal suara bahasa Indonesia. Membuat Gyro tahan terhadap hasil
-# speech-to-text yang tidak rapi.
+# Gaya ucapan lisan agar tahan hasil speech-to-text yang tidak rapi.
 FILLERS = ['eh', 'ehm', 'emm', 'eee', 'hmm', 'anu', 'apa ya', 'itu', 'gini', 'eh bentar', 'em apa', 'oh iya']
 STT_SWAP = {
     'absen': ['apsen', 'absent', 'ab sen', 'absenn'], 'gyro': ['giro', 'jairo', 'jiro', 'gairo', 'gyroo'],

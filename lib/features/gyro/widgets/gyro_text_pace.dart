@@ -1,7 +1,6 @@
 import 'dart:math' as math;
 
-/// Mengatur seberapa banyak teks jawaban yang sudah tampil supaya seirama
-/// dengan suara Gyro (bukan selesai duluan).
+/// Pengatur laju teks jawaban agar seirama suara Gyro.
 class GyroTextPace {
   GyroTextPace(this.length);
 
@@ -13,8 +12,7 @@ class GyroTextPace {
   /// Kecepatan bicara kira-kira (±15 huruf/detik) bila suara belum mulai.
   static const double _speechPerMs = 15 / 1000;
 
-  /// Bila suara belum juga mulai (mis. suara langsung lambat), teks tetap
-  /// berjalan pelan setelah jeda ini supaya tidak terlihat macet.
+  /// Batas tunggu suara sebelum teks tetap berjalan pelan.
   static const Duration _waitForVoice = Duration(milliseconds: 2500);
 
   double _shown = 0;

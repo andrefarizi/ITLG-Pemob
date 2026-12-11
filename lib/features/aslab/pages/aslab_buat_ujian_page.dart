@@ -10,10 +10,7 @@ import '../../praktikan/widgets/praktikan_ui.dart';
 import '../aslab_nav.dart';
 import '../widgets/aslab_ui.dart';
 
-/// Halaman Buat / Edit Ujian (UTS & UAS) untuk Asisten Lab.
-/// Mendukung 2 tipe:
-///   1. Pilihan Ganda (ABC) — seperti fitur tambah kuis
-///   2. Project — pengumpulan berkas + nama project + link GitHub/Figma/Project
+/// Halaman buat/edit UTS & UAS (pilihan ganda atau project).
 class AslabBuatUjianPage extends StatefulWidget {
   final AslabNav nav;
   final String courseId;
@@ -229,8 +226,7 @@ class _AslabBuatUjianPageState extends State<AslabBuatUjianPage> {
     if (i != null && mounted) setState(() => onPicked(i));
   }
 
-  /// Simpan atau perbarui soal yang sedang ditulis di editor.
-  /// Mengembalikan pesan error jika form terisi sebagian, atau null bila aman.
+  /// Simpan soal di editor; mengembalikan pesan error bila form belum lengkap.
   String? _commitCurrentQuestion({bool requireNonEmpty = false}) {
     final qText = _tanya.text.trim();
     final opts = [for (final c in _opsi) c.text.trim()];

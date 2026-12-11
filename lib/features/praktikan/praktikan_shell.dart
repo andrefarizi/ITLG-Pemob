@@ -96,8 +96,9 @@ class _PraktikanShellState extends State<PraktikanShell> {
   @override
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark
-          .copyWith(statusBarColor: Colors.transparent),
+      value: SystemUiOverlayStyle.dark.copyWith(
+        statusBarColor: Colors.transparent,
+      ),
       child: PopScope(
         canPop: _tab == PrakTab.beranda,
         onPopInvokedWithResult: (didPop, _) {
@@ -116,10 +117,7 @@ class _PraktikanShellState extends State<PraktikanShell> {
                   switchOutCurve: Curves.easeOut,
                   layoutBuilder: (current, previous) => Stack(
                     fit: StackFit.expand,
-                    children: [
-                      ...previous,
-                      if (current != null) current,
-                    ],
+                    children: [...previous, if (current != null) current],
                   ),
                   child: KeyedSubtree(key: ValueKey<int>(_tab), child: _page()),
                 ),

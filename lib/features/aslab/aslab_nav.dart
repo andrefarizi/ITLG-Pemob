@@ -322,8 +322,7 @@ class AslabNav {
 
   // Notifikasi
 
-  /// Buka tujuan notifikasi. Bila notifikasi membawa praktikum & pertemuan,
-  /// buka halaman itu (bukan selalu Pemrograman Mobile Pertemuan 4).
+  /// Buka tujuan notifikasi (praktikum & pertemuan yang dirujuk bila ada).
   void openNotif(
     BuildContext c,
     AslabNotifTarget target, {

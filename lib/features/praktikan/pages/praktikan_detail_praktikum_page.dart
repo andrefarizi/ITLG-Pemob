@@ -63,12 +63,14 @@ class _PraktikanDetailPraktikumPageState
 
   /// Pertemuan yang sudah berjalan atau telah memiliki konten materi/tugas/kuis.
   List<PrakMeeting> get _meetings => _course.meetings
-      .where((m) =>
-          m.number <= 4 ||
-          m.materiTitle.isNotEmpty ||
-          m.tugasTitle.isNotEmpty ||
-          m.kuisTitle.isNotEmpty ||
-          m.description.isNotEmpty)
+      .where(
+        (m) =>
+            m.number <= 4 ||
+            m.materiTitle.isNotEmpty ||
+            m.tugasTitle.isNotEmpty ||
+            m.kuisTitle.isNotEmpty ||
+            m.description.isNotEmpty,
+      )
       .toList();
 
   @override
@@ -115,15 +117,13 @@ class _PraktikanDetailPraktikumPageState
                     style: labText(16, w: kBold),
                   ),
                 ),
-                Text('$doneCount dari 12',
-                    style: labText(12, w: kMedium, c: LabColors.textGrey)),
+                Text(
+                  '$doneCount dari 12',
+                  style: labText(12, w: kMedium, c: LabColors.textGrey),
+                ),
               ],
             ),
-            _ListCard(
-              children: [
-                for (final m in _meetings) _row(m),
-              ],
-            ),
+            _ListCard(children: [for (final m in _meetings) _row(m)]),
           ],
         ),
         Builder(
@@ -138,19 +138,21 @@ class _PraktikanDetailPraktikumPageState
               children: [
                 PrakSpaceRow(
                   left: const LabSectionTitle(
-                      icon: 'star', text: 'Rating Asisten'),
+                    icon: 'star',
+                    text: 'Rating Asisten',
+                  ),
                   right: myRating != null
                       ? LabChip.live('Dinilai • ${myRating.averageLabel} ★')
                       : (count > 0
-                          ? LabTag.blue('$avgLabel ★ ($count ulasan)')
-                          : LabTag.blue('Evaluasi Aktif')),
+                            ? LabTag.blue('$avgLabel ★ ($count ulasan)')
+                            : LabTag.blue('Evaluasi Aktif')),
                 ),
                 Text(
                   myRating != null
                       ? 'Anda telah memberi penilaian (${myRating.averageLabel}/5) '
-                          'untuk ${c.asisten}. Anda masih dapat memperbaruinya.'
+                            'untuk ${c.asisten}. Anda masih dapat memperbaruinya.'
                       : 'Beri penilaian kinerja untuk ${c.asisten} secara anonim '
-                          'dan tersinkron langsung ke sistem.',
+                            'dan tersinkron langsung ke sistem.',
                   style: labText(12, c: ItlgColors.textMuted),
                 ),
                 NeuOutlineButton(
@@ -184,10 +186,7 @@ class _PraktikanDetailPraktikumPageState
         Row(
           children: [
             Expanded(
-              child: Text(
-                'Ujian (UTS & UAS)',
-                style: labText(16, w: kBold),
-              ),
+              child: Text('Ujian (UTS & UAS)', style: labText(16, w: kBold)),
             ),
             Text(
               '${exams.length} dari 2',
@@ -277,16 +276,18 @@ class _PraktikanDetailPraktikumPageState
           subtitle: m.materiFile.isNotEmpty
               ? m.materiFile
               : (m.number == 4 ? c.materiFile : 'Belum ada berkas materi'),
-          trailing: Text('Lihat',
-              style: labText(13, w: kSemiBold, c: ItlgColors.primary)),
+          trailing: Text(
+            'Lihat',
+            style: labText(13, w: kSemiBold, c: ItlgColors.primary),
+          ),
           onTap: () => nav.detailMateri(context, course: c, meeting: m),
         );
       case 2:
         final tugasLabel = m.tugasTitle.isNotEmpty
             ? m.tugasTitle
             : (m.number == 4
-                ? c.tugasTitle
-                : 'Tugas ${m.number} • ${_title(m)}');
+                  ? c.tugasTitle
+                  : 'Tugas ${m.number} • ${_title(m)}');
         final deadlineLabel = m.tugasDeadline.isNotEmpty
             ? m.tugasDeadline
             : (current ? c.tugasDeadline : _date(m));
@@ -301,7 +302,8 @@ class _PraktikanDetailPraktikumPageState
         );
       default:
         final session = PresensiSyncService.instance.activeSession;
-        final live = session.isActive &&
+        final live =
+            session.isActive &&
             session.courseId == c.id &&
             session.meetingNumber == m.number;
         return _MeetingRow(
@@ -309,11 +311,14 @@ class _PraktikanDetailPraktikumPageState
           title: _title(m),
           subtitle: _date(m),
           trailing: live
-              ? const PrakSoftChip('Berlangsung',
-                  bg: LabColors.tagBlueBg, fg: LabColors.blueDark)
+              ? const PrakSoftChip(
+                  'Berlangsung',
+                  bg: LabColors.tagBlueBg,
+                  fg: LabColors.blueDark,
+                )
               : (pending > 0
-                  ? PrakSoftChip.warn('$pending belum selesai')
-                  : const PrakSoftChip.done('Selesai')),
+                    ? PrakSoftChip.warn('$pending belum selesai')
+                    : const PrakSoftChip.done('Selesai')),
           onTap: () => nav.detailPertemuan(context, c, m),
         );
     }
@@ -330,10 +335,14 @@ class _PraktikanDetailPraktikumPageState
           LabColumn(
             gap: 6,
             children: [
-              Text(c.kelas,
-                  style: labText(16, w: kBold, c: ItlgColors.primaryDark)),
-              Text('Praktikum \n${c.name}',
-                  style: labText(22, w: kBold, c: Colors.black)),
+              Text(
+                c.kelas,
+                style: labText(16, w: kBold, c: ItlgColors.primaryDark),
+              ),
+              Text(
+                'Praktikum \n${c.name}',
+                style: labText(22, w: kBold, c: Colors.black),
+              ),
             ],
           ),
           Row(
@@ -367,16 +376,21 @@ class _PraktikanDetailPraktikumPageState
                 Row(
                   children: [
                     Expanded(
-                      child: Text('Pertemuan',
-                          style: labText(16,
-                              w: kBold, c: ItlgColors.textSubtle)),
+                      child: Text(
+                        'Pertemuan',
+                        style: labText(16, w: kBold, c: ItlgColors.textSubtle),
+                      ),
                     ),
-                    Text('$doneCount / 12',
-                        style: labText(16, w: kBold, c: PrakColors.ink)),
+                    Text(
+                      '$doneCount / 12',
+                      style: labText(16, w: kBold, c: PrakColors.ink),
+                    ),
                   ],
                 ),
                 const PrakTrack(
-                    fraction: 227.1 / 341, color: ItlgColors.primary),
+                  fraction: 227.1 / 341,
+                  color: ItlgColors.primary,
+                ),
               ],
             ),
           ),
@@ -508,8 +522,10 @@ class _MeetingRow extends StatelessWidget {
                 color: ItlgColors.primary,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Text('$number',
-                  style: labText(15, w: kBold, c: Colors.white)),
+              child: Text(
+                '$number',
+                style: labText(15, w: kBold, c: Colors.white),
+              ),
             ),
             const SizedBox(width: 12),
             Expanded(
@@ -562,18 +578,22 @@ class _InfoBox extends StatelessWidget {
               LabIcon(icon, size: iconSize, color: iconColor),
               const SizedBox(width: 6),
               Flexible(
-                child: Text(label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: labText(12, w: kMedium, c: PrakColors.ink2)),
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: labText(12, w: kMedium, c: PrakColors.ink2),
+                ),
               ),
             ],
           ),
           const SizedBox(height: 6),
-          Text(value,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: labText(14, w: kBold)),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: labText(14, w: kBold),
+          ),
         ],
       ),
     );
@@ -615,9 +635,11 @@ class _FixedTab extends StatelessWidget {
         child: Text(
           label,
           maxLines: 1,
-          style: labText(12,
-              w: kBold,
-              c: selected ? ItlgColors.surfaceWhite : ItlgColors.text),
+          style: labText(
+            12,
+            w: kBold,
+            c: selected ? ItlgColors.surfaceWhite : ItlgColors.text,
+          ),
         ),
       ),
     );

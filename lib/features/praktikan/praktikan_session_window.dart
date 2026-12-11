@@ -1,11 +1,7 @@
 import '../../core/services/jadwal_sync_service.dart';
 import '../../core/services/presensi_sync_service.dart';
 
-/// Jendela waktu sesi presensi berdasarkan jadwal praktikum (jam WIB).
-///
-/// Sesi yang lupa ditutup asisten tetap berstatus `active` di database.
-/// Tanpa pengecekan ini Beranda menampilkan sesi itu di hari apa pun
-/// (mis. Praktikum Kamis tetap muncul hari Selasa).
+/// Jendela waktu sesi presensi menurut jadwal (WIB), agar sesi yang lupa ditutup tidak tampil.
 class PrakSessionWindow {
   /// Lama satu sesi praktikum bila jadwalnya tidak ditemukan (1 jam 40 menit).
   static const Duration defaultLength = Duration(minutes: 100);

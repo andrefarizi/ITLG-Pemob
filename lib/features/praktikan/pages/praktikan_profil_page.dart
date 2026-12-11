@@ -35,8 +35,8 @@ class _PraktikanProfilPageState extends State<PraktikanProfilPage> {
   void initState() {
     super.initState();
     _p.addListener(_onProfil);
-    widget.nav.store.pushOn =
-        DeviceNotificationService.instance.isEnabledForRole('praktikan');
+    widget.nav.store.pushOn = DeviceNotificationService.instance
+        .isEnabledForRole('praktikan');
   }
 
   Future<void> _togglePush(bool v) async {
@@ -100,15 +100,19 @@ class _PraktikanProfilPageState extends State<PraktikanProfilPage> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(_p.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: labText(16, w: kBold, c: Colors.black)),
+                    Text(
+                      _p.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: labText(16, w: kBold, c: Colors.black),
+                    ),
                     const SizedBox(height: 2),
-                    Text('${_p.idLabel} ${_p.idValue}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: labText(12, c: ItlgColors.textSubtle)),
+                    Text(
+                      '${_p.idLabel} ${_p.idValue}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: labText(12, c: ItlgColors.textSubtle),
+                    ),
                     const SizedBox(height: 6),
                     const LabChip.info('Praktikan • Ganjil 2026'),
                   ],
@@ -123,8 +127,11 @@ class _PraktikanProfilPageState extends State<PraktikanProfilPage> {
                   height: 40,
                   alignment: Alignment.center,
                   decoration: PrakNeu.button(radius: 12),
-                  child: const LabIcon('pencil',
-                      size: 18, color: ItlgColors.primary),
+                  child: const LabIcon(
+                    'pencil',
+                    size: 18,
+                    color: ItlgColors.primary,
+                  ),
                 ),
               ),
             ],
@@ -137,26 +144,23 @@ class _PraktikanProfilPageState extends State<PraktikanProfilPage> {
               child: LabSectionTitle(icon: 'person', text: 'Data Diri'),
             ),
             _DataRow(
-                icon: 'card_account_details_outline',
-                label: 'NIM',
-                value: _p.idValue),
+              icon: 'card_account_details_outline',
+              label: 'NIM',
+              value: _p.idValue,
+            ),
             const _DataRow(
-                icon: 'school_outline',
-                label: 'Program Studi',
-                value: 'Teknologi Informasi'),
+              icon: 'school_outline',
+              label: 'Program Studi',
+              value: 'Teknologi Informasi',
+            ),
             const _DataRow(icon: 'calendar', label: 'Angkatan', value: '2024'),
             const _DataRow(
-                icon: 'people_group',
-                label: 'Kelas Praktikum',
-                value: 'Kom C • Sesi C1 & C2'),
-            _DataRow(
-                icon: 'envelope',
-                label: 'Email',
-                value: _p.email),
-            _DataRow(
-                icon: 'phone_outline',
-                label: 'No. HP',
-                value: _p.phone),
+              icon: 'people_group',
+              label: 'Kelas Praktikum',
+              value: 'Kom C • Sesi C1 & C2',
+            ),
+            _DataRow(icon: 'envelope', label: 'Email', value: _p.email),
+            _DataRow(icon: 'phone_outline', label: 'No. HP', value: _p.phone),
           ],
         ),
         NeuCard(
@@ -164,7 +168,9 @@ class _PraktikanProfilPageState extends State<PraktikanProfilPage> {
             const Align(
               alignment: Alignment.centerLeft,
               child: LabSectionTitle(
-                  icon: 'settings_outline', text: 'Pengaturan'),
+                icon: 'settings_outline',
+                text: 'Pengaturan',
+              ),
             ),
             LabColumn(
               gap: 8,
@@ -183,24 +189,33 @@ class _PraktikanProfilPageState extends State<PraktikanProfilPage> {
                   icon: 'lock_on',
                   title: 'Ubah Kata Sandi',
                   subtitle: 'Ganti kata sandi akun anda',
-                  trailing: const LabIcon('chevron_right',
-                      size: 16, color: ItlgColors.primary),
+                  trailing: const LabIcon(
+                    'chevron_right',
+                    size: 16,
+                    color: ItlgColors.primary,
+                  ),
                   onTap: _openChangePassword,
                 ),
                 _SettingItem(
                   icon: 'triangle_alert',
                   title: 'Laporan Kerusakan',
                   subtitle: 'Lapor kendala lab & lihat riwayat',
-                  trailing: const LabIcon('chevron_right',
-                      size: 16, color: ItlgColors.primary),
+                  trailing: const LabIcon(
+                    'chevron_right',
+                    size: 16,
+                    color: ItlgColors.primary,
+                  ),
                   onTap: () => widget.nav.laporkanKerusakan(context),
                 ),
                 _SettingItem(
                   icon: 'h_help',
                   title: 'Pusat Bantuan Lab',
                   subtitle: 'Gedung Teknologi Informasi • ITLG',
-                  trailing: const LabIcon('chevron_right',
-                      size: 16, color: ItlgColors.primary),
+                  trailing: const LabIcon(
+                    'chevron_right',
+                    size: 16,
+                    color: ItlgColors.primary,
+                  ),
                   onTap: () => labShowHelpCenter(context),
                 ),
               ],
@@ -282,9 +297,10 @@ class _SettingItem extends StatelessWidget {
                 gap: 2,
                 children: [
                   Text(title, style: labText(12, w: kBold)),
-                  Text(subtitle,
-                      style:
-                          labText(11, w: kMedium, c: ItlgColors.textSubtle)),
+                  Text(
+                    subtitle,
+                    style: labText(11, w: kMedium, c: ItlgColors.textSubtle),
+                  ),
                 ],
               ),
             ),

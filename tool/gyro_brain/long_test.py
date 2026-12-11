@@ -1,9 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Set uji kalimat PANJANG & berantakan untuk otak Gyro.
-
-Ditulis tangan, TIDAK dipakai untuk pelatihan (hanya untuk mengukur).
-Format: (peran, kalimat, intent yang diharapkan)
-"""
+"""Set uji kalimat panjang (tidak dipakai pelatihan). Format: (peran, kalimat, intent)."""
 P, A, L, D = 'praktikan', 'aslab', 'laboran', 'dosen'
 
 LONG = [

@@ -1,15 +1,4 @@
-// Suara Gyro langsung dari ElevenLabs untuk kalimat yang berisi data
-// (nilai, jadwal, nama) yang tidak punya klip bawaan.
-//
-// Aplikasi tidak memegang kunci ElevenLabs: permintaan lewat Supabase Edge
-// Function "gyro-tts" (supabase/functions/gyro-tts) yang menyimpan hasilnya,
-// jadi kalimat yang sama tidak memakai credit lagi. Di HP, hasilnya juga
-// disimpan di cache aplikasi.
-//
-// Bila fungsi belum di-deploy, kuota habis, belum login, atau offline,
-// fetch() mengembalikan null dan Gyro kembali ke kalimat umum
-// ("cek di layar ya"). Matikan sama sekali dengan
-// --dart-define=GYRO_LIVE_VOICE=false.
+// Suara langsung Gyro lewat Edge Function "gyro-tts" untuk kalimat berisi data.
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -45,9 +34,7 @@ class GyroLiveVoice {
     return client != null && client.auth.currentSession != null;
   }
 
-  /// Nama file cache: FNV-1a 64-bit dari kalimat (cukup untuk cache lokal).
-  /// Awalan versi (v2) sama dengan STYLE di Edge Function gyro-tts: dinaikkan
-  /// saat gaya suara berubah supaya file lama tidak dipakai lagi.
+  /// Nama file cache: versi gaya + hash FNV-1a 64-bit kalimat.
   @visibleForTesting
   static String cacheName(String sentence) {
     var h = 0xcbf29ce484222325;
@@ -70,9 +57,7 @@ class GyroLiveVoice {
     if (text.isEmpty || text.length > maxCharsPerSentence) {
       return Future.value(null);
     }
-    // Catatan: callback whenComplete TIDAK boleh mengembalikan Future yang
-    // sedang ditunggu (remove() mengembalikannya) — itu membuat Future
-    // menunggu dirinya sendiri selamanya dan Gyro tertahan di "Menjawab".
+    // whenComplete tidak boleh mengembalikan Future ini (menunggu dirinya sendiri).
     return _inFlight[text] ??= _fetch(text).whenComplete(() {
       _inFlight.remove(text);
     });

@@ -50,10 +50,7 @@ class _PraktikanPenilaianAsistenPageState
     // Inisialisasi nilai rating asisten
     _ratings = List<int>.from(
       existing?.ratings ??
-          List<int>.filled(
-            _sync.ratingsForCourse(widget.course.id).length,
-            0,
-          ),
+          List<int>.filled(_sync.ratingsForCourse(widget.course.id).length, 0),
     );
     _saran = TextEditingController(text: existing?.comment ?? '');
     _sync.refreshFromBackend();
@@ -118,7 +115,8 @@ class _PraktikanPenilaianAsistenPageState
             if (!open)
               PrakNotice.warn(
                 icon: 'triangle_alert',
-                text: 'Penilaian baru bisa diisi ketika masa praktikum sudah '
+                text:
+                    'Penilaian baru bisa diisi ketika masa praktikum sudah '
                     'selesai. Saat ini baru pertemuan $doneCount dari 12.',
               ),
             NeuCard(
@@ -138,8 +136,12 @@ class _PraktikanPenilaianAsistenPageState
                 else
                   GestureDetector(
                     behavior: HitTestBehavior.opaque,
-                    onTap: () => widget.nav.penilaianAsisten(context, c,
-                        open: true, replace: true),
+                    onTap: () => widget.nav.penilaianAsisten(
+                      context,
+                      c,
+                      open: true,
+                      replace: true,
+                    ),
                     child: NeuProgress(
                       label: 'Masa praktikum',
                       value: '$doneCount / 12 pertemuan',
@@ -159,8 +161,9 @@ class _PraktikanPenilaianAsistenPageState
                   PrakRatingRow(
                     label: _criteria[i],
                     value: open ? _ratings[i] : 0,
-                    onChanged:
-                        open ? (v) => setState(() => _ratings[i] = v) : null,
+                    onChanged: open
+                        ? (v) => setState(() => _ratings[i] = v)
+                        : null,
                   ),
               ],
             ),
@@ -169,7 +172,9 @@ class _PraktikanPenilaianAsistenPageState
                 const Align(
                   alignment: Alignment.centerLeft,
                   child: LabSectionTitle(
-                      icon: 'chat_bubble', text: 'Saran untuk Asisten'),
+                    icon: 'chat_bubble',
+                    text: 'Saran untuk Asisten',
+                  ),
                 ),
                 PrakField(
                   label: 'Komentar (Opsional) :',

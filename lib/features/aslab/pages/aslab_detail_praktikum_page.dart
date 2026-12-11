@@ -136,8 +136,7 @@ class _AslabDetailPraktikumPageState extends State<AslabDetailPraktikumPage> {
   }
 }
 
-/// Section khusus UTS & UAS di halaman Detail Praktikum Asisten Lab.
-/// Desain kartu menyatu dengan daftar pertemuan dan selalu berurutan UTS -> UAS.
+/// Bagian UTS & UAS di Detail Praktikum Aslab.
 class _AslabExamSection extends StatelessWidget {
   final String courseId;
   final List<PraktikumExamRecord> exams;

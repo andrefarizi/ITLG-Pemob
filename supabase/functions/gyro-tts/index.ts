@@ -1,19 +1,4 @@
-// Gyro TTS — suara Gyro (ElevenLabs "Omar J") untuk kalimat yang berisi data
-// (nilai, jadwal, nama) yang tidak punya klip bawaan di aplikasi.
-//
-// - Hanya pengguna yang login (JWT Supabase Auth) yang boleh memanggil.
-// - Kunci ElevenLabs disimpan sebagai secret ELEVENLABS_API_KEY, tidak pernah
-//   ada di APK.
-// - Hasil disimpan di bucket privat "gyro-tts": kalimat yang sama tidak
-//   memakai credit lagi.
-// - Panjang kalimat dibatasi supaya credit tidak bocor.
-//
-// Permintaan:  POST { "text": "Rata-rata nilai Machine Learning kamu 90,0." }
-// Jawaban:     { "audio": "<base64 mp3>", "cached": true|false }
-//
-// Deploy (kunci ElevenLabs ikut disimpan sebagai secret):
-//   npx supabase login
-//   powershell -ExecutionPolicy Bypass -File tool/gyro_voice_lines/deploy_gyro_tts.ps1
+// Edge Function gyro-tts: suara Gyro ElevenLabs untuk kalimat berisi data (wajib login, hasil di-cache).
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { encodeBase64 } from 'jsr:@std/encoding@1/base64';
 
@@ -53,11 +38,7 @@ function tagFor(s: string): string {
 
 const INTERJ = '(hmm+|nah|wah|aha|oke|ok|siap|yah|eh|hore|yeay|asik|beres|halo|hai|ups|aduh|hehe|hihi)';
 
-/**
- * Teks ucap yang lebih hidup, sama dengan expressive() di extract_lines.py:
- * tag nada + jeda napas setelah celetukan ("Nah, ketemu!" → "Nah... ketemu!")
- * dan jeda kecil sebelum "ya/nih/dong" di akhir kalimat panjang.
- */
+/** Teks ucap ekspresif, sama dengan expressive() di extract_lines.py. */
 function expressive(s: string): string {
   let t = s.replace(new RegExp(`^${INTERJ}\\s*,\\s*`, 'i'), (_m, w: string) => `${w}... `);
   if (t.split(/\s+/).length >= 6 && !/,\s*(ya|yaa|nih|dong)[.!?]$/i.test(t)) {
@@ -86,13 +67,10 @@ Deno.serve(async (req) => {
     if (text.length > MAX_CHARS) return json({ error: 'too_long' }, 413);
 
     const say = expressive(text);
-    // STYLE ikut di kunci cache: kalau pengaturan suara berubah, kalimat lama
-    // dibuat ulang (bukan memakai hasil lama yang datar).
+    // STYLE ikut kunci cache agar perubahan suara membuat ulang audio.
     const path = `${await sha256(`${STYLE}|${VOICE_ID}|${MODEL}|${say}`)}.mp3`;
 
-    // Cek login dan cek simpanan dijalankan BERSAMAAN (lebih cepat).
-    // Kunci anon/publishable juga bisa lolos, jadi pastikan token milik
-    // pengguna yang benar-benar login sebelum apa pun dikirim balik.
+    // Cek login dan cache bersamaan; pastikan token milik pengguna yang login.
     const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
     const [auth, hit] = await Promise.all([
       admin.auth.getUser(token),
@@ -117,9 +95,7 @@ Deno.serve(async (req) => {
           text: say,
           model_id: MODEL,
           language_code: 'id',
-          // sama persis dengan klip bawaan (generate_audio.py): Creative +
-          // speaker boost, supaya warna dan ekspresinya mirip suara sampel.
-          // Kerasnya diturunkan di aplikasi (GyroElevenVoice._liveVolume).
+          // Sama dengan klip bawaan (generate_audio.py).
           voice_settings: { stability: 0.0, similarity_boost: 0.8, use_speaker_boost: true },
         }),
       },
@@ -131,8 +107,7 @@ Deno.serve(async (req) => {
     }
     const audio = new Uint8Array(await r.arrayBuffer());
 
-    // 3) Simpan untuk dipakai lagi (bucket dibuat sendiri bila belum ada).
-    //    Dijalankan di latar belakang: suara langsung dikirim tanpa menunggu.
+    // 3) Simpan di latar belakang untuk dipakai lagi.
     const save = (async () => {
       let up = await admin.storage.from(BUCKET).upload(path, audio, { contentType: 'audio/mpeg', upsert: true });
       if (up.error && /not found/i.test(up.error.message)) {

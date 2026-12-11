@@ -57,8 +57,7 @@ class _PraktikanDaftarPraktikumPageState
     if (mounted) setState(() {});
   }
 
-  /// Fakta filter diambil dari isi kartu: jadwal, ruangan, asisten, dan
-  /// jumlah pertemuan.
+  /// Data filter dari isi kartu praktikum.
   Map<String, CourseFacts> _facts(List<PrakCourse> courses) {
     final now = PrakSessionWindow.wib(DateTime.now());
     final slots = JadwalSyncService.instance.schedules;

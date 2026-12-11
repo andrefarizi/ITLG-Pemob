@@ -49,18 +49,19 @@ class _PraktikanHasilKuisPageState extends State<PraktikanHasilKuisPage> {
           for (var i = 0; i < total; i++)
             () {
               final q = questions[i];
-              final keyLetter = _letters[q.answer.clamp(0, _letters.length - 1)];
+              final keyLetter =
+                  _letters[q.answer.clamp(0, _letters.length - 1)];
               final picked = attempt?.answers[i];
               final isOk = attempt != null
                   ? (picked != null && picked == q.answer)
                   : i < correct;
               final ansSub = attempt != null
                   ? (picked == null
-                      ? 'Tidak dijawab • Kunci $keyLetter'
-                      : 'Jawaban ${_letters[picked.clamp(0, _letters.length - 1)]} • Kunci $keyLetter')
+                        ? 'Tidak dijawab • Kunci $keyLetter'
+                        : 'Jawaban ${_letters[picked.clamp(0, _letters.length - 1)]} • Kunci $keyLetter')
                   : (isOk
-                      ? 'Jawaban $keyLetter • Kunci $keyLetter'
-                      : 'Jawaban ${_letters[(q.answer + 1) % _letters.length]} • Kunci $keyLetter');
+                        ? 'Jawaban $keyLetter • Kunci $keyLetter'
+                        : 'Jawaban ${_letters[(q.answer + 1) % _letters.length]} • Kunci $keyLetter');
               return NeuListItem(
                 flat: true,
                 leading: Container(
@@ -119,7 +120,10 @@ class _PraktikanHasilKuisPageState extends State<PraktikanHasilKuisPage> {
         if (picked == null) {
           review.add(('Belum dijawab • Jawaban benar: $correctOpt', false));
         } else if (isCorrect) {
-          review.add(('Jawaban anda: ${_letters[picked]} • ${q.options[picked]}', true));
+          review.add((
+            'Jawaban anda: ${_letters[picked]} • ${q.options[picked]}',
+            true,
+          ));
         } else {
           review.add((
             'Jawaban anda: ${_letters[picked]} • Jawaban benar: $correctOpt',
@@ -143,8 +147,8 @@ class _PraktikanHasilKuisPageState extends State<PraktikanHasilKuisPage> {
     final kuisTitle = (widget.meeting?.kuisTitle.isNotEmpty ?? false)
         ? widget.meeting!.kuisTitle
         : (widget.meeting != null
-            ? 'Kuis ${widget.meeting!.module.replaceFirst(' • ', ' : ')}'
-            : 'Pre-Test Modul $mNum');
+              ? 'Kuis ${widget.meeting!.module.replaceFirst(' • ', ' : ')}'
+              : 'Pre-Test Modul $mNum');
 
     return NeuSubPage(
       onLogoTap: widget.nav.home,
@@ -156,17 +160,21 @@ class _PraktikanHasilKuisPageState extends State<PraktikanHasilKuisPage> {
             children: [
               const PrakIconWell('trophy'),
               const SizedBox(height: 13),
-              Text('Pre-Test Selesai',
-                  textAlign: TextAlign.center, style: labText(22, w: kBold)),
+              Text(
+                'Pre-Test Selesai',
+                textAlign: TextAlign.center,
+                style: labText(22, w: kBold),
+              ),
               const SizedBox(height: 4),
               Text(
-                  (widget.meeting?.kuisTitle.isNotEmpty ?? false)
-                      ? widget.meeting!.kuisTitle
-                      : (widget.meeting != null
+                (widget.meeting?.kuisTitle.isNotEmpty ?? false)
+                    ? widget.meeting!.kuisTitle
+                    : (widget.meeting != null
                           ? 'Kuis ${widget.meeting!.module.replaceFirst(' • ', ' : ')}'
                           : 'Kuis Modul $mNum : ${c.modulTitle}'),
-                  textAlign: TextAlign.center,
-                  style: labText(14, c: ItlgColors.textMuted)),
+                textAlign: TextAlign.center,
+                style: labText(14, c: ItlgColors.textMuted),
+              ),
               const SizedBox(height: 13),
               PrakBigScore('$score'),
               const SizedBox(height: 13),
@@ -184,7 +192,9 @@ class _PraktikanHasilKuisPageState extends State<PraktikanHasilKuisPage> {
           children: [
             PrakSpaceRow(
               left: const LabSectionTitle(
-                  icon: 'clipboard', text: 'Pembahasan'),
+                icon: 'clipboard',
+                text: 'Pembahasan',
+              ),
               right: PrakSideLink(
                 'Lihat Semua',
                 onTap: () => _showPembahasanSheet(
@@ -207,10 +217,16 @@ class _PraktikanHasilKuisPageState extends State<PraktikanHasilKuisPage> {
                     subtitle: review[i].$1,
                     titleSize: 12,
                     trailing: review[i].$2
-                        ? const LabIcon('circle_check',
-                            size: 18, color: LabColors.green)
-                        : const LabIcon('cross',
-                            size: 18, color: ItlgColors.primary),
+                        ? const LabIcon(
+                            'circle_check',
+                            size: 18,
+                            color: LabColors.green,
+                          )
+                        : const LabIcon(
+                            'cross',
+                            size: 18,
+                            color: ItlgColors.primary,
+                          ),
                     onTap: () => _showPembahasanSheet(
                       kuisTitle: kuisTitle,
                       questions: questions,
@@ -225,7 +241,8 @@ class _PraktikanHasilKuisPageState extends State<PraktikanHasilKuisPage> {
         ),
         const PrakNotice.info(
           icon: 'info',
-          text: 'Nilai pre-test tidak memengaruhi nilai akhir, hanya untuk '
+          text:
+              'Nilai pre-test tidak memengaruhi nilai akhir, hanya untuk '
               'mengukur kesiapan sebelum praktikum.',
         ),
         LabPrimaryButton(

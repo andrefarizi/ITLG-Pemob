@@ -13,9 +13,7 @@ class PrakDeskMap extends StatelessWidget {
   /// null = hanya tampilan (tidak bisa dipilih).
   final ValueChanged<int>? onTap;
 
-  /// Mode pindah meja: meja asal praktikan. Selama tujuan belum dipilih meja
-  /// ini bergoyang pelan (seperti ikon aplikasi yang siap dipindah); setelah
-  /// tujuan dipilih ([selected]) meja asal tampil bergaris tepi.
+  /// Meja asal saat mode pindah meja.
   final int? origin;
 
   /// Mode pindah meja: meja kosong diberi garis tipis tanda bisa diketuk.
@@ -190,8 +188,7 @@ class _Desk extends StatelessWidget {
   }
 }
 
-/// Goyangan pelan untuk meja asal yang siap dipindah. Hanya satu meja yang
-/// memakainya, jadi ringan.
+/// Animasi goyang untuk meja asal.
 class _Wiggle extends StatefulWidget {
   final Widget child;
   const _Wiggle({required this.child});

@@ -75,7 +75,10 @@ class _PraktikanNotifikasiPageState extends State<PraktikanNotifikasiPage> {
     return LabColumn(
       gap: 10,
       children: [
-        Text(label, style: labText(12, w: kBold, c: ItlgColors.textSubtle)),
+        Text(
+          label,
+          style: labText(12, w: kBold, c: ItlgColors.textSubtle),
+        ),
         // Notifikasi per kelompok di dalam satu "Kartu Daftar".
         if (items.isNotEmpty)
           NeuListCard(
@@ -107,8 +110,10 @@ class _PraktikanNotifikasiPageState extends State<PraktikanNotifikasiPage> {
                   child: LabColumn(
                     gap: 6,
                     children: [
-                      Text('Notifikasi',
-                          style: labText(22, w: kBold, c: Colors.black)),
+                      Text(
+                        'Notifikasi',
+                        style: labText(22, w: kBold, c: Colors.black),
+                      ),
                       Text(
                         unread == 0
                             ? 'Semua sudah dibaca'
@@ -123,8 +128,10 @@ class _PraktikanNotifikasiPageState extends State<PraktikanNotifikasiPage> {
                   onTap: _markAllRead,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Text('Tandai Semua Dibaca',
-                        style: labText(12, w: kSemiBold, c: ItlgColors.primary)),
+                    child: Text(
+                      'Tandai Semua Dibaca',
+                      style: labText(12, w: kSemiBold, c: ItlgColors.primary),
+                    ),
                   ),
                 ),
               ],
@@ -175,9 +182,10 @@ class _NotifCard extends StatelessWidget {
                 gap: 4,
                 children: [
                   Text(notif.title, style: labText(12, w: kBold)),
-                  Text(notif.body,
-                      style:
-                          labText(11, w: kMedium, c: ItlgColors.textSubtle)),
+                  Text(
+                    notif.body,
+                    style: labText(11, w: kMedium, c: ItlgColors.textSubtle),
+                  ),
                   Text(
                     notif.relativeTime,
                     style: labText(

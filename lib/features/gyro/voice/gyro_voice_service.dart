@@ -1,7 +1,4 @@
-// Layanan suara Gyro di HP: rekam mic, kenali siapa yang bicara, latih suara.
-//
-// Semua proses berjalan di HP (offline). Sidik suara hasil latihan disimpan
-// lokal di SharedPreferences dan tidak dikirim ke server.
+// Layanan suara Gyro: rekam, kenali, dan latih suara (offline).
 import 'dart:async';
 import 'dart:isolate';
 import 'dart:math' as math;
@@ -61,9 +58,7 @@ class GyroVoiceService {
     return _recorder!.hasPermission();
   }
 
-  /// Rekam satu ucapan. Berhenti otomatis setelah suara efektif ≥ [minVoiced]
-  /// detik lalu hening [trailingSilence], atau setelah [maxDuration].
-  /// Mengembalikan null bila tidak ada suara / izin mic ditolak.
+  /// Rekam satu ucapan; null bila tidak ada suara atau izin ditolak.
   Future<GyroVoiceCapture?> captureUtterance({
     required void Function(double level) onLevel,
     Duration maxDuration = const Duration(milliseconds: 5500),
@@ -235,8 +230,7 @@ class GyroVoiceService {
     return GyroVoiceIdResult(m, e);
   }
 
-  /// Adaptasi otomatis: suara pemilik akun yang dikenali dengan sangat yakin
-  /// ditambahkan ke sidik suara lokal supaya makin akurat di mic HP ini.
+  /// Tambahkan suara pemilik yang dikenali sangat yakin ke sidik suara lokal.
   Future<void> maybeAdapt(
     GyroVoiceIdResult r, {
     required String? accountIdentifier,

@@ -1,5 +1,4 @@
-// Riwayat aksi Gyro (audit): apa saja yang dibuka, diisi, atau diubah Gyro.
-// Disimpan lokal di HP (30 terakhir).
+// Riwayat aksi Gyro (30 terakhir, disimpan lokal).
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';

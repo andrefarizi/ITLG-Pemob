@@ -93,8 +93,7 @@ class GyroPendingAction {
   final String detail;
   final String confirmLabel;
 
-  /// Butuh suara pemilik akun (bila suara dikenali sebagai orang lain,
-  /// aksi ditolak).
+  /// Aksi hanya untuk suara pemilik akun.
   final bool requireOwnerVoice;
   final Future<GyroReply> Function() run;
 
@@ -120,8 +119,7 @@ class GyroReply {
   /// Navigasi yang dijalankan setelah halaman Gyro ditutup.
   final Future<void> Function()? navigate;
 
-  /// Label tombol navigasi (mis. "Buka Nilai"). Bila [autoNavigate] true,
-  /// Gyro langsung membuka halaman setelah selesai bicara.
+  /// Label tombol navigasi.
   final String? navigateLabel;
   final bool autoNavigate;
 

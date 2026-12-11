@@ -1,15 +1,4 @@
-"""Kumpulkan semua kalimat tetap yang diucapkan Gyro dari kode Dart.
-
-Hasil: assets/gyro/voice_lines/lines.json, berisi daftar
-  {"id": "L0001", "text": "Kalimat asli", "say": "[excited] Kalimat asli"}
-
-- Kalimat yang memuat data (nilai, judul tugas, jam) dilewati: di aplikasi,
-  bagian itu diganti satu kalimat umum ("cek di layar ya").
-- Nama panggilan pengguna ($name, callName) dibuang: "Halo $name!" -> "Halo!".
-  Saat diputar, Gyro juga membuang nama pengguna sebelum mencari klipnya.
-- Sapaan waktu ($greetTime, $g) dipecah jadi pagi/siang/sore/malam.
-- ID tetap: kalimat yang sudah punya ID di lines.json lama memakai ID yang
-  sama, jadi audio lama tidak perlu dibuat ulang.
+"""Kumpulkan kalimat tetap Gyro dari kode Dart ke assets/gyro/voice_lines/lines.json.
 
 Jalankan:  python tool/gyro_voice_lines/extract_lines.py
 """

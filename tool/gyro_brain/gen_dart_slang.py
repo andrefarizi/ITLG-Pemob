@@ -1,8 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Tulis ulang peta slang di lib/features/gyro/brain/gyro_text.dart dari featurize.py.
-
-Jalankan setiap kali SLANG di featurize.py diubah (featurizer Python & Dart HARUS sama).
-"""
+"""Tulis ulang peta slang gyro_text.dart dari featurize.py; jalankan setiap SLANG diubah."""
 import os, re, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)

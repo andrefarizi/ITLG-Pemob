@@ -1,14 +1,4 @@
-// Otak Gyro: memahami kalimat pendek maupun panjang dan berbelit.
-//
-// Logika ini SAMA dengan referensi Python tool/gyro_brain/decide.py
-// (diuji paritasnya). Langkah:
-//  1. Peringkat intent untuk kalimat utuh (dibatasi peran yang login).
-//  2. Kalimat dipecah di penghubung urutan ("terus", "lalu", "habis itu") jadi
-//     klausa utama; anak kalimat alasan ("soalnya", "karena", "biar") dibuang.
-//  3. Probabilitas = rata-rata (kalimat utuh, inti kalimat).
-//  4. Kalimat panjang: sapaan/basa-basi tidak boleh mengalahkan perintah nyata.
-//  5. Dua perintah dalam satu kalimat → dijalankan berurutan.
-//  6. Ragu → Gyro bertanya balik dengan pilihan.
+// Otak Gyro: memilih intent dari ucapan (paritas dengan tool/gyro_brain/decide.py).
 import 'gyro_entities.dart';
 import 'gyro_intent_model.dart';
 import 'gyro_text.dart';
@@ -32,8 +22,7 @@ class GyroUnderstanding {
   /// Intent ini hasil melanjutkan percakapan sebelumnya ("kalau basdat?").
   final bool isFollowUp;
 
-  /// Pertanyaan di luar kemampuan Gyro (mis. "siapa presiden indonesia"):
-  /// model menebak intent umum, tetapi kata kuncinya tidak ada.
+  /// Pertanyaan di luar kemampuan Gyro.
   final bool outOfScope;
 
   const GyroUnderstanding({
@@ -73,10 +62,7 @@ class GyroBrain {
   final GyroIntentModel model;
   GyroBrain(this.model);
 
-  /// Intent umum yang mudah "nyasar" dari pertanyaan bebas. Intent ini hanya
-  /// diterima bila salah satu kata kuncinya muncul; tanpa itu → di luar
-  /// kemampuan (contoh: "siapa presiden indonesia" bukan "siapa aku",
-  /// "cuaca hari ini" bukan "jam berapa").
+  /// Kata kunci wajib untuk intent umum agar tidak salah tangkap.
   static const Map<String, Set<String>> _cues = {
     'siapa_aku': {
       'aku',
@@ -224,8 +210,7 @@ class GyroBrain {
     return out;
   }
 
-  /// Inti keputusan (paritas dengan decide.py). Mengembalikan intent terpilih,
-  /// peringkat, daftar multi-perintah, dan pilihan klarifikasi.
+  /// Inti keputusan intent (paritas dengan decide.py).
   ({
     String intent,
     double p,
@@ -440,9 +425,7 @@ class GyroBrain {
         entities: entities,
       );
     }
-    // Kelas latih "di_luar" (pengetahuan umum, cuaca, pesan makanan, ...),
-    // intent umum tanpa kata kuncinya, kalimat tanpa satu kata pun yang
-    // dikenal, atau ragu di antara obrolan & "di_luar" → di luar kemampuan.
+    // Tentukan apakah ucapan di luar kemampuan.
     final unknownWords =
         toks.isNotEmpty &&
         !toks.any(model.knowsWord) &&

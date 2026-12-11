@@ -1,14 +1,9 @@
-// =====================================================================
-//  Gyro — runtime 3D untuk WebView Flutter.
-//  Model, rig, klip & MascotController diambil dari gyro/mascot.js.
-//  Flutter mengendalikan lewat window.gyro.*; event dikirim balik ke
-//  channel JavaScript "GyroBridge".
-// =====================================================================
+// Runtime 3D Gyro untuk WebView Flutter (dikendalikan lewat window.gyro.*).
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildMascot, buildClips, MascotController } from './mascot.js'; // disalin dari gyro/mascot.js oleh build.mjs
 
-const MODEL_H = 4.03; // tinggi maskot (unit) dari ujung kaki sampai antena
+const MODEL_H = 4.03; // tinggi maskot (unit)
 const FOV = 30;
 
 function post(msg) {
@@ -56,17 +51,14 @@ scene.add(mascot.root);
 const ctrl = new MascotController(mascot, buildClips());
 ctrl.addEventListener('state', (e) => post({ type: 'state', state: e.state }));
 
-// ---------------------------------------------------------------------
-//  Kamera & framing: Flutter menentukan posisi kaki (px) dan tinggi (px)
-// ---------------------------------------------------------------------
+// Kamera & framing
 const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
 const tanHalf = Math.tan((FOV / 2) * Math.PI / 180);
 const frame = { feetX: null, feetY: null, height: null };
 const cam = { x: 0, y: 2, d: 14, tx: 0, ty: 2, td: 14, ready: false };
 let W = 1, H = 1;
 
-// Kamera sedikit menunduk (seperti demo & render Figma) supaya Gyro terlihat
-// berdiri DI ATAS piringan, bukan melayang di depannya.
+// Kamera sedikit menunduk agar Gyro tampak berdiri di atas piringan.
 const PITCH = 6 * Math.PI / 180;
 const probe = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
 const pFeet = new THREE.Vector3(), pTop = new THREE.Vector3();
@@ -119,10 +111,7 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 
-// ---------------------------------------------------------------------
-//  Sentuhan: kepala → Pat, badan → Giggle/Poke/Wave, 3x cepat → IdleBounce
-//  Jari digeser → mata & kepala mengikuti.
-// ---------------------------------------------------------------------
+// Sentuhan: kepala, badan, dan geser jari
 const ray = new THREE.Raycaster();
 const ndc = new THREE.Vector2();
 const tmp = new THREE.Vector3();
@@ -174,12 +163,8 @@ const endPointer = () => { releaseLookAt = performance.now() + 1500; };
 canvas.addEventListener('pointerup', endPointer);
 canvas.addEventListener('pointercancel', endPointer);
 
-// ---------------------------------------------------------------------
-//  API untuk Flutter
-// ---------------------------------------------------------------------
-// ---------------------------------------------------------------------
-//  Reaksi suara: Flutter mengirim level 0..1 (mic pengguna atau suara Gyro)
-// ---------------------------------------------------------------------
+// API untuk Flutter
+// Reaksi suara (level 0..1)
 const voice = { level: 0, target: 0, prev: 0, src: 'none', updated: 0, lastPeak: 0, squash: 0 };
 
 function applyVoice(dt, now) {
@@ -250,19 +235,12 @@ window.gyro = {
   resume() { if (paused) { paused = false; clock.getDelta(); perf.last = 0; requestAnimationFrame(loop); } },
 };
 
-// ---------------------------------------------------------------------
-//  Loop
-// ---------------------------------------------------------------------
+// Loop
 const clock = new THREE.Clock();
 let paused = false;
 let started = false;
 
-// ---------------------------------------------------------------------
-//  Mode ringan otomatis untuk HP lemah
-//  Detik ke-1..3 diukur kecepatan gambarnya. Bila rata-rata di bawah ±40 fps,
-//  resolusi dibatasi 1,25x, bayangan memakai versi yang lebih ringan, dan
-//  gambar dibatasi 30 fps. HP yang kuat tidak berubah sama sekali.
-// ---------------------------------------------------------------------
+// Mode ringan otomatis untuk HP lemah (<±40 fps).
 const perf = { frames: 0, sum: 0, last: 0, lite: false, minGap: 0, lastDraw: 0 };
 
 function enableLite() {

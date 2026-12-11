@@ -91,8 +91,7 @@ class GyroAslabAdapter extends GyroRoleAdapter {
     return latest;
   }
 
-  /// Pertemuan yang judulnya (modul/tugas/kuis) disebut di ucapan, misalnya
-  /// "nilai tugas state management" → kelas & pertemuan dengan tugas itu.
+  /// Pertemuan yang judul modul/tugas/kuisnya disebut di ucapan.
   (AslabCourse, AslabMeeting)? _byTitle(GyroRequest r, {int? kind}) {
     final e = r.e;
     return GyroMatch.find<(AslabCourse, AslabMeeting)>(
@@ -232,9 +231,7 @@ class GyroAslabAdapter extends GyroRoleAdapter {
 
       case 'a_buat_sesi':
         final active = _presensi.activeSession;
-        // Sesi aktif hanya menghalangi bila untuk mata kuliah yang sama (atau
-        // mata kuliahnya tidak disebut). Sesi mata kuliah lain tidak
-        // menghalangi: halaman Buat Sesi juga tidak.
+        // Sesi aktif hanya menghalangi untuk mata kuliah yang sama.
         final asked = e.courseId;
         if (active.isActive && (asked == null || asked == active.courseId)) {
           final s = active;

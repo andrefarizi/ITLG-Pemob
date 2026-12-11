@@ -1,5 +1,4 @@
-// Komponen tambahan Gyro mode suara: tombol mikrofon, chip identitas suara,
-// dan kartu jawaban (info + tombol aksi + konfirmasi).
+// Komponen mode suara Gyro: tombol mikrofon, chip suara, kartu jawaban.
 import 'package:flutter/material.dart';
 
 import '../agent/gyro_types.dart';

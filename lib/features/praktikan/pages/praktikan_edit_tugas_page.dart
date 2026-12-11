@@ -127,7 +127,8 @@ class _PraktikanEditTugasPageState extends State<PraktikanEditTugasPage> {
       context,
       icon: 'delete_filled',
       title: 'Batalkan Pengumpulan?',
-      message: 'Semua berkas yang sudah diunggah untuk tugas ini akan dihapus. Kamu masih bisa mengumpulkan ulang sebelum deadline.',
+      message:
+          'Semua berkas yang sudah diunggah untuk tugas ini akan dihapus. Kamu masih bisa mengumpulkan ulang sebelum deadline.',
       cancelLabel: 'Batal',
       confirmLabel: 'Ya, Hapus Pengumpulan',
     );

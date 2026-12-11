@@ -162,8 +162,8 @@ class _PraktikanKuisPageState extends State<PraktikanKuisPage> {
               title: (widget.meeting?.kuisTitle.isNotEmpty ?? false)
                   ? widget.meeting!.kuisTitle
                   : (widget.meeting != null
-                      ? 'Kuis ${widget.meeting!.module.replaceFirst(' • ', ' :\n')}'
-                      : 'Kuis Modul $_meetingNumber :\n${_course.modulTitle}'),
+                        ? 'Kuis ${widget.meeting!.module.replaceFirst(' • ', ' :\n')}'
+                        : 'Kuis Modul $_meetingNumber :\n${_course.modulTitle}'),
             ),
             NeuProgress(
               label: 'Soal ${i + 1} dari $total',
@@ -175,8 +175,10 @@ class _PraktikanKuisPageState extends State<PraktikanKuisPage> {
         ),
         NeuCard(
           children: [
-            Text('Soal ${i + 1}',
-                style: labText(12, w: kBold, c: ItlgColors.primary)),
+            Text(
+              'Soal ${i + 1}',
+              style: labText(12, w: kBold, c: ItlgColors.primary),
+            ),
             Text(q.text, style: labText(14, c: Colors.black)),
             LabColumn(
               gap: 10,
@@ -218,8 +220,7 @@ class _PraktikanKuisPageState extends State<PraktikanKuisPage> {
         NeuCard(
           children: [
             PrakSpaceRow(
-              left:
-                  const LabSectionTitle(icon: 'grid', text: 'Navigasi Soal'),
+              left: const LabSectionTitle(icon: 'grid', text: 'Navigasi Soal'),
               right: PrakSideLink('$answered terjawab'),
             ),
             Wrap(
@@ -272,10 +273,7 @@ class _AnswerOption extends StatelessWidget {
             ? BoxDecoration(
                 color: LabColors.tagRedBg,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(
-                  color: ItlgColors.primary,
-                  width: 1.5,
-                ),
+                border: Border.all(color: ItlgColors.primary, width: 1.5),
               )
             : PrakNeu.subCard(radius: 12),
         child: Row(
@@ -289,16 +287,20 @@ class _AnswerOption extends StatelessWidget {
                       color: ItlgColors.primary,
                       shape: BoxShape.circle,
                     ),
-                    child: Text(letter,
-                        style: labText(12, w: kBold, c: Colors.white)),
+                    child: Text(
+                      letter,
+                      style: labText(12, w: kBold, c: Colors.white),
+                    ),
                   )
                 : NeuSubWell(
                     width: 28,
                     height: 28,
                     radius: 14,
                     child: Center(
-                      child: Text(letter,
-                          style: labText(12, w: kBold, c: ItlgColors.text)),
+                      child: Text(
+                        letter,
+                        style: labText(12, w: kBold, c: ItlgColors.text),
+                      ),
                     ),
                   ),
             const SizedBox(width: 12),
@@ -326,12 +328,16 @@ class _NumberDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final label = Text('$number',
-        style: labText(12,
-            w: kBold,
-            c: current
-                ? Colors.white
-                : (answered ? ItlgColors.primary : ItlgColors.textSubtle)));
+    final label = Text(
+      '$number',
+      style: labText(
+        12,
+        w: kBold,
+        c: current
+            ? Colors.white
+            : (answered ? ItlgColors.primary : ItlgColors.textSubtle),
+      ),
+    );
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,

@@ -19,8 +19,7 @@ void main() {
       ),
     );
 
-    // Saat maskot diusap, mood bolak-balik beberapa kali dalam < 200 ms
-    // sehingga dua label "Senang" sedang memudar bersamaan.
+    // Mood berganti cepat seperti saat maskot diusap.
     for (final mood in [
       GyroMood.pat,
       GyroMood.surprised,

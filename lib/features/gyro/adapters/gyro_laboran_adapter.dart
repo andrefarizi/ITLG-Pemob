@@ -139,8 +139,7 @@ class GyroLaboranAdapter extends GyroRoleAdapter {
       case 'l_buka_laporan':
         final code = e.ticketCode;
         if (code == null) {
-          // Tanpa kode: cari dari meja/lab atau judul yang disebut
-          // ("buka laporan monitor mati meja 5 lab 2").
+          // Tanpa kode: cari dari meja/lab atau judul yang disebut.
           final pool = _desk.allTickets
               .where(
                 (t) =>

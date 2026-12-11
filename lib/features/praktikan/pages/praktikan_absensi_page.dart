@@ -26,7 +26,10 @@ class PraktikanAbsensiPage extends StatelessWidget {
         final activeCourse = sync.courseById(session.courseId);
         final userId = AuthController.instance.userIdentifier;
         final myRec = presensiSync.recordFor(
-            session.courseId, session.meetingNumber, userId);
+          session.courseId,
+          session.meetingNumber,
+          userId,
+        );
         final alreadyPresent =
             myRec != null && myRec.status == PrakAttend.hadir;
         // Jadwal ringkas: "Sen, C1 08:00–09:40 | C2 …" → "Sen 08:00".
@@ -49,14 +52,17 @@ class PraktikanAbsensiPage extends StatelessWidget {
                   left: !session.isActive
                       ? const LabChip.idle('Sesi Ditutup')
                       : (alreadyPresent
-                          ? const LabChip.live('Sudah Presensi')
-                          : const LabChip.live('Presensi Berlangsung')),
+                            ? const LabChip.live('Sudah Presensi')
+                            : const LabChip.live('Presensi Berlangsung')),
                   right: NeuPill(
-                      icon: 'calendar',
-                      text: 'Pertemuan ${session.meetingNumber}'),
+                    icon: 'calendar',
+                    text: 'Pertemuan ${session.meetingNumber}',
+                  ),
                 ),
-                Text(activeCourse.name,
-                    style: labText(16, w: kBold, c: Colors.black)),
+                Text(
+                  activeCourse.name,
+                  style: labText(16, w: kBold, c: Colors.black),
+                ),
                 LabMeta(
                   icon: 'door',
                   text:
@@ -70,8 +76,11 @@ class PraktikanAbsensiPage extends StatelessWidget {
                   large: true,
                   onTap: () {
                     if (!session.isActive) {
-                      labToast(context, 'Sesi presensi sudah ditutup',
-                          error: true);
+                      labToast(
+                        context,
+                        'Sesi presensi sudah ditutup',
+                        error: true,
+                      );
                     } else if (alreadyPresent) {
                       nav.pilihMejaFromPresensi();
                     } else {
@@ -130,10 +139,12 @@ class _AttendanceRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(course.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: labText(14, w: kBold, c: Colors.black)),
+                  Text(
+                    course.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: labText(14, w: kBold, c: Colors.black),
+                  ),
                   const SizedBox(height: 4),
                   Text(
                     'Hadir ${summary.hadir} • Izin ${summary.izin} • Alpa ${summary.alpa}',
@@ -147,8 +158,7 @@ class _AttendanceRow extends StatelessWidget {
                 ? LabTag.blue('-')
                 : (pct >= 75 ? LabTag.blue('$pct%') : LabTag.red('$pct%')),
             const SizedBox(width: 6),
-            const LabIcon('chevron_right',
-                size: 16, color: ItlgColors.primary),
+            const LabIcon('chevron_right', size: 16, color: ItlgColors.primary),
           ],
         ),
       ),

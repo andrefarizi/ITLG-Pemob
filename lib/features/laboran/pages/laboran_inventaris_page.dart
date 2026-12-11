@@ -34,8 +34,7 @@ class _LaboranInventarisPageState extends State<LaboranInventarisPage> {
     _Lab('Jaringan 4', 'Lab Jaringan 4', 'Gedung D • Lantai 3'),
   ];
 
-  /// Status sesuai tanda di daftar: chip Siap/Rusak untuk meja,
-  /// centang/silang untuk software.
+  /// Pilihan filter status.
   static const List<String> _statusFilter = [
     'Semua Status',
     'Siap / Terpasang',

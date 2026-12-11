@@ -13,7 +13,7 @@ import 'prak_google_map.dart';
 class PrakNeu {
   PrakNeu._();
 
-  /// Warna dasar permukaan kartu utama (putih porselen bersih agar highlight #FFFFFF terlihat hidup).
+  /// Warna dasar permukaan kartu utama.
   static const Color canvas = Color(0xFFF9F9FA);
 
   /// Permukaan cekung halus untuk sub-metrik, kotak info, dan kolom isian.
@@ -31,7 +31,7 @@ class PrakNeu {
   /// Bayangan halus kartu dan tombol putih (selaras dengan Laboran & Dosen).
   static const List<BoxShadow> raised = ItlgShadows.outline;
 
-  /// Bayangan timbul lembut untuk subcard interaktif di dalam kartu utama (referensi Light Neumorphism).
+  /// Bayangan timbul lembut untuk subcard interaktif.
   static const List<BoxShadow> subRaised = [
     BoxShadow(offset: Offset(-2.5, -2.5), blurRadius: 5.5, color: Colors.white),
     BoxShadow(
@@ -402,7 +402,7 @@ class NeuProgress extends StatelessWidget {
   }
 }
 
-/// Item daftar: outer card bila berdiri sendiri, subcard putih timbul lembut bila [flat] = true.
+/// Item daftar; [flat] = true bila di dalam kartu utama.
 class NeuListItem extends StatelessWidget {
   final Widget leading;
   final String title;
@@ -1760,7 +1760,7 @@ class PrakUploadBox extends StatelessWidget {
   }
 }
 
-/// Baris berkas di dalam kartu (subcard timbul lembut): ikon tugas, nama, keterangan, aksi.
+/// Baris berkas di dalam kartu.
 class PrakFileItem extends StatelessWidget {
   final String name;
   final String meta;

@@ -1,17 +1,5 @@
-"""Rapikan klip suara Gyro supaya tidak pecah di speaker HP.
+"""Rapikan klip suara Gyro agar tidak pecah di speaker HP (butuh ffmpeg).
 
-Untuk tiap assets/gyro/voice_lines/L*.mp3:
-  - buang dengung rendah (< 70 Hz) yang membuat speaker kecil bergetar;
-  - samakan kerasnya (loudnorm dua tahap, target -18 LUFS) dengan puncak
-    paling tinggi -2 dBTP, jadi tidak ada lagi yang menyentuh 0 dBFS;
-  - fade sangat pendek di awal (15 ms) dan akhir (25 ms) supaya tidak "klik";
-  - simpan ulang sebagai mp3 mono 44,1 kHz 96 kbps.
-
-Klip yang sudah dirapikan dicatat di clips.json ("polished"), jadi aman
-dijalankan ulang. Setelah generate_audio.py membuat klip baru, jalankan
-skrip ini lagi.
-
-Butuh ffmpeg di PATH.
 Jalankan:  python tool/gyro_voice_lines/polish_audio.py [--force]
 """
 from __future__ import annotations

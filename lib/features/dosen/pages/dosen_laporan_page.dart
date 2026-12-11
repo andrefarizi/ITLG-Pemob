@@ -40,9 +40,7 @@ Future<DeviceDownloadResult> dosenDownloadReportFile({
   final presensi = PresensiSyncService.instance;
   final nilai = NilaiSyncService.instance;
   final shift = ShiftSyncService.instance;
-  // Hanya praktikum yang dipilih (bila ada), dengan data SELURUH kelas.
-  // Unduh ulang dari riwayat hanya membawa nama berkas: simpulkan praktikum
-  // dari nama berkas ("Laporan_Pemrograman_Mobile_...") agar isinya sama.
+  // Praktikum terpilih, atau disimpulkan dari nama berkas saat unduh ulang.
   final inferred = courseName ??
       prak.courses
           .where((c) => fileName.contains(c.name.replaceAll(' ', '_')))

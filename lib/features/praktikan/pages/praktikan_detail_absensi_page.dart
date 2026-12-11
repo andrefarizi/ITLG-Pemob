@@ -82,14 +82,19 @@ class _PraktikanDetailAbsensiPageState
       children: [
         NeuCard(
           children: [
-            Text(c.name, style: labText(20, w: kBold, c: Colors.black)),
+            Text(
+              c.name,
+              style: labText(20, w: kBold, c: Colors.black),
+            ),
             NeuStatRow(
               stats: [
                 NeuStat(
-                    icon: 'check', label: 'Hadir', value: '${summary.hadir}'),
+                  icon: 'check',
+                  label: 'Hadir',
+                  value: '${summary.hadir}',
+                ),
                 NeuStat(icon: 'file', label: 'Izin', value: '${summary.izin}'),
-                NeuStat(
-                    icon: 'cross', label: 'Alpa', value: '${summary.alpa}'),
+                NeuStat(icon: 'cross', label: 'Alpa', value: '${summary.alpa}'),
               ],
             ),
             NeuProgress(
@@ -127,10 +132,10 @@ class _PraktikanDetailAbsensiPageState
                     izinFileName: izinFileName,
                     onIzin: () => _ajukanIzin(m),
                     onDownloadIzin: () async {
-                      final res =
-                          await FileDownloadService.instance.downloadFile(
+                      final res = await FileDownloadService.instance.downloadFile(
                         fileName: izinFileName,
-                        source: 'Surat Izin • Praktikum ${c.name} Pertemuan ${m.number}',
+                        source:
+                            'Surat Izin • Praktikum ${c.name} Pertemuan ${m.number}',
                       );
                       if (!context.mounted) return;
                       labToast(
@@ -146,9 +151,11 @@ class _PraktikanDetailAbsensiPageState
             if (items.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 24),
-                child: Text('Tidak ada pertemuan.',
-                    textAlign: TextAlign.center,
-                    style: labText(12, c: ItlgColors.textSubtle)),
+                child: Text(
+                  'Tidak ada pertemuan.',
+                  textAlign: TextAlign.center,
+                  style: labText(12, c: ItlgColors.textSubtle),
+                ),
               ),
           ],
         ),
@@ -208,8 +215,7 @@ class _MeetingCard extends StatelessWidget {
           child: Row(
             children: [
               Expanded(
-                child: Text('Izin disetujui',
-                    style: labText(12, w: kBold)),
+                child: Text('Izin disetujui', style: labText(12, w: kBold)),
               ),
               const SizedBox(width: 8),
               Flexible(
@@ -217,21 +223,30 @@ class _MeetingCard extends StatelessWidget {
                   behavior: HitTestBehavior.opaque,
                   onTap: onDownloadIzin,
                   child: Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration:
-                        PrakNeu.recessedBox(radius: 12, color: PrakNeu.canvas),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: PrakNeu.recessedBox(
+                      radius: 12,
+                      color: PrakNeu.canvas,
+                    ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const LabIcon('attach',
-                            size: 12, color: ItlgColors.primary),
+                        const LabIcon(
+                          'attach',
+                          size: 12,
+                          color: ItlgColors.primary,
+                        ),
                         const SizedBox(width: 6),
                         Flexible(
-                          child: Text(izinFileName,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: labText(11, w: kMedium)),
+                          child: Text(
+                            izinFileName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: labText(11, w: kMedium),
+                          ),
                         ),
                       ],
                     ),
@@ -250,9 +265,7 @@ class _MeetingCard extends StatelessWidget {
       case PrakAttend.alpa:
         return LabMeta(
           icon: 'cross',
-          text: notePair.$2.isNotEmpty
-              ? notePair.$2
-              : 'Tanpa keterangan',
+          text: notePair.$2.isNotEmpty ? notePair.$2 : 'Tanpa keterangan',
           color: ItlgColors.primary,
         );
     }
@@ -272,13 +285,16 @@ class _MeetingCard extends StatelessWidget {
               child: LabColumn(
                 gap: 2,
                 children: [
-                  Text('Pertemuan ${meeting.number}',
-                      style: labText(14, w: kBold)),
-                  Text(meeting.date.split(' • ').first,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style:
-                          labText(11, w: kMedium, c: ItlgColors.textSubtle)),
+                  Text(
+                    'Pertemuan ${meeting.number}',
+                    style: labText(14, w: kBold),
+                  ),
+                  Text(
+                    meeting.date.split(' • ').first,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: labText(11, w: kMedium, c: ItlgColors.textSubtle),
+                  ),
                 ],
               ),
             ),

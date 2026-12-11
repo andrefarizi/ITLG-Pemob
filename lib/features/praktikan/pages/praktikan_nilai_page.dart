@@ -43,9 +43,9 @@ class PraktikanNilaiPage extends StatelessWidget {
           0,
           (s, c) =>
               s +
-              (double.tryParse(sync
-                      .effectiveAverageForCourse(c, nim)
-                      .replaceAll(',', '.')) ??
+              (double.tryParse(
+                    sync.effectiveAverageForCourse(c, nim).replaceAll(',', '.'),
+                  ) ??
                   0),
         );
         final avgText = courses.isEmpty
@@ -65,23 +65,30 @@ class PraktikanNilaiPage extends StatelessWidget {
                 children: [
                   const PrakIconWell('trophy'),
                   const SizedBox(height: 13),
-                  Text('Nilai Rata-rata Anda',
-                      style: labText(14, c: ItlgColors.textMuted)),
+                  Text(
+                    'Nilai Rata-rata Anda',
+                    style: labText(14, c: ItlgColors.textMuted),
+                  ),
                   const SizedBox(height: 2),
                   PrakBigScore(avgText),
                   const SizedBox(height: 13),
                   NeuStatRow(
                     stats: [
                       NeuStat(
-                          icon: 'book_open',
-                          label: 'Praktikum',
-                          value: '${courses.length}'),
+                        icon: 'book_open',
+                        label: 'Praktikum',
+                        value: '${courses.length}',
+                      ),
                       NeuStat(
-                          icon: 'clipboard',
-                          label: 'Dinilai',
-                          value: '$graded'),
+                        icon: 'clipboard',
+                        label: 'Dinilai',
+                        value: '$graded',
+                      ),
                       NeuStat(
-                          icon: 'clock', label: 'Menunggu', value: '$pending'),
+                        icon: 'clock',
+                        label: 'Menunggu',
+                        value: '$pending',
+                      ),
                     ],
                   ),
                 ],
@@ -92,7 +99,9 @@ class PraktikanNilaiPage extends StatelessWidget {
               children: [
                 PrakSpaceRow(
                   left: const LabHeading(
-                      icon: 'book_open', text: 'Nilai per Praktikum'),
+                    icon: 'book_open',
+                    text: 'Nilai per Praktikum',
+                  ),
                   right: PrakSideLink('${courses.length} Praktikum'),
                 ),
                 for (var row = 0; row < courses.length; row += 2) ...[
@@ -107,7 +116,9 @@ class PraktikanNilaiPage extends StatelessWidget {
                                 ? _GradeCard(
                                     course: courses[row + col],
                                     onTap: () => nav.detailNilai(
-                                        context, courses[row + col]),
+                                      context,
+                                      courses[row + col],
+                                    ),
                                   )
                                 : const SizedBox.shrink(),
                           ),
@@ -157,18 +168,23 @@ class _GradeCard extends StatelessWidget {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Text(avgLabel,
-                        style: labText(22, w: kBold, c: ItlgColors.primary)),
-                    Text('rata-rata',
-                        style: labText(11,
-                            w: kMedium, c: ItlgColors.textSubtle)),
+                    Text(
+                      avgLabel,
+                      style: labText(22, w: kBold, c: ItlgColors.primary),
+                    ),
+                    Text(
+                      'rata-rata',
+                      style: labText(11, w: kMedium, c: ItlgColors.textSubtle),
+                    ),
                   ],
                 ),
               ],
             ),
             const SizedBox(height: 10),
-            Text('Praktikum\n${course.name}',
-                style: labText(16, w: kBold, c: Colors.black)),
+            Text(
+              'Praktikum\n${course.name}',
+              style: labText(16, w: kBold, c: Colors.black),
+            ),
             const SizedBox(height: 10),
             const PrakDivider(),
             const SizedBox(height: 10),

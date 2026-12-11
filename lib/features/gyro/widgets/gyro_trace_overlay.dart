@@ -1,5 +1,4 @@
-// Jejak aksi Gyro di halaman tujuan: kartu "Gyro baru saja ..." berisi apa
-// yang dibuka / diisi / diubah (sebelum → sesudah) + kilau tepi layar.
+// Kartu jejak aksi Gyro di halaman tujuan.
 import 'dart:async';
 
 import 'package:flutter/material.dart';

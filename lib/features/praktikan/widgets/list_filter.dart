@@ -4,9 +4,7 @@ import '../../../core/widgets/itlg_ui.dart';
 import '../../laboran/widgets/laboran_ui.dart';
 import 'praktikan_ui.dart';
 
-/// Lembar filter umum untuk halaman daftar. Tiap halaman menyusun bagiannya
-/// sendiri dari apa yang tampil di kartunya (status pada chip, kolom tabel,
-/// label, dsb.), supaya hasil filter selalu bisa dicek langsung di layar.
+// Lembar filter umum untuk halaman daftar.
 
 /// Satu bagian lembar filter.
 @immutable
@@ -14,8 +12,7 @@ class FilterSection {
   final String title;
   final List<String> options;
 
-  /// true: boleh pilih beberapa (kosong = semua). false: tepat satu pilihan,
-  /// pilihan pertama adalah bawaan.
+  /// true: pilihan ganda (kosong = semua); false: tepat satu pilihan.
   final bool multi;
 
   const FilterSection(this.title, this.options, {this.multi = false});
@@ -38,8 +35,7 @@ bool filterIsDefault(List<FilterSection> sections, List<Set<int>> selected) {
   return true;
 }
 
-/// Buka lembar filter. Mengembalikan pilihan baru (satu Set per bagian),
-/// atau null bila ditutup tanpa Terapkan.
+/// Buka lembar filter; null bila ditutup tanpa Terapkan.
 Future<List<Set<int>>?> showListFilterSheet(
   BuildContext context, {
   String title = 'Filter',
@@ -150,8 +146,7 @@ class _ListFilterPanelState extends State<ListFilterPanel> {
   }
 }
 
-/// Kerangka lembar filter: pegangan, judul, isi yang bisa digulir, lalu
-/// tombol Reset & Terapkan.
+/// Kerangka lembar filter.
 class FilterSheetFrame extends StatelessWidget {
   final String title;
   final List<Widget> children;

@@ -10,9 +10,7 @@ import '../praktikan_nav.dart';
 import '../praktikan_store.dart';
 import '../widgets/praktikan_ui.dart';
 
-/// Halaman Ujian (UTS / UAS) Tipe 2: Project untuk Praktikan.
-/// Praktikan mengisi Nama Project, mengunggah berkas project sesuai batasan file
-/// dari Asisten Lab, serta melampirkan link GitHub, Figma, atau link project opsional.
+/// Halaman ujian project (UTS/UAS) praktikan.
 class PraktikanUjianProjectPage extends StatefulWidget {
   final PraktikanNav nav;
   final PrakCourse course;
@@ -137,8 +135,9 @@ class _PraktikanUjianProjectPageState extends State<PraktikanUjianProjectPage> {
       );
       if (_projectName.text.trim().isEmpty) {
         final dot = picked.name.lastIndexOf('.');
-        _projectName.text =
-            dot > 0 ? picked.name.substring(0, dot) : picked.name;
+        _projectName.text = dot > 0
+            ? picked.name.substring(0, dot)
+            : picked.name;
       }
     });
     labToast(context, '${picked.name} berhasil diunggah');
@@ -160,7 +159,8 @@ class _PraktikanUjianProjectPageState extends State<PraktikanUjianProjectPage> {
       labToast(context, 'Isi nama project terlebih dahulu (min. 3 karakter)');
       return;
     }
-    final hasAnyLink = _githubUrl.text.trim().isNotEmpty ||
+    final hasAnyLink =
+        _githubUrl.text.trim().isNotEmpty ||
         _figmaUrl.text.trim().isNotEmpty ||
         _projectUrl.text.trim().isNotEmpty;
     if (_files.isEmpty && !hasAnyLink) {
@@ -255,9 +255,9 @@ class _PraktikanUjianProjectPageState extends State<PraktikanUjianProjectPage> {
         icon: 'clock',
         text: submitted
             ? 'Pengumpulan masih dapat diperbarui sampai batas tutup. Sisa waktu '
-                '${ExamDateFormat.durationBetween(now, exam.closeAt)}.'
+                  '${ExamDateFormat.durationBetween(now, exam.closeAt)}.'
             : 'Segera unggah project sebelum batas tutup. Sisa waktu '
-                '${ExamDateFormat.durationBetween(now, exam.closeAt)}.',
+                  '${ExamDateFormat.durationBetween(now, exam.closeAt)}.',
       );
     }
 
@@ -381,13 +381,14 @@ class _PraktikanUjianProjectPageState extends State<PraktikanUjianProjectPage> {
             ),
             if (canEdit) ...[
               PrakField(
-                label: 'Unggah File Project (${_files.length} / ${exam.maxFiles})',
+                label:
+                    'Unggah File Project (${_files.length} / ${exam.maxFiles})',
                 child: PrakUploadBox(
                   title: _files.length >= exam.maxFiles
                       ? 'Batas ${exam.maxFiles} Berkas Tercapai'
                       : (submitted
-                          ? 'Tambah atau Ganti Berkas Project'
-                          : 'Tarik atau Pilih Berkas Project'),
+                            ? 'Tambah atau Ganti Berkas Project'
+                            : 'Tarik atau Pilih Berkas Project'),
                   subtitle:
                       'Format: ${exam.extensionsLabel} • Maks ${exam.maxFileSizeMb} MB',
                   onTap: _addFile,
@@ -432,15 +433,15 @@ class _PraktikanUjianProjectPageState extends State<PraktikanUjianProjectPage> {
                               onAction: canEdit
                                   ? () => setState(() => _files.remove(f))
                                   : () => labShowFilePreview(
-                                        context,
-                                        name: f.name,
-                                        size: f.meta,
-                                        source:
-                                            '${exam.kind.shortLabel} • ${widget.course.name}',
-                                        searchFolders: [
-                                          'ujian/${exam.courseId}/${exam.kind.code}',
-                                        ],
-                                      ),
+                                      context,
+                                      name: f.name,
+                                      size: f.meta,
+                                      source:
+                                          '${exam.kind.shortLabel} • ${widget.course.name}',
+                                      searchFolders: [
+                                        'ujian/${exam.courseId}/${exam.kind.code}',
+                                      ],
+                                    ),
                             ),
                           ),
                       ],
@@ -478,7 +479,8 @@ class _PraktikanUjianProjectPageState extends State<PraktikanUjianProjectPage> {
                   child: PrakInput(
                     controller: _projectUrl,
                     leadingIcon: 'link_chain',
-                    hint: 'https://... link demo, drive, atau live app (opsional)',
+                    hint:
+                        'https://... link demo, drive, atau live app (opsional)',
                     textColor: ItlgColors.textMuted,
                   ),
                 ),
@@ -503,7 +505,8 @@ class _PraktikanUjianProjectPageState extends State<PraktikanUjianProjectPage> {
                 absorbing: !canEdit,
                 child: PrakTextArea(
                   controller: _note,
-                  hint: 'Tulis penjelasan singkat project atau catatan (opsional)',
+                  hint:
+                      'Tulis penjelasan singkat project atau catatan (opsional)',
                 ),
               ),
             ),
@@ -517,8 +520,8 @@ class _PraktikanUjianProjectPageState extends State<PraktikanUjianProjectPage> {
             label: _saving
                 ? 'Menyimpan…'
                 : (submitted
-                    ? 'Simpan Perubahan ${exam.kind.shortLabel}'
-                    : 'Kumpulkan Project ${exam.kind.shortLabel}'),
+                      ? 'Simpan Perubahan ${exam.kind.shortLabel}'
+                      : 'Kumpulkan Project ${exam.kind.shortLabel}'),
             large: true,
             onTap: _simpan,
           )

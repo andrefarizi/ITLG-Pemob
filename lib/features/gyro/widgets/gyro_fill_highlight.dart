@@ -1,5 +1,4 @@
-// Sorotan kolom form yang diisi Gyro: bingkai kuning berdenyut + label
-// "Diisi Gyro" yang memudar setelah beberapa detik.
+// Sorotan kolom form yang diisi Gyro.
 import 'package:flutter/material.dart';
 
 class GyroFillHighlight extends StatefulWidget {
@@ -48,8 +47,7 @@ class _GyroFillHighlightState extends State<GyroFillHighlight>
       child: widget.child,
       builder: (context, child) {
         final t = _c.value;
-        // berdenyut 3x lalu memudar (struktur widget tetap sama supaya
-        // kolom input tidak kehilangan fokus)
+        // Berdenyut 3x lalu memudar; struktur widget tetap agar fokus tidak hilang.
         final pulse = 0.5 + 0.5 * (1 - (t * 6 % 2 - 1).abs());
         final fade = t < 0.75 ? 1.0 : (1 - (t - 0.75) / 0.25);
         final a = t >= 1 ? 0.0 : (0.35 + 0.5 * pulse) * fade;

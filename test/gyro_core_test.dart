@@ -1,5 +1,4 @@
-// Uji inti Gyro (tanpa UI): otak perintah, entitas, sidik suara, model suara.
-// Jalankan: flutter test test/gyro_core_test.dart
+// Tes inti Gyro: otak perintah, entitas, sidik suara, model suara.
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
@@ -410,8 +409,7 @@ void main() {
     });
 
     test('permintaan suara langsung selalu selesai (tidak menunggu dirinya sendiri)', () async {
-      // Tanpa Supabase (tes) → null, tapi harus SELESAI; dulu macet selamanya
-      // sehingga Gyro tertahan di "Menjawab".
+      // Tanpa Supabase harus selesai dengan null, bukan macet.
       final f = await GyroLiveVoice.instance
           .fetch('Kalimat uji suara langsung.')
           .timeout(const Duration(seconds: 5));

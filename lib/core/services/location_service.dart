@@ -9,21 +9,17 @@ import 'package:geolocator/geolocator.dart';
 
 import '../config/app_config.dart';
 
-/// Koordinat cadangan (Lab Jaringan 1, Gedung C Lantai 2, Fasilkom-TI USU)
-/// bila sesi tidak membawa koordinat lab. Titik sebenarnya diambil dari sesi
-/// presensi yang dibuka Aslab (tabel `labs` → `attendance_sessions.lat/lng`).
+/// Koordinat cadangan lab bila sesi presensi tidak membawa koordinat.
 const double kLabLat = 3.5621;
 const double kLabLng = 98.6600;
 
 /// Radius cadangan area presensi dalam meter.
 const double kLabRadius = 50.0;
 
-/// Akurasi GPS terburuk yang masih diterima untuk presensi (meter). Posisi
-/// dari jaringan/IP (ratusan meter) tidak cukup untuk membuktikan berada di lab.
+/// Akurasi GPS terburuk (meter) yang diterima untuk presensi.
 const double kMaxGpsAccuracy = 100.0;
 
-/// Umur maksimal posisi terakhir yang tersimpan di perangkat. Posisi lama
-/// (mis. saat masih di lab tadi pagi) tidak boleh dipakai untuk presensi.
+/// Umur maksimal posisi tersimpan yang boleh dipakai untuk presensi.
 const Duration kMaxLastKnownAge = Duration(minutes: 2);
 
 /// Service GPS real-time dan Reverse Geocoding perangkat aktual.

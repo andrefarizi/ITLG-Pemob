@@ -135,8 +135,7 @@ class _LaboranDenahMejaPageState extends State<LaboranDenahMejaPage> {
         selectedRec?.status == PrakDesk.broken;
     final pcLabel = _selectedDesk.toString().padLeft(2, '0');
 
-    // Info lab dari data nyata: sesi aktif di lab ini, atau jadwal rutin
-    // berikutnya (bukan "Kom C • Sesi C1 / Senin 08:00" untuk semua lab).
+    // Info lab: sesi aktif di lab ini atau jadwal berikutnya.
     final session = PresensiSyncService.instance.activeSession;
     final liveHere = session.isActive && session.labName == activeLab;
     const hari = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];

@@ -1,5 +1,4 @@
-// Komponen visual halaman Gyro (Design System ITLG), dipakai bersama
-// halaman Tanya Gyro dan Latih Suaraku.
+// Komponen visual halaman Gyro.
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -101,10 +100,7 @@ class GyroStatusPill extends StatelessWidget {
             const SizedBox(width: 8),
             AnimatedSwitcher(
               duration: const Duration(milliseconds: 200),
-              // Transisi tanpa key: transisi bawaan memberi key dari label,
-              // sehingga mood yang bolak-balik cepat (Senang → Kaget → Senang
-              // saat maskot diusap) memunculkan dua label sama sekaligus →
-              // "Duplicate keys" dan pill melebar menutupi tombol kembali.
+              // Tanpa key agar mood yang cepat berganti tidak memicu "Duplicate keys".
               transitionBuilder: (child, anim) =>
                   FadeTransition(opacity: anim, child: child),
               child: Text(

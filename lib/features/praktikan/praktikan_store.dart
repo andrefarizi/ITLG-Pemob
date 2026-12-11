@@ -304,7 +304,8 @@ class PraktikanStore {
         title: 'Layout & Navigasi',
         date: 'Sen, 21 September 2026',
         score: '88',
-        note: 'Struktur widget sudah rapi dan navigasi berjalan baik. '
+        note:
+            'Struktur widget sudah rapi dan navigasi berjalan baik. '
             'Perbaiki penamaan route dan tambahkan validasi form pada '
             'halaman login.',
         components: [
@@ -330,7 +331,8 @@ class PraktikanStore {
         title: 'Pengenalan Flutter',
         date: 'Sen, 07 September 2026',
         score: '85',
-        note: 'Instalasi dan proyek pertama berhasil. Lengkapi tangkapan '
+        note:
+            'Instalasi dan proyek pertama berhasil. Lengkapi tangkapan '
             'layar pada laporan.',
         components: [
           ('Kebenaran Program', '35', '40'),
@@ -413,7 +415,8 @@ class PraktikanStore {
         title: 'Prototyping Dasar',
         date: 'Sen, 21 September 2026',
         score: '85',
-        note: 'Alur prototipe sudah jelas. Rapikan penamaan frame dan '
+        note:
+            'Alur prototipe sudah jelas. Rapikan penamaan frame dan '
             'konsistensi komponen.',
         components: [
           ('Kebenaran Prototipe', '34', '40'),
@@ -426,7 +429,8 @@ class PraktikanStore {
         title: 'Wireframing',
         date: 'Sen, 14 September 2026',
         score: '82',
-        note: 'Wireframe lengkap, namun hierarki konten di halaman utama '
+        note:
+            'Wireframe lengkap, namun hierarki konten di halaman utama '
             'perlu diperjelas.',
         components: [
           ('Kebenaran Prototipe', '33', '40'),
@@ -439,7 +443,8 @@ class PraktikanStore {
         title: 'Pengenalan Figma',
         date: 'Sen, 07 September 2026',
         score: '86,5',
-        note: 'Eksplorasi tools sudah baik. Lengkapi dokumentasi pada '
+        note:
+            'Eksplorasi tools sudah baik. Lengkapi dokumentasi pada '
             'laporan.',
         components: [
           ('Kebenaran Prototipe', '35', '40'),
@@ -461,7 +466,8 @@ class PraktikanStore {
       category: 1,
       time: '2 jam lalu',
       title: 'Praktikum pengganti Pertemuan 3',
-      body: 'Praktikum Basis Data Kelas B dipindahkan karena bertepatan '
+      body:
+          'Praktikum Basis Data Kelas B dipindahkan karena bertepatan '
           'dengan libur nasional.',
       scheduleBox: true,
       author: 'Sinta Marpaung • Asisten Lab',
@@ -472,7 +478,8 @@ class PraktikanStore {
       category: 2,
       time: 'Kemarin, 16:20',
       title: 'Modul 5 sudah dapat diunduh',
-      body: 'Materi Navigasi & Routing tersedia di halaman Detail Praktikum. '
+      body:
+          'Materi Navigasi & Routing tersedia di halaman Detail Praktikum. '
           'Pelajari sebelum pertemuan.',
       author: 'Andi Pratama • Asisten Lab',
     ),
@@ -493,7 +500,8 @@ class PraktikanStore {
     PrakNotif(
       icon: 'clock',
       title: 'Deadline Tugas 4 besok',
-      body: 'Praktikum Desain Interaksi • kumpulkan sebelum Senin 29 Sep, '
+      body:
+          'Praktikum Desain Interaksi • kumpulkan sebelum Senin 29 Sep, '
           '10:30 WIB',
       time: '5 menit lalu',
       today: true,
@@ -557,25 +565,25 @@ class PraktikanStore {
   final List<PrakQuestion> questions = const [
     PrakQuestion(
       'Fitur Flutter yang menampilkan perubahan kode tanpa menghilangkan '
-          'state aplikasi adalah...',
+      'state aplikasi adalah...',
       ['Hot Restart', 'Flutter Doctor', 'Hot Reload', 'Build Runner'],
       2,
     ),
     PrakQuestion(
       'Method yang dipanggil untuk memberi tahu framework bahwa nilai state '
-          'berubah adalah...',
+      'berubah adalah...',
       ['setState()', 'initState()', 'dispose()', 'build()'],
       0,
     ),
     PrakQuestion(
       'Widget manakah yang digunakan untuk membangun ulang tampilan ketika '
-          'nilai state berubah?',
+      'nilai state berubah?',
       ['StatelessWidget', 'StatefulWidget', 'InheritedWidget', 'Container'],
       1,
     ),
     PrakQuestion(
       'Package state management yang direkomendasikan tim Flutter untuk '
-          'berbagi state antar-widget adalah...',
+      'berbagi state antar-widget adalah...',
       ['GetX', 'Provider', 'Redux', 'MobX'],
       1,
     ),
@@ -586,30 +594,31 @@ class PraktikanStore {
     ),
     PrakQuestion(
       'Kelas pada Provider yang memberi tahu listener ketika data berubah '
-          'adalah...',
+      'adalah...',
       ['ChangeNotifier', 'StreamBuilder', 'FutureBuilder', 'BuildContext'],
       0,
     ),
     PrakQuestion(
       'Method ChangeNotifier untuk memperbarui widget yang mendengarkan '
-          'adalah...',
+      'adalah...',
       ['refresh()', 'notifyListeners()', 'setState()', 'update()'],
       1,
     ),
     PrakQuestion(
       'Widget yang membaca nilai Provider dan membangun ulang hanya '
-          'bagiannya sendiri adalah...',
+      'bagiannya sendiri adalah...',
       ['Builder', 'Consumer', 'Container', 'Scaffold'],
       1,
     ),
-    PrakQuestion(
-      'State yang hanya dipakai oleh satu widget disebut...',
-      ['App state', 'Global state', 'Ephemeral state', 'Shared state'],
-      2,
-    ),
+    PrakQuestion('State yang hanya dipakai oleh satu widget disebut...', [
+      'App state',
+      'Global state',
+      'Ephemeral state',
+      'Shared state',
+    ], 2),
     PrakQuestion(
       'Method untuk membersihkan controller saat widget dihapus dari tree '
-          'adalah...',
+      'adalah...',
       ['dispose()', 'reassemble()', 'initState()', 'build()'],
       0,
     ),
@@ -651,9 +660,17 @@ class PraktikanStore {
 
   final List<PrakReport> reports = [
     const PrakReport(
-        'wifi', 'Koneksi jaringan putus', 'Lab Jaringan 2 • 27 Sep', 1),
+      'wifi',
+      'Koneksi jaringan putus',
+      'Lab Jaringan 2 • 27 Sep',
+      1,
+    ),
     const PrakReport(
-        'projector', 'Proyektor buram', 'Lab Jaringan 1 • 24 Sep', 2),
+      'projector',
+      'Proyektor buram',
+      'Lab Jaringan 1 • 24 Sep',
+      2,
+    ),
   ];
 
   // Profil

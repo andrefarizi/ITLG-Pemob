@@ -1,8 +1,4 @@
-// Titipan isian form dari Gyro ke halaman tujuan.
-//
-// Adapter menitipkan nilai (mis. jenis izin, nomor meja, isi pengumuman)
-// sebelum membuka halaman; halaman mengambilnya di initState lalu menyorot
-// kolom yang diisi Gyro. Titipan hanya bisa diambil sekali.
+// Titipan isian form dari Gyro ke halaman tujuan (hanya bisa diambil sekali).
 class GyroHandoff {
   GyroHandoff._();
   static final GyroHandoff instance = GyroHandoff._();

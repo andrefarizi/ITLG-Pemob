@@ -1,11 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Katalog intent Gyro + template kalimat bahasa Indonesia untuk pelatihan.
-
-Setiap intent: (peran, daftar template). Template memakai slot:
-  {kursus} {hari} {n} {lab} {kode} {fmt} {jenis_izin}
-Generator (train_brain.py) mengisi slot, menambah kata pengisi ("tolong",
-"dong", "gyro", ...), variasi ejaan/singkatan, dan salah ketik ringan.
-"""
+"""Katalog intent Gyro dan template kalimat untuk pelatihan."""
 
 ALL = 'all'
 P, A, L, D = 'praktikan', 'aslab', 'laboran', 'dosen'
@@ -357,11 +351,7 @@ PREFIX = ['', '', '', 'gyro ', 'tolong ', 'gyro tolong ', 'coba ', 'aku mau ', '
           'hei gyro ', 'tolong dong ', 'gyro bisa ', 'mohon ', 'boleh ']
 SUFFIX = ['', '', '', ' dong', ' ya', ' gyro', ' sekarang', ' please', ' deh', ' nih', ' sih', ' ya gyro']
 
-# ---------------------------------------------------------------------------
-# Bahan kalimat PANJANG (dipakai generator untuk semua intent).
-# Sengaja TIDAK memuat kata kunci fitur (izin, nilai, tugas, jadwal, absen,
-# meja, laporan, ...) supaya model belajar bahwa kata-kata ini netral.
-# ---------------------------------------------------------------------------
+# Bahan kalimat panjang; sengaja tanpa kata kunci fitur agar dianggap netral.
 OPENERS = [
     'jadi gini gyro', 'eh gyro', 'hmm', 'anu', 'oke jadi', 'permisi gyro', 'maaf ganggu gyro', 'gyro aku mau nanya',
     'begini gyro', 'sebentar ya gyro', 'dengar ya gyro', 'oh iya gyro', 'ngomong ngomong', 'btw', 'gyro sayang',
@@ -386,8 +376,7 @@ TAILS = [
     'sebelum aku lupa', 'ya gyro', 'tolong ya', 'aku tunggu', 'biar nggak bingung', 'terima kasih sebelumnya',
     'soalnya penting', 'karena aku buru buru', 'biar aku tenang', 'secepatnya ya',
 ]
-# Intent "pengisi" yang biasanya pendek; dalam kalimat panjang tidak boleh
-# mengalahkan perintah utama.
+# Intent pengisi yang tidak boleh mengalahkan perintah utama.
 FILLER_INTENTS = {'sapa', 'terima_kasih', 'obrolan', 'ya', 'tidak', 'batal', 'di_luar'}
 
 # Penghubung untuk memecah kalimat panjang (dipakai juga di Dart).
@@ -501,8 +490,7 @@ EXTRA2 = {
     'latih_suara': ['ajari kamu mengenali suaraku', 'aku mau kamu hafal suaraku', 'rekam ulang suaraku'],
 }
 
-# Kelompok sinonim: saat augmentasi, kata/frasa diganti acak dengan anggotanya
-# supaya model mengenal banyak cara mengucapkan hal yang sama.
+# Kelompok sinonim untuk augmentasi.
 SYNONYMS = [
     ['umumkan', 'kabari', 'beri tahu', 'informasikan', 'sampaikan ke', 'umumin', 'kasih tahu'],
     ['tampilkan', 'lihatkan', 'tunjukkan', 'perlihatkan', 'kasih lihat', 'munculkan', 'cek'],
@@ -531,8 +519,7 @@ SYNONYMS = [
 ]
 
 
-# ---------------------------------------------------------------------------
-# Aksi tulis (Gyro mengubah data) — dilatih supaya perintah eksekusi dikenali.
+# Aksi tulis (Gyro mengubah data).
 EXTRA3 = {
     'l_buka_laporan': ['tandai {kode} selesai', 'tandai laporan {kode} sudah selesai', '{kode} sedang dikerjakan',
                        '{kode} sudah beres', 'ubah status {kode} jadi ditangani', 'laporan {kode} lagi diproses',
@@ -564,9 +551,7 @@ EXTRA3 = {
 }
 
 
-# ---------------------------------------------------------------------------
-# Putaran latih 4 (7 Des 2026): bahasa Inggris campur, pasangan yang sering
-# tertukar, dan perintah umum. Ditulis baru — BUKAN salinan set uji.
+# Putaran latih 4: campuran bahasa Inggris dan pasangan yang sering tertukar.
 EXTRA4 = {
     # Bahasa Inggris / campur
     'p_nilai': ['my grade', 'see grades', 'my score {kursus}', 'grade for module {n}', 'what is my grade'],
@@ -626,9 +611,7 @@ EXTRA4 = {
 }
 
 
-# ---------------------------------------------------------------------------
-# Putaran latih 5 (7 Des 2026): pasangan yang masih tertukar di uji aplikasi.
-# Ditulis baru dengan ungkapan berbeda — BUKAN salinan set uji.
+# Putaran latih 5: pasangan yang masih tertukar.
 EXTRA5 = {
     # Dosen meminta asisten bertindak terhadap mahasiswa (bukan sanggahan)
     'd_hubungi': ['minta asisten membimbing {nama}', 'tolong asisten dampingi mahasiswa yang tertinggal',
@@ -669,9 +652,7 @@ for _k, _v in EXTRA5B.items():
     EXTRA5[_k] = EXTRA5.get(_k, []) + _v
 
 
-# ---------------------------------------------------------------------------
-# Putaran latih 6 (7 Des 2026): sisa kelemahan uji buta ketiga. Ungkapan baru,
-# BUKAN salinan set uji. Digabung ke daftar template tiap intent.
+# Putaran latih 6: sisa kelemahan uji buta.
 EXTRA6 = {
     'p_izin': ['aku flu tidak bisa ikut praktikum', 'lagi pusing tidak bisa datang ke lab', 'aku dirawat di rumah sakit',
                'aku opname minggu ini', 'sakit perut tidak bisa hadir {hari}', 'aku tidak bisa masuk lab {hari}',
@@ -699,11 +680,7 @@ for _k, _v in EXTRA6.items():
     EXTRA5[_k] = EXTRA5.get(_k, []) + _v
 
 
-# ---------------------------------------------------------------------------
-# Perintah spesifik yang menyebut JUDUL (tugas/materi/kuis/modul/laporan) atau
-# nama mahasiswa. Judul sengaja dipakai di banyak intent supaya kata judul
-# tidak memengaruhi intent: yang menentukan tetap kata kerjanya. Pencocokan
-# judulnya sendiri dikerjakan lib/features/gyro/brain/gyro_match.dart.
+# Perintah yang menyebut judul atau nama; intent ditentukan kata kerjanya.
 SLOTS['judul'] = [
     'implementasi state management', 'state manajemen', 'state management', 'regresi linear',
     'widget dan layout', 'navigasi dan routing', 'decision tree', 'normalisasi database', 'query join',
@@ -769,8 +746,7 @@ EXTRA7 = {
 for _k, _v in EXTRA7.items():
     EXTRA5[_k] = EXTRA5.get(_k, []) + _v
 
-# Presensi yang SEDANG DIBUKA (sesi aktif) ≠ rekap absensi. Ucapan lewat suara
-# sering berbentuk "lihat absen yang sedang terbuka" / "absen yang lagi buka".
+# Presensi yang sedang dibuka (bukan rekap absensi).
 EXTRA8 = {
     'p_presensi': [
         'lihat absen yang sedang terbuka', 'lihat absen yang sedang dibuka', 'absen yang sedang dibuka',

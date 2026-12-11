@@ -1,5 +1,4 @@
-// Ekstraksi entitas dari perintah Gyro: hari, nomor pertemuan/meja/lab,
-// mata praktikum, kode laporan, format file, jenis izin.
+// Ekstraksi entitas dari perintah Gyro.
 import 'gyro_match.dart';
 import 'gyro_text.dart';
 
@@ -173,8 +172,7 @@ class GyroEntityExtractor {
     ).split(' ').where((w) => w.isNotEmpty).toList();
     final a = <String>{words.join(' ')};
     if (words.length >= 2) {
-      // suku kata awal: "pemmob", "basdat"; inisial 2 huruf sengaja tidak
-      // dipakai karena mudah bentrok dengan kata biasa ("di", "pm").
+      // Suku kata awal ("pemmob", "basdat").
       a.add(words.map((w) => w.length >= 3 ? w.substring(0, 3) : w).join());
     }
     a.addAll(words.where((w) => w.length >= 5 && !_genericWords.contains(w)));
@@ -334,8 +332,7 @@ class GyroEntityExtractor {
     for (final c in courses) {
       for (final a in aliasOf[c]!) {
         if (a.length < 2) continue;
-        // Kata yang dimiliki beberapa praktikum ("desain" di Desain Interaksi
-        // dan Analisis Desain Jaringan) tidak cukup untuk memilih salah satu.
+        // Kata milik beberapa praktikum tidak cukup untuk memilih.
         if ((owners[a] ?? 0) > 1) continue;
         if (joined.contains(' $a ') && a.length > bestLen) {
           bestLen = a.length;
@@ -345,8 +342,7 @@ class GyroEntityExtractor {
       }
     }
 
-    // Tidak ada nama/singkatan yang persis: coba cocokkan longgar (salah
-    // dengar pengenal suara: "mesin lerning", "pemrograman mobil").
+    // Cocokkan longgar untuk salah dengar.
     if (courseId == null && courses.isNotEmpty) {
       final m = GyroMatch.find(text, courses, (c) => [c.name]);
       final hit = m.best;

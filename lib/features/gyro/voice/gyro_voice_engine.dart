@@ -1,13 +1,4 @@
-// Mesin sidik suara Gyro (pure Dart, jalan offline di HP).
-//
-// Model: GE2E speaker encoder (Resemblyzer, 3 lapis LSTM 256 + linear 256),
-// bobot float16 di assets/gyro/voice/ge2e_f16.bin. Pipeline ini disamakan
-// 1:1 dengan referensi Python (tool/gyro_voice/ref_pipeline.py) dan diuji
-// paritasnya dengan tool/gyro_voice/test_vectors.json.
-//
-// Alur: PCM 16 kHz → normalisasi volume (-30 dBFS, hanya menaikkan)
-//       → buang jeda panjang (VAD energi) → mel spectrogram 40 kanal
-//       → potongan 1,6 dtk → LSTM → rata-rata → vektor 256 (L2 = 1).
+// Mesin sidik suara Gyro offline (GE2E, paritas dengan tool/gyro_voice/ref_pipeline.py).
 import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -177,9 +168,7 @@ class GyroVoiceModel {
     }
   }
 
-  // ---------------------------------------------------------------------------
   // Pra-proses
-  // ---------------------------------------------------------------------------
 
   /// PCM16 → float -1..1 (sama dengan librosa: dibagi 32768).
   static Float32List pcm16ToFloat(Int16List pcm) {
@@ -315,9 +304,7 @@ class GyroVoiceModel {
   double voicedSeconds(Float32List preprocessed) =>
       preprocessed.length / sampleRate;
 
-  // ---------------------------------------------------------------------------
   // Fitur
-  // ---------------------------------------------------------------------------
 
   /// Indeks frame awal tiap potongan (sama dengan compute_partial_slices).
   List<int> partialStarts(int nSamples) {
@@ -375,9 +362,7 @@ class GyroVoiceModel {
     return out;
   }
 
-  // ---------------------------------------------------------------------------
   // Jaringan
-  // ---------------------------------------------------------------------------
 
   static double _sigmoid(double x) => 1 / (1 + math.exp(-x));
   static double _tanh(double x) {

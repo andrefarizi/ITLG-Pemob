@@ -53,8 +53,7 @@ class _AslabHasilKuisPageState extends State<AslabHasilKuisPage> {
   /// 0 Semua, 1 Lulus, 2 Remedial.
   int _tab = 0;
 
-  /// 0 Urutan Default, 1 Skor Tertinggi, 2 Skor Terendah,
-  /// 3 Waktu Tercepat, 4 Nama A–Z.
+  /// Urutan: 0 default, 1 skor tertinggi, 2 skor terendah, 3 tercepat, 4 nama A–Z.
   int _sort = 0;
 
   static const List<String> _sorts = [
