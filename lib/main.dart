@@ -83,7 +83,14 @@ class _ITLGAppState extends State<ITLGApp> {
           ? SplashScreen(
               // Navigasi dari splash screen ke halaman login
               onStart: () async {
-                await _authController.logout();
+                // "Ingat Saya" + sesi masih berlaku → langsung ke beranda.
+                final restored = await _authController.tryRestoreSession();
+                if (!restored) {
+                  await _authController.logout(
+                    endSession: !_authController.rememberMe,
+                  );
+                }
+                if (!mounted) return;
                 setState(() {
                   _showSplash = false;
                   _showOnboarding = false;

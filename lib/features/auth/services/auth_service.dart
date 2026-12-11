@@ -275,6 +275,60 @@ class AuthService {
   }
 
   /// Proses keluar (logout)
+  /// Pulihkan login dari sesi Supabase yang tersimpan di perangkat (fitur
+  /// "Ingat Saya"). Hanya berhasil bila sesi masih berlaku dan milik akun
+  /// [identifier] dengan peran [role]; kata sandi tidak pernah disimpan.
+  Future<UserProfile?> restoreSession({
+    required String identifier,
+    required UserRole role,
+  }) async {
+    final trimmedId = identifier.trim();
+    if (trimmedId.isEmpty || !_safeIdentifierPattern.hasMatch(trimmedId)) {
+      return null;
+    }
+    final client = SupabaseService.instance.client;
+    if (client == null) return null;
+    try {
+      var session = client.auth.currentSession;
+      if (session == null) return null;
+      if (session.isExpired) {
+        session = (await client.auth.refreshSession()).session;
+        if (session == null) return null;
+      }
+      final sessionEmail = session.user.email?.toLowerCase();
+      if (sessionEmail == null) return null;
+
+      final normalizedInput = trimmedId.toLowerCase();
+      final response = await client
+          .from('profiles')
+          .select()
+          .or('identifier.eq.$trimmedId,email.eq.$normalizedInput')
+          .maybeSingle();
+      if (response == null) return null;
+
+      var profile = UserProfile.fromJson(response);
+      final storedEmail = profile.email.toLowerCase();
+      // Sesi harus milik akun yang sama (email baru, lama, atau resmi).
+      final owned = {
+        storedEmail,
+        if (_legacyAuthEmails[storedEmail] case final legacy?) legacy,
+        if (_canonicalEmails[storedEmail] case final canonical?) canonical,
+      };
+      if (!owned.contains(sessionEmail) || profile.role != role) return null;
+
+      final canonicalEmail = _canonicalEmails[storedEmail];
+      if (canonicalEmail != null) {
+        profile = profile.copyWith(email: canonicalEmail);
+      }
+      if (!isStudentsUsuEmail(profile.email)) return null;
+      debugPrint('[AuthService] Sesi dipulihkan: ${profile.fullName}');
+      return profile;
+    } catch (e) {
+      debugPrint('[AuthService] Gagal memulihkan sesi: $e');
+      return null;
+    }
+  }
+
   Future<void> logout() async {
     final client = SupabaseService.instance.client;
     if (client != null) {
