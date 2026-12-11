@@ -231,8 +231,13 @@ class GyroAslabAdapter extends GyroRoleAdapter {
         );
 
       case 'a_buat_sesi':
-        if (_presensi.activeSession.isActive) {
-          final s = _presensi.activeSession;
+        final active = _presensi.activeSession;
+        // Sesi aktif hanya menghalangi bila untuk mata kuliah yang sama (atau
+        // mata kuliahnya tidak disebut). Sesi mata kuliah lain tidak
+        // menghalangi: halaman Buat Sesi juga tidak.
+        final asked = e.courseId;
+        if (active.isActive && (asked == null || asked == active.courseId)) {
+          final s = active;
           return GyroReply(
             'Masih ada sesi presensi aktif (${_prak.courseById(s.courseId).name} pertemuan ${s.meetingNumber}). Aku buka sesinya ya.',
             navigate: () => nav.sesiAktif(_c),
@@ -243,8 +248,11 @@ class GyroAslabAdapter extends GyroRoleAdapter {
         final c = _course(e);
         if (c == null) return _askCourse('buka sesi presensi');
         final m = e.meeting;
+        final other = active.isActive
+            ? ' Sesi ${_prak.courseById(active.courseId).name} pertemuan ${active.meetingNumber} masih terbuka, tutup lewat Sesi Aktif kalau sudah selesai.'
+            : '';
         return GyroReply(
-          'Aku siapkan sesi presensi ${c.name}${m != null ? ' pertemuan $m' : ''}. Cek pengaturannya lalu tekan Mulai ya.',
+          'Aku siapkan sesi presensi ${c.name}${m != null ? ' pertemuan $m' : ''}. Cek pengaturannya lalu tekan Mulai ya.$other',
           navigate: () => nav.buatSesi(_c, courseId: c.id, meetingNumber: m),
           navigateLabel: 'Buat Sesi',
           autoNavigate: true,
