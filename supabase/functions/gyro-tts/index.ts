@@ -80,12 +80,6 @@ Deno.serve(async (req) => {
     const service = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const admin = createClient(url, service);
 
-    // Kunci anon/publishable juga bisa lolos, jadi pastikan token milik
-    // pengguna yang benar-benar login.
-    const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
-    const { data: { user } } = await admin.auth.getUser(token);
-    if (!user) return json({ error: 'unauthorized' }, 401);
-
     const body = await req.json().catch(() => ({}));
     const text = String(body?.text ?? '').replace(/\s+/g, ' ').trim();
     if (!text) return json({ error: 'empty' }, 400);
@@ -95,8 +89,18 @@ Deno.serve(async (req) => {
     // STYLE ikut di kunci cache: kalau pengaturan suara berubah, kalimat lama
     // dibuat ulang (bukan memakai hasil lama yang datar).
     const path = `${await sha256(`${STYLE}|${VOICE_ID}|${MODEL}|${say}`)}.mp3`;
+
+    // Cek login dan cek simpanan dijalankan BERSAMAAN (lebih cepat).
+    // Kunci anon/publishable juga bisa lolos, jadi pastikan token milik
+    // pengguna yang benar-benar login sebelum apa pun dikirim balik.
+    const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
+    const [auth, hit] = await Promise.all([
+      admin.auth.getUser(token),
+      admin.storage.from(BUCKET).download(path),
+    ]);
+    if (!auth.data.user) return json({ error: 'unauthorized' }, 401);
+
     // 1) Sudah pernah dibuat → ambil dari penyimpanan (tanpa credit).
-    const hit = await admin.storage.from(BUCKET).download(path);
     if (hit.data) {
       return json({ audio: encodeBase64(new Uint8Array(await hit.data.arrayBuffer())), cached: true });
     }
@@ -128,12 +132,19 @@ Deno.serve(async (req) => {
     const audio = new Uint8Array(await r.arrayBuffer());
 
     // 3) Simpan untuk dipakai lagi (bucket dibuat sendiri bila belum ada).
-    let up = await admin.storage.from(BUCKET).upload(path, audio, { contentType: 'audio/mpeg', upsert: true });
-    if (up.error && /not found/i.test(up.error.message)) {
-      await admin.storage.createBucket(BUCKET, { public: false });
-      up = await admin.storage.from(BUCKET).upload(path, audio, { contentType: 'audio/mpeg', upsert: true });
-    }
-    if (up.error) console.warn('[gyro-tts] simpan gagal:', up.error.message);
+    //    Dijalankan di latar belakang: suara langsung dikirim tanpa menunggu.
+    const save = (async () => {
+      let up = await admin.storage.from(BUCKET).upload(path, audio, { contentType: 'audio/mpeg', upsert: true });
+      if (up.error && /not found/i.test(up.error.message)) {
+        await admin.storage.createBucket(BUCKET, { public: false });
+        up = await admin.storage.from(BUCKET).upload(path, audio, { contentType: 'audio/mpeg', upsert: true });
+      }
+      if (up.error) console.warn('[gyro-tts] simpan gagal:', up.error.message);
+    })().catch((e) => console.warn('[gyro-tts] simpan gagal:', e));
+    // deno-lint-ignore no-explicit-any
+    const runtime = (globalThis as any).EdgeRuntime;
+    if (runtime?.waitUntil) runtime.waitUntil(save);
+    else await save;
 
     return json({ audio: encodeBase64(audio), cached: false });
   } catch (e) {
