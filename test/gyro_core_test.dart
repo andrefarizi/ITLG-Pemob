@@ -40,6 +40,10 @@ void main() {
       ('praktikan', 'mouse di pc 7 rusak', 'p_lapor_rusak'),
       ('aslab', 'jadwal ngajar hari kamis', 'a_jadwal_mengajar'),
       ('aslab', 'tutup sesi presensinya', 'a_akhiri_sesi'),
+      // kata gaul "bikinkan" + salah dengar "jodoh"/"resensi" dari pengenal suara
+      ('aslab', 'halo jodoh bisakah kamu bikinkan resensi untuk desain interaksi praktikan saya', 'a_buat_sesi'),
+      ('aslab', 'bikinkan presensi desain interaksi', 'a_buat_sesi'),
+      ('aslab', 'halo zero bisakah kamu bikinkan absensi untuk praktikum desain interaksi pertemuan kelima', 'a_buat_sesi'),
       ('aslab', 'ada izin praktikan yang menunggu', 'a_persetujuan_izin'),
       ('laboran', 'berapa laporan kerusakan baru', 'l_laporan_kerusakan'),
       ('laboran', 'buka laporan lk 0012', 'l_buka_laporan'),
