@@ -18,6 +18,7 @@ import 'gyro_replies.dart';
 import 'voice/gyro_voice_service.dart';
 import 'widgets/gyro_mascot_view.dart';
 import 'widgets/gyro_style.dart';
+import 'widgets/gyro_text_pace.dart';
 import 'widgets/gyro_trace_overlay.dart';
 import 'widgets/gyro_widgets.dart';
 
@@ -502,13 +503,18 @@ class _GyroPageState extends State<GyroPage> with WidgetsBindingObserver {
     await Future<void>.delayed(const Duration(milliseconds: 350));
     if (!alive()) return;
 
+    // Teks diketik seirama suara: tiap kalimat suara yang mulai berbunyi
+    // membuka potongan teksnya selama durasi kalimat itu.
+    final pace = GyroTextPace(reply.text.length);
     final speaking = GyroMouth.instance.speak(
       reply.spoken,
       tone: reply.voiceTone,
       onWord: (s) => _mascot.word(s),
       onLevel: (l) => _mascot.voice(l, fromGyro: true),
+      onProgress: pace.part,
     );
-    await _streamText(msg, reply.text);
+    unawaited(speaking.whenComplete(pace.finish));
+    await _streamText(msg, reply.text, pace: pace);
     if (!alive()) return;
     await speaking;
     if (!alive()) return;
@@ -1022,19 +1028,28 @@ class _GyroPageState extends State<GyroPage> with WidgetsBindingObserver {
     );
   }
 
-  Future<void> _streamText(_ChatMessage target, String full) {
+  Future<void> _streamText(
+    _ChatMessage target,
+    String full, {
+    GyroTextPace? pace,
+  }) {
     final done = Completer<void>();
     var index = 0;
     _stream?.cancel();
     // 5 huruf tiap 40 ms = kecepatan sama dengan 3 huruf/24 ms, tapi halaman
     // lebih jarang digambar ulang (HP tidak sibuk saat suara Gyro diputar).
+    // Dengan [pace], kecepatan mengikuti suara Gyro.
     _stream = Timer.periodic(const Duration(milliseconds: 40), (timer) {
       if (!mounted) {
         timer.cancel();
         if (!done.isCompleted) done.complete();
         return;
       }
-      index = math.min(full.length, index + 5);
+      final next = pace == null
+          ? math.min(full.length, index + 5)
+          : pace.tick(const Duration(milliseconds: 40));
+      if (next == index && index < full.length) return; // menunggu suara
+      index = next;
       // Jangan memotong di tengah emoji (pasangan surrogate UTF-16).
       if (index < full.length) {
         final c = full.codeUnitAt(index - 1);

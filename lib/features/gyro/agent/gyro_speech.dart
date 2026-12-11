@@ -884,6 +884,7 @@ class GyroMouth extends ChangeNotifier {
     GyroVoiceTone tone = GyroVoiceTone.neutral,
     void Function(double strength)? onWord,
     void Function(double level)? onLevel,
+    GyroSpeechProgress? onProgress,
   }) async {
     if (_muted || text.trim().isEmpty) return;
     await init();
@@ -931,12 +932,27 @@ class GyroMouth extends ChangeNotifier {
         text,
         tone: tone,
         stillWanted: () => token == _speakToken && !_muted,
+        onProgress: onProgress,
       );
       if (viaEleven) return;
+      final total = clauses.fold<int>(0, (n, c) => n + c.text.length);
+      var said = 0;
       for (var i = 0; i < clauses.length; i++) {
         if (token != _speakToken || _muted) break;
         final clause = clauses[i];
         inBreathPause = false;
+        if (onProgress != null && total > 0) {
+          final from = said / total;
+          said += clause.text.length;
+          // suara HP tidak memberi durasi: perkiraan ±70 ms per huruf
+          onProgress(
+            from,
+            said / total,
+            Duration(
+              milliseconds: (clause.text.length * 70 / clause.rate).round(),
+            ),
+          );
+        }
         await _speakSingleClause(clause, token, i);
         if (token != _speakToken || _muted) break;
         if (clause.pauseAfterMs > 0) {
