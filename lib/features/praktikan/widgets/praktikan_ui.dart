@@ -33,11 +33,7 @@ class PrakNeu {
 
   /// Bayangan timbul lembut untuk subcard interaktif di dalam kartu utama (referensi Light Neumorphism).
   static const List<BoxShadow> subRaised = [
-    BoxShadow(
-      offset: Offset(-2.5, -2.5),
-      blurRadius: 5.5,
-      color: Colors.white,
-    ),
+    BoxShadow(offset: Offset(-2.5, -2.5), blurRadius: 5.5, color: Colors.white),
     BoxShadow(
       offset: Offset(2.5, 3),
       blurRadius: 6.5,
@@ -47,11 +43,7 @@ class PrakNeu {
 
   /// Bibir luar sangat tipis pada subcard cekung (sculpted light well).
   static const List<BoxShadow> subLip = [
-    BoxShadow(
-      offset: Offset(-1.5, -1.5),
-      blurRadius: 3.5,
-      color: Colors.white,
-    ),
+    BoxShadow(offset: Offset(-1.5, -1.5), blurRadius: 3.5, color: Colors.white),
     BoxShadow(
       offset: Offset(1.5, 2),
       blurRadius: 4.5,
@@ -66,11 +58,7 @@ class PrakNeu {
       blurRadius: 5,
       color: Color(0x14000000),
     ),
-    BoxShadow(
-      offset: Offset(-2.5, -2.5),
-      blurRadius: 5,
-      color: Colors.white,
-    ),
+    BoxShadow(offset: Offset(-2.5, -2.5), blurRadius: 5, color: Colors.white),
   ];
 
   /// Bayangan dalam untuk alur progress bar & track toggle.
@@ -80,11 +68,7 @@ class PrakNeu {
       blurRadius: 3,
       color: Color(0x18000000),
     ),
-    BoxShadow(
-      offset: Offset(-1.5, -1.5),
-      blurRadius: 3,
-      color: Colors.white,
-    ),
+    BoxShadow(offset: Offset(-1.5, -1.5), blurRadius: 3, color: Colors.white),
   ];
 
   /// Dekorasi outer card utama (putih porselen bersih + rim putih + bayangan halus).
@@ -102,16 +86,12 @@ class PrakNeu {
     Color? color,
     Color? borderColor,
     double borderWidth = 1.2,
-  }) =>
-      BoxDecoration(
-        color: color ?? Colors.white,
-        borderRadius: BorderRadius.circular(radius),
-        border: Border.all(
-          color: borderColor ?? Colors.white,
-          width: borderWidth,
-        ),
-        boxShadow: subRaised,
-      );
+  }) => BoxDecoration(
+    color: color ?? Colors.white,
+    borderRadius: BorderRadius.circular(radius),
+    border: Border.all(color: borderColor ?? Colors.white, width: borderWidth),
+    boxShadow: subRaised,
+  );
 
   /// Dekorasi tombol sekunder / kontrol interaktif (putih bersih).
   static BoxDecoration button({double radius = 12, Color? color}) =>
@@ -128,16 +108,12 @@ class PrakNeu {
     Color? color,
     Color? borderColor,
     double borderWidth = 1.1,
-  }) =>
-      BoxDecoration(
-        color: color ?? Colors.white,
-        borderRadius: BorderRadius.circular(radius),
-        border: Border.all(
-          color: borderColor ?? Colors.white,
-          width: borderWidth,
-        ),
-        boxShadow: borderColor != null ? subLip : subRaised,
-      );
+  }) => BoxDecoration(
+    color: color ?? Colors.white,
+    borderRadius: BorderRadius.circular(radius),
+    border: Border.all(color: borderColor ?? Colors.white, width: borderWidth),
+    boxShadow: borderColor != null ? subLip : subRaised,
+  );
 }
 
 /// Kontainer cekung lembut (sculpted light well) sesuai referensi Light Neumorphism.
@@ -251,11 +227,7 @@ class NeuNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LabNavBar(
-      items: items,
-      index: index,
-      onChanged: onChanged,
-    );
+    return LabNavBar(items: items, index: index, onChanged: onChanged);
   }
 }
 
@@ -313,7 +285,9 @@ class NeuIconTile extends StatelessWidget {
       width: size,
       height: size,
       radius: size / 4,
-      child: Center(child: LabIcon(icon, size: iconSize, color: color)),
+      child: Center(
+        child: LabIcon(icon, size: iconSize, color: color),
+      ),
     );
   }
 }
@@ -469,9 +443,10 @@ class NeuListItem extends StatelessWidget {
                 gap: 2,
                 children: [
                   Text(title, style: labText(titleSize, w: kBold)),
-                  Text(subtitle,
-                      style:
-                          labText(11, w: kMedium, c: ItlgColors.textSubtle)),
+                  Text(
+                    subtitle,
+                    style: labText(11, w: kMedium, c: ItlgColors.textSubtle),
+                  ),
                 ],
               ),
             ),
@@ -632,8 +607,11 @@ class NeuOutlineButton extends StatelessWidget {
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style:
-                    labText(large ? 16 : 12, w: kBold, c: ItlgColors.primary),
+                style: labText(
+                  large ? 16 : 12,
+                  w: kBold,
+                  c: ItlgColors.primary,
+                ),
               ),
             ),
           ],
@@ -734,8 +712,12 @@ class PrakTabBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
-      padding:
-          EdgeInsets.fromLTRB(left, labTopBarHeight(context) + top, 16, 40),
+      padding: EdgeInsets.fromLTRB(
+        left,
+        labTopBarHeight(context) + top,
+        16,
+        40,
+      ),
       child: LabColumn(gap: gap, children: children),
     );
   }
@@ -752,9 +734,11 @@ class PrakLink extends StatelessWidget {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: Text(text,
-          textAlign: TextAlign.center,
-          style: labText(12, w: kBold, c: ItlgColors.primary)),
+      child: Text(
+        text,
+        textAlign: TextAlign.center,
+        style: labText(12, w: kBold, c: ItlgColors.primary),
+      ),
     );
   }
 }
@@ -772,7 +756,10 @@ class PrakSideLink extends StatelessWidget {
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,
-      child: Padding(padding: const EdgeInsets.symmetric(vertical: 4), child: t),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: t,
+      ),
     );
   }
 }
@@ -823,7 +810,10 @@ class PrakNumberTile extends StatelessWidget {
         color: ItlgColors.primary,
         borderRadius: BorderRadius.circular(9),
       ),
-      child: Text(number, style: labText(16, w: kBold, c: Colors.white)),
+      child: Text(
+        number,
+        style: labText(16, w: kBold, c: Colors.white),
+      ),
     );
   }
 }
@@ -842,8 +832,13 @@ class PrakBookTile extends StatelessWidget {
       radius: 9.1,
       color: color,
       child: Center(
-        child: child ??
-            const LabIcon('book_solid', size: 27.4, color: ItlgColors.primaryDark),
+        child:
+            child ??
+            const LabIcon(
+              'book_solid',
+              size: 27.4,
+              color: ItlgColors.primaryDark,
+            ),
       ),
     );
   }
@@ -872,7 +867,9 @@ class PrakFileIcon extends StatelessWidget {
       width: 34,
       height: 34,
       radius: radius,
-      child: Center(child: LabIcon(icon, size: iconSize, color: color)),
+      child: Center(
+        child: LabIcon(icon, size: iconSize, color: color),
+      ),
     );
   }
 }
@@ -894,10 +891,14 @@ class PrakTag17 extends StatelessWidget {
       ),
       child: Center(
         widthFactor: 1,
-        child: Text(text,
-            style: labText(10,
-                w: kSemiBold,
-                c: red ? ItlgColors.primary : ItlgColors.secondary)),
+        child: Text(
+          text,
+          style: labText(
+            10,
+            w: kSemiBold,
+            c: red ? ItlgColors.primary : ItlgColors.secondary,
+          ),
+        ),
       ),
     );
   }
@@ -923,10 +924,12 @@ class PrakLiveChip24 extends StatelessWidget {
           const LabRingDot(color: LabColors.green),
           const SizedBox(width: 10),
           Flexible(
-            child: Text(text,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: labText(12, w: kBold, c: LabColors.green)),
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: labText(12, w: kBold, c: LabColors.green),
+            ),
           ),
         ],
       ),
@@ -940,16 +943,20 @@ class PrakSoftChip extends StatelessWidget {
   final Color bg;
   final Color fg;
 
-  const PrakSoftChip(this.text,
-      {super.key, required this.bg, required this.fg});
+  const PrakSoftChip(
+    this.text, {
+    super.key,
+    required this.bg,
+    required this.fg,
+  });
 
   const PrakSoftChip.warn(this.text, {super.key})
-      : bg = LabColors.warnSoftBg,
-        fg = LabColors.warnText;
+    : bg = LabColors.warnSoftBg,
+      fg = LabColors.warnText;
 
   const PrakSoftChip.done(this.text, {super.key})
-      : bg = LabColors.greenBg,
-        fg = LabColors.green;
+    : bg = LabColors.greenBg,
+      fg = LabColors.green;
 
   @override
   Widget build(BuildContext context) {
@@ -962,10 +969,12 @@ class PrakSoftChip extends StatelessWidget {
       ),
       child: Center(
         widthFactor: 1,
-        child: Text(text,
-            maxLines: 1,
-            softWrap: false,
-            style: labText(11, w: kSemiBold, c: fg)),
+        child: Text(
+          text,
+          maxLines: 1,
+          softWrap: false,
+          style: labText(11, w: kSemiBold, c: fg),
+        ),
       ),
     );
   }
@@ -989,8 +998,11 @@ class PrakWarnChipWide extends StatelessWidget {
       ),
       child: Text(
         text,
-        style: labText(12, w: kSemiBold, c: LabColors.warnText).copyWith(
-            fontStyle: italic ? FontStyle.italic : FontStyle.normal),
+        style: labText(
+          12,
+          w: kSemiBold,
+          c: LabColors.warnText,
+        ).copyWith(fontStyle: italic ? FontStyle.italic : FontStyle.normal),
       ),
     );
   }
@@ -1012,7 +1024,10 @@ class PrakTimerPill extends StatelessWidget {
         children: [
           const LabIcon('clock', size: 12, color: ItlgColors.primary),
           const SizedBox(width: 4),
-          Text(text, style: labText(12, w: kBold, c: ItlgColors.primary)),
+          Text(
+            text,
+            style: labText(12, w: kBold, c: ItlgColors.primary),
+          ),
         ],
       ),
     );
@@ -1048,9 +1063,11 @@ class PrakMetaR12 extends StatelessWidget {
           SizedBox(
             width: iconWidth,
             height: iconHeight,
-            child: LabIcon(icon,
-                size: iconWidth > iconHeight ? iconWidth : iconHeight,
-                color: ItlgColors.textSubtle),
+            child: LabIcon(
+              icon,
+              size: iconWidth > iconHeight ? iconWidth : iconHeight,
+              color: ItlgColors.textSubtle,
+            ),
           ),
           const SizedBox(width: 6),
           Flexible(
@@ -1067,8 +1084,10 @@ class PrakMetaR12 extends StatelessWidget {
               ),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: labText(12, c: ItlgColors.textSubtle)
-                  .copyWith(height: bold == null ? 1.5 : 1.2),
+              style: labText(
+                12,
+                c: ItlgColors.textSubtle,
+              ).copyWith(height: bold == null ? 1.5 : 1.2),
             ),
           ),
         ],
@@ -1128,8 +1147,9 @@ class PrakSessionMeta extends StatelessWidget {
       listenable: presensi,
       builder: (context, _) {
         final session = presensi.activeSession;
-        final course =
-            PraktikumSyncService.instance.courseById(session.courseId);
+        final course = PraktikumSyncService.instance.courseById(
+          session.courseId,
+        );
         return LabColumn(
           gap: 8,
           cross: CrossAxisAlignment.start,
@@ -1194,12 +1214,17 @@ class PrakBigScore extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        Text(score, style: labText(34, w: kBold, c: ItlgColors.primary)),
+        Text(
+          score,
+          style: labText(34, w: kBold, c: ItlgColors.primary),
+        ),
         const SizedBox(width: 6),
         Padding(
           padding: const EdgeInsets.only(bottom: 4),
-          child: Text('/ 100',
-              style: labText(16, w: kBold, c: ItlgColors.textSubtle)),
+          child: Text(
+            '/ 100',
+            style: labText(16, w: kBold, c: ItlgColors.textSubtle),
+          ),
         ),
       ],
     );
@@ -1244,21 +1269,21 @@ class PrakNotice extends StatelessWidget {
 
   /// Biru muda (informasi).
   const PrakNotice.info({super.key, required this.icon, required this.text})
-      : bg = LabColors.tagBlueBg,
-        fg = LabColors.blueDark,
-        iconColor = ItlgColors.secondary;
+    : bg = LabColors.tagBlueBg,
+      fg = LabColors.blueDark,
+      iconColor = ItlgColors.secondary;
 
   /// Kuning (peringatan ringan).
   const PrakNotice.warn({super.key, required this.icon, required this.text})
-      : bg = LabColors.warnBg,
-        fg = LabColors.warnText,
-        iconColor = LabColors.warnText;
+    : bg = LabColors.warnBg,
+      fg = LabColors.warnText,
+      iconColor = LabColors.warnText;
 
   /// Merah muda (di luar area).
   const PrakNotice.danger({super.key, required this.icon, required this.text})
-      : bg = LabColors.tagRedBg,
-        fg = ItlgColors.primary,
-        iconColor = ItlgColors.primary;
+    : bg = LabColors.tagRedBg,
+      fg = ItlgColors.primary,
+      iconColor = ItlgColors.primary;
 
   @override
   Widget build(BuildContext context) {
@@ -1272,7 +1297,9 @@ class PrakNotice extends StatelessWidget {
         children: [
           LabIcon(icon, size: 18, color: iconColor),
           const SizedBox(width: 10),
-          Expanded(child: Text(text, style: labText(12, c: fg))),
+          Expanded(
+            child: Text(text, style: labText(12, c: fg)),
+          ),
         ],
       ),
     );
@@ -1297,7 +1324,10 @@ class PrakDisabledButton extends StatelessWidget {
         children: [
           const LabIcon('lock_on', size: 22, color: Colors.white),
           const SizedBox(width: 8),
-          Text(label, style: labText(16, w: kBold, c: Colors.white)),
+          Text(
+            label,
+            style: labText(16, w: kBold, c: Colors.white),
+          ),
         ],
       ),
     );
@@ -1340,13 +1370,19 @@ class PrakTrailingButton extends StatelessWidget {
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: labText(large ? 16 : 12,
-                    w: kBold, c: ItlgColors.surfaceWhite),
+                style: labText(
+                  large ? 16 : 12,
+                  w: kBold,
+                  c: ItlgColors.surfaceWhite,
+                ),
               ),
             ),
             const SizedBox(width: 8),
-            LabIcon(icon,
-                size: large ? 22 : 16, color: ItlgColors.surfaceWhite),
+            LabIcon(
+              icon,
+              size: large ? 22 : 16,
+              color: ItlgColors.surfaceWhite,
+            ),
           ],
         ),
       ),
@@ -1373,8 +1409,10 @@ class PrakPlainButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
           boxShadow: ItlgShadows.outline,
         ),
-        child: Text(label,
-            style: labText(12, w: kBold, c: ItlgColors.surfaceWhite)),
+        child: Text(
+          label,
+          style: labText(12, w: kBold, c: ItlgColors.surfaceWhite),
+        ),
       ),
     );
   }
@@ -1392,7 +1430,10 @@ class PrakField extends StatelessWidget {
   Widget build(BuildContext context) {
     return LabColumn(
       gap: 8,
-      children: [Text(label, style: labText(14)), child],
+      children: [
+        Text(label, style: labText(14)),
+        child,
+      ],
     );
   }
 }
@@ -1553,8 +1594,11 @@ class PrakSelect extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            const LabIcon('chevron_down',
-                size: 16, color: ItlgColors.textSubtle),
+            const LabIcon(
+              'chevron_down',
+              size: 16,
+              color: ItlgColors.textSubtle,
+            ),
           ],
         ),
       ),
@@ -1691,16 +1735,24 @@ class PrakUploadBox extends StatelessWidget {
                 height: 60,
                 alignment: Alignment.center,
                 decoration: PrakNeu.subCard(radius: 14),
-                child: const LabIcon('cloud_upload_outlined',
-                    size: 36, color: ItlgColors.primary),
+                child: const LabIcon(
+                  'cloud_upload_outlined',
+                  size: 36,
+                  color: ItlgColors.primary,
+                ),
               ),
             const SizedBox(height: 7),
-            Text(title,
-                textAlign: TextAlign.center, style: labText(12, w: kBold)),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: labText(12, w: kBold),
+            ),
             const SizedBox(height: 7),
-            Text(subtitle,
-                textAlign: TextAlign.center,
-                style: labText(11, w: kMedium, c: ItlgColors.textSubtle)),
+            Text(
+              subtitle,
+              textAlign: TextAlign.center,
+              style: labText(11, w: kMedium, c: ItlgColors.textSubtle),
+            ),
           ],
         ),
       ),
@@ -1737,12 +1789,16 @@ class PrakFileItem extends StatelessWidget {
             child: LabColumn(
               gap: 2,
               children: [
-                Text(name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: labText(12, w: kBold)),
-                Text(meta,
-                    style: labText(11, w: kMedium, c: ItlgColors.textSubtle)),
+                Text(
+                  name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: labText(12, w: kBold),
+                ),
+                Text(
+                  meta,
+                  style: labText(11, w: kMedium, c: ItlgColors.textSubtle),
+                ),
               ],
             ),
           ),
@@ -1799,17 +1855,19 @@ class PrakOptionChips extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  LabIcon(options[i].$1,
-                      size: 14,
-                      color: i == index ? Colors.white : ItlgColors.primary),
+                  LabIcon(
+                    options[i].$1,
+                    size: 14,
+                    color: i == index ? Colors.white : ItlgColors.primary,
+                  ),
                   const SizedBox(width: 6),
                   Text(
                     options[i].$2,
-                    style: labText(12,
-                        w: kBold,
-                        c: i == index
-                            ? ItlgColors.surfaceWhite
-                            : ItlgColors.text),
+                    style: labText(
+                      12,
+                      w: kBold,
+                      c: i == index ? ItlgColors.surfaceWhite : ItlgColors.text,
+                    ),
                   ),
                 ],
               ),
@@ -1875,8 +1933,10 @@ class PrakCheckOption extends StatelessWidget {
             gap: 2,
             children: [
               Text(title, style: labText(12, w: kBold)),
-              Text(subtitle,
-                  style: labText(11, w: kMedium, c: ItlgColors.textSubtle)),
+              Text(
+                subtitle,
+                style: labText(11, w: kMedium, c: ItlgColors.textSubtle),
+              ),
             ],
           ),
         ),
@@ -1887,14 +1947,8 @@ class PrakCheckOption extends StatelessWidget {
       onTap: onTap,
       child: Container(
         padding: pad,
-        decoration: checked
-            ? PrakNeu.subCard(
-                radius: 12,
-                color: LabColors.tagRedBg,
-                borderColor: ItlgColors.primary,
-                borderWidth: 1.2,
-              )
-            : PrakNeu.subCard(radius: 12),
+        // Kartu tetap netral; hanya kotak centang yang menandai pilihan.
+        decoration: PrakNeu.subCard(radius: 12),
         child: content,
       ),
     );
@@ -1940,8 +1994,11 @@ class PrakSearchField extends StatelessWidget {
             ),
             child: Row(
               children: [
-                LabIcon(compact ? 'm_search' : 'search',
-                    size: 15, color: ItlgColors.textSubtle),
+                LabIcon(
+                  compact ? 'm_search' : 'search',
+                  size: 15,
+                  color: ItlgColors.textSubtle,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: TextField(
@@ -1978,10 +2035,11 @@ class PrakSearchField extends StatelessWidget {
             height: 48,
             alignment: Alignment.center,
             decoration: PrakNeu.button(radius: 12),
-            child: LabIcon(compact ? 'm_filter' : 'settings_horizontal',
-                size: 15,
-                color:
-                    filterActive ? ItlgColors.primary : LabColors.filterIcon),
+            child: LabIcon(
+              compact ? 'm_filter' : 'settings_horizontal',
+              size: 15,
+              color: filterActive ? ItlgColors.primary : LabColors.filterIcon,
+            ),
           ),
         ),
       ],
@@ -2013,9 +2071,13 @@ class PrakRatingRow extends StatelessWidget {
       children: [
         Row(
           children: [
-            Expanded(child: Text(label, style: labText(12, w: kBold))),
-            Text(value == 0 ? '– / 5' : '$value / 5',
-                style: labText(11, w: kMedium, c: ItlgColors.textSubtle)),
+            Expanded(
+              child: Text(label, style: labText(12, w: kBold)),
+            ),
+            Text(
+              value == 0 ? '– / 5' : '$value / 5',
+              style: labText(11, w: kMedium, c: ItlgColors.textSubtle),
+            ),
           ],
         ),
         Row(
@@ -2031,8 +2093,7 @@ class PrakRatingRow extends StatelessWidget {
                     'star',
                     key: ValueKey<bool>(i <= value),
                     size: 28,
-                    color:
-                        i <= value ? ItlgColors.primary : LabColors.divider,
+                    color: i <= value ? ItlgColors.primary : LabColors.divider,
                   ),
                 ),
               ),
@@ -2058,7 +2119,9 @@ class PrakStepper extends StatelessWidget {
         height: 24,
         alignment: Alignment.center,
         decoration: const BoxDecoration(
-            color: LabColors.green, shape: BoxShape.circle),
+          color: LabColors.green,
+          shape: BoxShape.circle,
+        ),
         child: const LabIcon('check', size: 12, color: Colors.white),
       );
     }
@@ -2068,9 +2131,13 @@ class PrakStepper extends StatelessWidget {
         height: 24,
         alignment: Alignment.center,
         decoration: const BoxDecoration(
-            color: ItlgColors.primary, shape: BoxShape.circle),
-        child: Text('${i + 1}',
-            style: labText(11, w: kBold, c: Colors.white)),
+          color: ItlgColors.primary,
+          shape: BoxShape.circle,
+        ),
+        child: Text(
+          '${i + 1}',
+          style: labText(11, w: kBold, c: Colors.white),
+        ),
       );
     }
     return NeuSubWell(
@@ -2078,8 +2145,10 @@ class PrakStepper extends StatelessWidget {
       height: 24,
       radius: 12,
       child: Center(
-        child: Text('${i + 1}',
-            style: labText(11, w: kBold, c: ItlgColors.textSubtle)),
+        child: Text(
+          '${i + 1}',
+          style: labText(11, w: kBold, c: ItlgColors.textSubtle),
+        ),
       ),
     );
   }
@@ -2088,21 +2157,23 @@ class PrakStepper extends StatelessWidget {
     final color = i < step
         ? LabColors.green
         : (i == step ? ItlgColors.primary : ItlgColors.textSubtle);
-    return Text(text,
-        maxLines: 1,
-        style: labText(11, w: i == step ? kBold : kMedium, c: color));
+    return Text(
+      text,
+      maxLines: 1,
+      style: labText(11, w: i == step ? kBold : kMedium, c: color),
+    );
   }
 
   Widget _line(bool done) => Expanded(
-        child: Container(
-          height: 2,
-          margin: const EdgeInsets.symmetric(horizontal: 6),
-          decoration: BoxDecoration(
-            color: done ? LabColors.green : PrakNeu.divider,
-            borderRadius: BorderRadius.circular(1),
-          ),
-        ),
-      );
+    child: Container(
+      height: 2,
+      margin: const EdgeInsets.symmetric(horizontal: 6),
+      decoration: BoxDecoration(
+        color: done ? LabColors.green : PrakNeu.divider,
+        borderRadius: BorderRadius.circular(1),
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -2162,18 +2233,25 @@ Future<void> prakShowPresensiBerhasil(
             child: Material(
               color: Colors.transparent,
               child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 22),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 22,
+                ),
                 decoration: PrakNeu.card(radius: 24),
                 child: LabColumn(
                   gap: 13,
                   children: [
                     const Center(
-                      child: PrakIconWell('circle_check',
-                          color: LabColors.green),
+                      child: PrakIconWell(
+                        'circle_check',
+                        color: LabColors.green,
+                      ),
                     ),
-                    Text('Presensi Tercatat',
-                        textAlign: TextAlign.center,
-                        style: labText(22, w: kBold)),
+                    Text(
+                      'Presensi Tercatat',
+                      textAlign: TextAlign.center,
+                      style: labText(22, w: kBold),
+                    ),
                     Text(
                       _presensiBerhasilText(),
                       textAlign: TextAlign.center,
@@ -2249,7 +2327,11 @@ Future<int?> prakShowPicker(
             borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
             child: Padding(
               padding: EdgeInsets.fromLTRB(
-                  16, 12, 16, 32 + MediaQuery.of(sheetContext).padding.bottom),
+                16,
+                12,
+                16,
+                32 + MediaQuery.of(sheetContext).padding.bottom,
+              ),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -2265,7 +2347,10 @@ Future<int?> prakShowPicker(
                     ),
                   ),
                   const SizedBox(height: 12),
-                  Text(title, style: labText(16, w: kBold, c: Colors.black)),
+                  Text(
+                    title,
+                    style: labText(16, w: kBold, c: Colors.black),
+                  ),
                   const SizedBox(height: 12),
                   Flexible(
                     child: SingleChildScrollView(
@@ -2280,8 +2365,9 @@ Future<int?> prakShowPicker(
                               onTap: () => Navigator.of(sheetContext).pop(i),
                               child: Container(
                                 height: 48,
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 16),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                ),
                                 decoration: PrakNeu.recessedBox(
                                   radius: 12,
                                   color: i == selected
@@ -2309,8 +2395,11 @@ Future<int?> prakShowPicker(
                                     ),
                                     if (i == selected) ...[
                                       const SizedBox(width: 8),
-                                      const LabIcon('check',
-                                          size: 16, color: ItlgColors.primary),
+                                      const LabIcon(
+                                        'check',
+                                        size: 16,
+                                        color: ItlgColors.primary,
+                                      ),
                                     ],
                                   ],
                                 ),
