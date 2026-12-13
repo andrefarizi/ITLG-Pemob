@@ -344,7 +344,7 @@ class _MonitoringCard extends StatelessWidget {
                 ),
                 NeuStat(
                   icon: 'shield_check_outline',
-                  label: 'On-Duty',
+                  label: 'Bertugas',
                   value: '${shift.attendedShiftCount} Aslab',
                 ),
                 NeuStat(
@@ -449,7 +449,9 @@ class _LabCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              const LabTag.blue('On-Duty'),
+              active
+                  ? const LabTag.blue('Bertugas')
+                  : const LabChip.idle('Selesai'),
             ],
           ),
         ),

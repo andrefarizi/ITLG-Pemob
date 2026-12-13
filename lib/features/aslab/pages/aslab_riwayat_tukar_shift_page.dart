@@ -64,9 +64,11 @@ class _AslabRiwayatTukarShiftPageState
                         children: [
                           Text(swap.pairNames, style: labText(14, w: kBold)),
                           Text(
-                            isIncoming
+                            !swap.isPending
+                                ? swap.metaNote
+                                : isIncoming
                                 ? 'Diajukan ${swap.requesterFirstName} • menunggu persetujuan anda'
-                                : 'Diajukan anda • menunggu persetujuan ${swap.targetFirstName}',
+                                : 'Diajukan ${swap.isOutgoing ? 'anda' : swap.requesterFirstName} • menunggu persetujuan ${swap.targetFirstName}',
                             style: labText(11,
                                 w: kMedium, c: ItlgColors.textSubtle),
                           ),
@@ -91,7 +93,9 @@ class _AslabRiwayatTukarShiftPageState
                 ? 'Alasan: ${swap.reason}${isIncoming ? ' Kalau disetujui, jadwal kalian berdua langsung diperbarui.' : ''}'
                 : (isIncoming
                     ? 'Kalau disetujui, jadwal kalian berdua langsung diperbarui.'
-                    : 'Pengajuan ini masih menunggu persetujuan ${swap.targetName}. Kamu bisa membatalkannya selama belum disetujui.'),
+                    : swap.isPending && swap.isOutgoing
+                    ? 'Menunggu persetujuan ${swap.targetName}. Masih bisa dibatalkan.'
+                    : swap.metaNote),
             style: labText(12, w: kMedium, c: ItlgColors.textMuted),
           ),
           if (swap.isPending && isIncoming)
@@ -150,7 +154,7 @@ class _AslabRiwayatTukarShiftPageState
                 },
               ),
             )
-          else if (swap.isPending && !isIncoming)
+          else if (swap.isPending && swap.isOutgoing)
             LabSoftDangerButton(
               icon: 'cross',
               label: 'Batalkan Permintaan Tukar Jadwal',

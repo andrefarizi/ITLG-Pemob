@@ -331,7 +331,7 @@ class NotificationSyncService extends ChangeNotifier {
           id: 'seed-l-3',
           role: 'laboran',
           icon: 'key',
-          title: 'Presensi Asisten On-Duty',
+          title: 'Presensi Asisten Bertugas',
           body:
               'Andi Pratama & Feri Gunawan telah verifikasi kehadiran di laboratorium',
           targetKey: 'presensi',
