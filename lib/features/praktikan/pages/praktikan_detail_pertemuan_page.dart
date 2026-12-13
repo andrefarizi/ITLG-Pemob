@@ -23,8 +23,6 @@ class PraktikanDetailPertemuanPage extends StatelessWidget {
     required this.meeting,
   });
 
-  bool get _isCurrent => meeting.number >= 4;
-
   String get _title => meeting.module.replaceFirst(' • ', ' : ');
 
   String get _meta {
@@ -51,8 +49,8 @@ class PraktikanDetailPertemuanPage extends StatelessWidget {
         final sub = sync.submissionFor(course.id, meeting.number, userId);
         final attempt = sync.quizAttemptFor(course.id, meeting.number, userId);
 
-        final taskSubmitted = !_isCurrent || (sub != null && sub.isSubmitted);
-        final quizDone = !_isCurrent || attempt != null;
+        final taskSubmitted = sub != null && sub.isSubmitted;
+        final quizDone = attempt != null;
 
         // Hanya tampilkan konten yang memang diterbitkan Aslab.
         final hasMateri =
@@ -61,7 +59,9 @@ class PraktikanDetailPertemuanPage extends StatelessWidget {
             meeting.materiFile.isNotEmpty;
         final hasTugas = meeting.number == 4 || meeting.tugasTitle.isNotEmpty;
         final hasKuis = meeting.number == 4 || meeting.kuisTitle.isNotEmpty;
-        final soalCount = sync.questionsForCourse(course.id).length;
+        final soalCount = sync
+            .questionsForMeeting(course.id, meeting.number)
+            .length;
         final materiFileLabel = meeting.materiFile.isNotEmpty
             ? meeting.materiFile
             : (meeting.number == 4 ? course.materiFile : 'Berkas materi');
@@ -77,21 +77,22 @@ class PraktikanDetailPertemuanPage extends StatelessWidget {
                   ? course.tugasTitle
                   : 'Tugas ${meeting.number} : ${_title.split(' : ').last}');
 
-        final tugasSub = _isCurrent
-            ? (meeting.tugasDeadline.isNotEmpty
-                  ? meeting.tugasDeadline
-                  : course.tugasDeadline)
-            : 'Sudah dinilai asisten';
+        final deadline = sync.taskDeadlineLabel(course, meeting);
+        final tugasSub = sub?.gradedScore != null
+            ? 'Nilai ${sub!.gradedScore} / 100'
+            : (parseTaskDeadline(deadline) != null
+                  ? deadline
+                  : 'Batas waktu belum ditentukan');
 
         final kuisLabel = meeting.kuisTitle.isNotEmpty
             ? meeting.kuisTitle
-            : (_isCurrent
+            : (meeting.number == 4
                   ? course.preTest
                   : 'Pre-Test Modul ${meeting.number}');
 
         final kuisSub = attempt != null
             ? '$soalCount soal • Nilai ${attempt.score} / 100'
-            : '$soalCount soal • 10 menit';
+            : '$soalCount soal • ${meeting.kuisMinutes} menit';
 
         return NeuSubPage(
           onLogoTap: nav.home,
