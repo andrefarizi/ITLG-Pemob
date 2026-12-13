@@ -7,6 +7,7 @@ import '../../laboran/widgets/laboran_ui.dart';
 import '../../shared/lab_actions.dart';
 import '../praktikan_nav.dart';
 import '../praktikan_store.dart';
+import '../widgets/praktikan_lampiran_card.dart';
 import '../widgets/praktikan_ui.dart';
 
 /// Halaman Detail Materi Praktikan.
@@ -42,6 +43,14 @@ class PraktikanDetailMateriPage extends StatelessWidget {
         final pdfName = m.materiFile.isNotEmpty
             ? m.materiFile
             : (c.materiFile.isNotEmpty ? c.materiFile : '${c.materiTitle}.pdf');
+        final pdfPath = m.modulFiles
+            .where((f) => f.name == pdfName)
+            .firstOrNull
+            ?.path;
+        final lampiran = [
+          for (final f in m.modulFiles)
+            if (f.path != pdfPath) f,
+        ];
         final tugasTitle = m.tugasTitle.isNotEmpty
             ? m.tugasTitle
             : c.tugasTitle;
@@ -121,6 +130,7 @@ class PraktikanDetailMateriPage extends StatelessWidget {
                       name: pdfName,
                       source: 'Materi Pertemuan ${m.number}',
                       searchFolders: ['materi/${c.id}/modul'],
+                      remotePath: pdfPath,
                     ),
                   ),
                   right: LabPrimaryButton(
@@ -132,6 +142,7 @@ class PraktikanDetailMateriPage extends StatelessWidget {
                         fileName: pdfName,
                         source: 'Praktikum ${c.name} • Pertemuan ${m.number}',
                         searchFolders: ['materi/${c.id}/modul'],
+                        remotePath: pdfPath,
                         contentLines: [
                           'ITLG MOBILE - MATERI PRAKTIKUM',
                           'Praktikum : ${c.name} (${c.kelas})',
@@ -164,69 +175,12 @@ class PraktikanDetailMateriPage extends StatelessWidget {
                 ),
               ],
             ),
-            NeuCard(
-              children: [
-                const PrakSpaceRow(
-                  left: LabSectionTitle(
-                    icon: 'attach',
-                    text: 'Lampiran Pendukung',
-                  ),
-                  right: PrakSideLink('2 Berkas'),
-                ),
-                LabColumn(
-                  gap: 8,
-                  children: [
-                    PrakFileItem(
-                      name: 'Starter_Modul_${m.number}_${c.id}.zip',
-                      meta: 'ZIP • 1,8 MB',
-                      action: 'download',
-                      onAction: () async {
-                        final fname = 'Starter_Modul_${m.number}_${c.id}.zip';
-                        final res = await FileDownloadService.instance.downloadFile(
-                          fileName: fname,
-                          source:
-                              'Lampiran Praktikum ${c.name} • Pertemuan ${m.number}',
-                          contentLines: [
-                            'Starter Project Praktikum ${c.name}',
-                            'Pertemuan ${m.number}: ${m.module}',
-                            'Asisten: ${c.asisten}',
-                            '',
-                            desc,
-                          ],
-                        );
-                        if (!context.mounted) return;
-                        labToast(
-                          context,
-                          res.success
-                              ? 'Tersimpan di ${res.location}'
-                              : 'Gagal mengunduh $fname',
-                        );
-                      },
-                    ),
-                    PrakFileItem(
-                      name: 'Contoh_Praktikum_M${m.number}.mp4',
-                      meta: 'Video • 12 MB',
-                      action: 'download',
-                      onAction: () async {
-                        final fname = 'Contoh_Praktikum_M${m.number}.mp4';
-                        final res = await FileDownloadService.instance.downloadFile(
-                          fileName: fname,
-                          source:
-                              'Lampiran Praktikum ${c.name} • Pertemuan ${m.number}',
-                        );
-                        if (!context.mounted) return;
-                        labToast(
-                          context,
-                          res.success
-                              ? 'Tersimpan di ${res.location}'
-                              : 'Gagal mengunduh $fname',
-                        );
-                      },
-                    ),
-                  ],
-                ),
-              ],
-            ),
+            if (lampiran.isNotEmpty)
+              PrakLampiranCard(
+                title: 'Lampiran Pendukung',
+                files: lampiran,
+                source: 'Materi Pertemuan ${m.number}',
+              ),
             NeuCard(
               children: [
                 const Align(

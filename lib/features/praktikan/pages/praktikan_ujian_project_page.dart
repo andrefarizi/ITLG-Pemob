@@ -130,7 +130,7 @@ class _PraktikanUjianProjectPageState extends State<PraktikanUjianProjectPage> {
         PrakFile(
           picked!.name,
           picked.metaLabel,
-          path: FileUploadService.instance.remotePathForName(picked.name),
+          path: picked.remotePath,
         ),
       );
       if (_projectName.text.trim().isEmpty) {
@@ -234,16 +234,14 @@ class _PraktikanUjianProjectPageState extends State<PraktikanUjianProjectPage> {
       scheduleNotice = PrakNotice.warn(
         icon: 'clock',
         text:
-            '${exam.kind.shortLabel} belum dibuka. Pengumpulan dibuka mulai '
-            '${ExamDateFormat.dateTime(exam.openAt)} (${ExamDateFormat.durationBetween(now, exam.openAt)} lagi).',
+            'Dibuka ${ExamDateFormat.dateTime(exam.openAt)} (${ExamDateFormat.durationBetween(now, exam.openAt)} lagi).',
       );
     } else if (exam.isClosed) {
       scheduleNotice = submitted
           ? PrakNotice.info(
               icon: 'info',
               text:
-                  'Pengumpulan sudah ditutup pada ${ExamDateFormat.dateTime(exam.closeAt)}. '
-                  'Berkas project kamu telah tercatat.',
+                  'Ditutup ${ExamDateFormat.dateTime(exam.closeAt)}. Project kamu sudah tercatat.',
             )
           : PrakNotice.danger(
               icon: 'triangle_alert',
@@ -254,10 +252,8 @@ class _PraktikanUjianProjectPageState extends State<PraktikanUjianProjectPage> {
       scheduleNotice = PrakNotice.warn(
         icon: 'clock',
         text: submitted
-            ? 'Pengumpulan masih dapat diperbarui sampai batas tutup. Sisa waktu '
-                  '${ExamDateFormat.durationBetween(now, exam.closeAt)}.'
-            : 'Segera unggah project sebelum batas tutup. Sisa waktu '
-                  '${ExamDateFormat.durationBetween(now, exam.closeAt)}.',
+            ? 'Masih bisa diperbarui. Sisa waktu ${ExamDateFormat.durationBetween(now, exam.closeAt)}.'
+            : 'Sisa waktu ${ExamDateFormat.durationBetween(now, exam.closeAt)}.',
       );
     }
 
@@ -422,9 +418,7 @@ class _PraktikanUjianProjectPageState extends State<PraktikanUjianProjectPage> {
                               size: f.meta,
                               source:
                                   '${exam.kind.shortLabel} • ${widget.course.name}',
-                              searchFolders: [
-                                'ujian/${exam.courseId}/${exam.kind.code}',
-                              ],
+                              remotePath: f.path ?? '',
                             ),
                             child: PrakFileItem(
                               name: f.name,
@@ -438,9 +432,7 @@ class _PraktikanUjianProjectPageState extends State<PraktikanUjianProjectPage> {
                                       size: f.meta,
                                       source:
                                           '${exam.kind.shortLabel} • ${widget.course.name}',
-                                      searchFolders: [
-                                        'ujian/${exam.courseId}/${exam.kind.code}',
-                                      ],
+                                      remotePath: f.path ?? '',
                                     ),
                             ),
                           ),

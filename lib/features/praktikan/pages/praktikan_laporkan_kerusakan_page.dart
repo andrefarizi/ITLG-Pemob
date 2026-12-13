@@ -36,6 +36,7 @@ class _PraktikanLaporkanKerusakanPageState
   final TextEditingController _deskripsi = TextEditingController();
   int _kat = 0;
   String? _photoName;
+  String? _photoPath;
   bool _submitting = false;
 
   static const List<String> _labs = [
@@ -77,7 +78,10 @@ class _PraktikanLaporkanKerusakanPageState
       );
       return;
     }
-    setState(() => _photoName = picked.name);
+    setState(() {
+      _photoName = picked.name;
+      _photoPath = picked.remotePath;
+    });
     labToast(context, '${picked.name} berhasil diunggah');
   }
 
@@ -168,9 +172,7 @@ class _PraktikanLaporkanKerusakanPageState
         reporterName: auth.userName,
         reporterRole: 'praktikan',
         photoName: _photoName ?? 'tanpa_foto.jpg',
-        photoPath: _photoName == null
-            ? null
-            : FileUploadService.instance.remotePathForName(_photoName!),
+        photoPath: _photoPath,
       );
     } on StateError catch (e) {
       if (mounted) {

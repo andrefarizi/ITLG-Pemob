@@ -74,6 +74,10 @@ class FileDownloadService {
   }
 
   /// Unduh berkas nyata ke folder `Download/ITLG Mobile/` di perangkat.
+  ///
+  /// Untuk berkas milik seseorang, beri [remotePath] (string kosong bila lokasi
+  /// tidak tercatat) atau [searchFolders]; nama berkas saja bisa dimiliki banyak
+  /// orang, jadi pada dua kasus itu nama tidak dipakai untuk menebak.
   Future<DeviceDownloadResult> downloadFile({
     required String fileName,
     String source = 'ITLG Mobile',
@@ -81,14 +85,16 @@ class FileDownloadService {
     List<List<String>>? spreadsheetRows,
     Uint8List? rawBytes,
     List<String> searchFolders = const [],
+    String? remotePath,
   }) async {
     final safeName = fileName.trim().isEmpty ? 'dokumen_itlg.pdf' : fileName.trim();
     final mimeType = _mimeFor(safeName);
 
     Uint8List? bytes = rawBytes;
+    final byNameOnly = remotePath == null && searchFolders.isEmpty;
 
     // 1. Cek apakah berkas asli hasil unggahan ada di cache lokal
-    if (bytes == null) {
+    if (bytes == null && byNameOnly) {
       final cachedPath = FileUploadService.instance.localPathForName(safeName);
       if (cachedPath != null) {
         final f = File(cachedPath);
@@ -100,14 +106,16 @@ class FileDownloadService {
 
     // 2. Cek apakah berkas tersimpan di Supabase Storage (bucket itlg-uploads)
     if (bytes == null) {
-      final remotePath = FileUploadService.instance.remotePathForName(safeName) ??
-          await FileUploadService.instance.findRemote(safeName, searchFolders);
+      final uploads = FileUploadService.instance;
+      final objectPath = byNameOnly
+          ? uploads.remotePathForName(safeName)
+          : remotePath ?? await uploads.findRemote(safeName, searchFolders);
       final client = SupabaseService.instance.client;
-      if (remotePath != null && client != null) {
+      if (objectPath != null && objectPath.isNotEmpty && client != null) {
         try {
           bytes = await client.storage
               .from(FileUploadService.bucketName)
-              .download(remotePath);
+              .download(objectPath);
         } catch (e) {
           debugPrint('[FileDownload] Download dari Storage dilewati: $e');
         }
@@ -202,7 +210,7 @@ class FileDownloadService {
           ];
 
     if (ext == 'pdf') {
-      return _buildPdfBytes(effectiveLines);
+      return buildPdfBytes(effectiveLines);
     }
     if (ext == 'xlsx') {
       final tableRows = (rows != null && rows.isNotEmpty)
@@ -230,7 +238,8 @@ class FileDownloadService {
   }
 
   /// Menghasilkan berkas PDF 1.4 valid yang bisa dibuka di seluruh PDF viewer Android.
-  Uint8List _buildPdfBytes(List<String> rawLines) {
+  @visibleForTesting
+  static Uint8List buildPdfBytes(List<String> rawLines) {
     String cleanAscii(String s) {
       final buf = StringBuffer();
       for (final rune in s.runes) {
@@ -265,30 +274,33 @@ class FileDownloadService {
       }
     }
 
-    final streamBuf = StringBuffer()
-      ..writeln('BT')
-      ..writeln('/F1 11 Tf')
-      ..writeln('48 790 Td')
-      ..writeln('16 TL');
-    var first = true;
-    for (final l in wrapped.take(44)) {
-      if (first) {
-        streamBuf.writeln('($l) Tj');
-        first = false;
-      } else {
-        streamBuf.writeln('T* ($l) Tj');
+    // Satu halaman A4 memuat 46 baris; sisanya berlanjut ke halaman berikutnya.
+    const perPage = 46;
+    final pages = <String>[];
+    for (var start = 0; start == 0 || start < wrapped.length; start += perPage) {
+      final buf = StringBuffer()
+        ..writeln('BT')
+        ..writeln('/F1 11 Tf')
+        ..writeln('48 790 Td')
+        ..writeln('16 TL');
+      for (final l in wrapped.skip(start).take(perPage)) {
+        buf.writeln('($l) Tj T*');
       }
+      buf.writeln('ET');
+      pages.add(buf.toString());
     }
-    streamBuf.writeln('ET');
-    final streamStr = streamBuf.toString();
-    final streamLen = utf8.encode(streamStr).length;
 
+    // Objek: 1 katalog, 2 daftar halaman, 3 font, lalu halaman + isinya.
     final objects = <String>[
       '1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n',
-      '2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n',
-      '3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n',
-      '4 0 obj\n<< /Length $streamLen >>\nstream\n${streamStr}endstream\nendobj\n',
-      '5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n',
+      '2 0 obj\n<< /Type /Pages /Kids [${[
+        for (var i = 0; i < pages.length; i++) '${4 + i * 2} 0 R',
+      ].join(' ')}] /Count ${pages.length} >>\nendobj\n',
+      '3 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n',
+      for (final (i, page) in pages.indexed) ...[
+        '${4 + i * 2} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents ${5 + i * 2} 0 R /Resources << /Font << /F1 3 0 R >> >> >>\nendobj\n',
+        '${5 + i * 2} 0 obj\n<< /Length ${page.length} >>\nstream\n${page}endstream\nendobj\n',
+      ],
     ];
 
     final out = BytesBuilder();

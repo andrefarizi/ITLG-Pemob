@@ -45,6 +45,7 @@ class _AslabLaporKendalaPageState extends State<AslabLaporKendalaPage> {
   /// Field yang baru saja diisi Gyro (disorot sebentar).
   final Set<String> _gyro = {};
   String? _photoName;
+  String? _photoPath;
   bool _submitting = false;
 
   Future<void> _pickPhoto() async {
@@ -58,7 +59,10 @@ class _AslabLaporKendalaPageState extends State<AslabLaporKendalaPage> {
           'Gagal mengunggah ${picked.name}. Periksa koneksi lalu coba lagi.');
       return;
     }
-    setState(() => _photoName = picked.name);
+    setState(() {
+      _photoName = picked.name;
+      _photoPath = picked.remotePath;
+    });
     labToast(context, '${picked.name} berhasil diunggah');
   }
 
@@ -151,9 +155,7 @@ class _AslabLaporKendalaPageState extends State<AslabLaporKendalaPage> {
       reporterName: auth.userName,
       reporterRole: 'aslab',
       photoName: _photoName ?? 'tanpa_foto.jpg',
-      photoPath: _photoName == null
-          ? null
-          : FileUploadService.instance.remotePathForName(_photoName!),
+      photoPath: _photoPath,
     );
     } on StateError catch (e) {
       if (mounted) {

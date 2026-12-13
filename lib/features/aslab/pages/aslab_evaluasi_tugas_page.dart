@@ -34,8 +34,11 @@ class _Submission {
 
   /// Ukuran berkas per nama (mis. "352 KB"), diambil dari metadata unggahan.
   final Map<String, String> sizes;
+
+  /// Lokasi Storage berkas pertama milik praktikan ini.
+  final String? firstFilePath;
   const _Submission(this.student, this.graded, this.files,
-      {this.sizes = const {}});
+      {this.sizes = const {}, this.firstFilePath});
 
   /// Item pertama yang benar-benar berkas (bukan tautan / penanda sanggahan).
   (String, String)? get firstFile {
@@ -164,6 +167,7 @@ class _AslabEvaluasiTugasPageState extends State<AslabEvaluasiTugasPage> {
                   if (f.meta.split(' • ').length >= 2)
                     f.name: f.meta.split(' • ')[1],
               },
+              firstFilePath: rec.files.isEmpty ? null : rec.files.first.path,
             ),
           );
         }
@@ -264,6 +268,13 @@ class _AslabEvaluasiTugasPageState extends State<AslabEvaluasiTugasPage> {
                       size: s.sizes[f.$2] ?? 'Berkas',
                       source:
                           'Tugas ${widget.meetingNumber} • ${s.student.name}',
+                      remotePath: f.$1 == 'file' ? s.firstFilePath ?? '' : null,
+                      searchFolders: f.$1 == 'attach'
+                          ? [
+                              'sanggah/${course.id}/m${widget.meetingNumber}/${s.student.nim}',
+                              'sanggah/${course.id}/m${widget.meetingNumber}',
+                            ]
+                          : const [],
                     );
                   } else {
                     labToast(context,

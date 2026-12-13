@@ -44,6 +44,11 @@ class AslabDetailModulPage extends StatelessWidget {
                 ? course.materiFile
                 : 'Modul_${meetingNumber}_Praktikum.pdf');
 
+        final filePath = meeting?.modulFiles
+            .where((f) => f.name == fileName)
+            .firstOrNull
+            ?.path;
+
         return NeuSubPage(
           onLogoTap: nav.home,
           children: [
@@ -105,6 +110,7 @@ class AslabDetailModulPage extends StatelessWidget {
                       name: fileName,
                       source: 'Modul Pertemuan $meetingNumber • ${course.name}',
                       searchFolders: ['materi/${course.id}/modul'],
+                      remotePath: filePath,
                     ),
                   ),
                   right: LabPrimaryButton(
@@ -117,6 +123,7 @@ class AslabDetailModulPage extends StatelessWidget {
                         source:
                             'Modul Pertemuan $meetingNumber • ${course.name}',
                         searchFolders: ['materi/${course.id}/modul'],
+                        remotePath: filePath,
                         contentLines: [
                           'ITLG MOBILE - MODUL ASISTEN LAB',
                           'Praktikum : ${course.name} (${course.kelas})',

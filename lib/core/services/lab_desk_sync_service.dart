@@ -6,7 +6,6 @@ import '../../features/laboran/laboran_store.dart';
 import '../../features/praktikan/praktikan_store.dart';
 import 'notification_sync_service.dart';
 import 'presensi_sync_service.dart';
-import 'file_upload_service.dart';
 import 'supabase_service.dart';
 
 /// Model data meja dan PC laboratorium.
@@ -232,14 +231,6 @@ class LabTicketRecord {
 
   factory LabTicketRecord.fromJson(Map<String, dynamic> json) {
     final rawHist = (json['status_history_json'] as List?) ?? const [];
-    // Daftarkan path Storage foto agar perangkat lain (Laboran) bisa
-    final photoPath = json['photo_url'] as String?;
-    if (photoPath != null &&
-        photoPath.isNotEmpty &&
-        !photoPath.startsWith('http')) {
-      FileUploadService.instance
-          .registerRemote((json['photo_name'] as String?) ?? '', photoPath);
-    }
     return LabTicketRecord(
       ticketCode: (json['ticket_code'] as String?) ?? '#LK-0000',
       labName: (json['lab_name'] as String?) ?? LabDeskSyncService.defaultLab,

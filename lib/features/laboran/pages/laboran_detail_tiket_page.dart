@@ -1,6 +1,3 @@
-import 'dart:io';
-
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/services/file_download_service.dart';
@@ -57,14 +54,18 @@ class _LaboranDetailTiketPageState extends State<LaboranDetailTiketPage> {
     }
   }
 
-  String? _resolvePhotoUrl(String photoName) {
-    final trimmed = photoName.trim();
-    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
-      return trimmed;
+  /// Lokasi foto milik tiket ini (nama foto bisa sama antar laporan).
+  String get _photoPath =>
+      LabDeskSyncService.instance.ticketByCode(widget.ticket.id)?.photoUrl ??
+      '';
+
+  String? _resolvePhotoUrl() {
+    final remoteObj = _photoPath.trim();
+    if (remoteObj.startsWith('http://') || remoteObj.startsWith('https://')) {
+      return remoteObj;
     }
-    final remoteObj = FileUploadService.instance.remotePathForName(trimmed);
     final client = SupabaseService.instance.client;
-    if (remoteObj != null && client != null) {
+    if (remoteObj.isNotEmpty && client != null) {
       return client.storage
           .from(FileUploadService.bucketName)
           .getPublicUrl(remoteObj);
@@ -76,7 +77,7 @@ class _LaboranDetailTiketPageState extends State<LaboranDetailTiketPage> {
     final res = await FileDownloadService.instance.downloadFile(
       fileName: photoName,
       source: 'Laporan Kerusakan ${ticket.id} • ${ticket.lokasi}',
-      searchFolders: const ['tiket/aslab', 'tiket/praktikan'],
+      remotePath: _photoPath,
       contentLines: [
         'LAMPIRAN LAPORAN KERUSAKAN ITLG',
         'Kode Tiket : ${ticket.id.replaceFirst('#TK-', '#LK-')}',
@@ -98,19 +99,7 @@ class _LaboranDetailTiketPageState extends State<LaboranDetailTiketPage> {
   }
 
   Widget _buildPhotoContent(String photoName) {
-    final localPath = FileUploadService.instance.localPathForName(photoName);
-    if (!kIsWeb && localPath != null && File(localPath).existsSync()) {
-      return ClipRRect(
-        borderRadius: BorderRadius.circular(18),
-        child: Image.file(
-          File(localPath),
-          fit: BoxFit.contain,
-          width: double.infinity,
-          height: 320,
-        ),
-      );
-    }
-    final remoteUrl = _resolvePhotoUrl(photoName);
+    final remoteUrl = _resolvePhotoUrl();
     if (remoteUrl != null) {
       return ClipRRect(
         borderRadius: BorderRadius.circular(18),
