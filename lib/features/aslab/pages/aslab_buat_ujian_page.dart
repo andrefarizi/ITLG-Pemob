@@ -334,8 +334,7 @@ class _AslabBuatUjianPageState extends State<AslabBuatUjianPage> {
           icon: 'triangle_alert',
           title: 'Timpa ${_kind.shortLabel} yang Sudah Ada?',
           message:
-              '${_kind.shortLabel} "${conflict.title}" sudah ada pada praktikum ini. '
-              'Menyimpan akan mengganti konfigurasi ${_kind.shortLabel} tersebut.',
+              'Praktikum ini sudah punya ${_kind.shortLabel} "${conflict.title}". Menyimpan akan menggantinya.',
           cancelLabel: 'Batal',
           confirmLabel: 'Ya, Perbarui',
         );
@@ -547,8 +546,7 @@ class _AslabBuatUjianPageState extends State<AslabBuatUjianPage> {
               PrakNotice.info(
                 icon: 'clock',
                 text:
-                    'Rentang akses dibuka selama ${ExamDateFormat.durationBetween(_openAt, _closeAt)} '
-                    '(${ExamDateFormat.dateTime(_openAt)} – ${ExamDateFormat.dateTime(_closeAt)}).',
+                    'Dibuka selama ${ExamDateFormat.durationBetween(_openAt, _closeAt)}.',
               ),
           ],
         ),
@@ -613,8 +611,7 @@ class _AslabBuatUjianPageState extends State<AslabBuatUjianPage> {
         PrakNotice.info(
           icon: 'info',
           text:
-              'Praktikan hanya dapat mengerjakan 1 kali selama rentang jadwal ujian. '
-              'Nilai dihitung otomatis berdasarkan kunci jawaban.',
+              'Hanya bisa dikerjakan 1 kali. Nilai dihitung otomatis.',
         ),
       ],
     );

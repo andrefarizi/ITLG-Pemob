@@ -269,9 +269,7 @@ class _PraktikanMejaKamuPageState extends State<PraktikanMejaKamuPage> {
               ),
               if (!_moving)
                 Text(
-                  'Meja $n tercatat atas namamu sampai sesi berakhir pukul ${window.endLabel}. '
-                  'Kalau PC bermasalah, pindah ke meja lain atau laporkan kendalanya. '
-                  'Akhiri pemakaian saat praktikum selesai.',
+                  'Meja $n milikmu sampai ${window.endLabel}. PC bermasalah? Pindah meja atau laporkan kendala.',
                   style: labText(
                     13,
                     c: LabColors.textGrey,

@@ -116,8 +116,7 @@ class _PraktikanPenilaianAsistenPageState
               PrakNotice.warn(
                 icon: 'triangle_alert',
                 text:
-                    'Penilaian baru bisa diisi ketika masa praktikum sudah '
-                    'selesai. Saat ini baru pertemuan $doneCount dari 12.',
+                    'Penilaian dibuka setelah semua pertemuan selesai ($doneCount dari 12).',
               ),
             NeuCard(
               children: [
