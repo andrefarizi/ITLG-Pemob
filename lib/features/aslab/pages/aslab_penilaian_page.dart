@@ -23,6 +23,8 @@ class _AslabPenilaianPageState extends State<AslabPenilaianPage> {
   /// 0 Perlu Dinilai, 1 Selesai.
   int _tab = 0;
   int _meetingFilter = 3; // 0-based -> Pertemuan 4
+  /// Praktikum pada kartu rekap; null = yang diminta revisi dosen, atau yang pertama.
+  String? _rekapCourseId;
   int _sessionFilter = 0; // 0 Semua, 1 Sesi C1, 2 Sesi C2
 
   static const List<String> _meetingOptions = [
@@ -79,12 +81,22 @@ class _AslabPenilaianPageState extends State<AslabPenilaianPage> {
         });
 
         final pendingAppeals = nilaiSync.pendingAppealCount;
-        final pemobVal = nilaiSync.validationFor('pemob');
-        final valStep = pemobVal.isValidated
+        final rekapCourse = sync.courseById(
+          _rekapCourseId ??
+              courses
+                  .where(
+                    (c) => nilaiSync.validationFor(c.id).isRevisionRequested,
+                  )
+                  .firstOrNull
+                  ?.id ??
+              courses.first.id,
+        );
+        final rekapVal = nilaiSync.validationFor(rekapCourse.id);
+        final valStep = rekapVal.isValidated
             ? 3
-            : (pemobVal.isRevisionRequested
+            : (rekapVal.isRevisionRequested
                 ? 2
-                : (pemobVal.isDraft ? 0 : 1));
+                : (rekapVal.isDraft ? 0 : 1));
 
         return LabTabBody(
           children: [
@@ -146,17 +158,29 @@ class _AslabPenilaianPageState extends State<AslabPenilaianPage> {
                 PrakSpaceRow(
                   left: const LabSectionTitle(
                       icon: 'clipboard', text: 'Status Rekap Nilai'),
-                  right: pemobVal.isValidated
+                  right: rekapVal.isValidated
                       ? const LabChip.live('Divalidasi')
-                      : (pemobVal.isRevisionRequested
+                      : (rekapVal.isRevisionRequested
                           ? const LabChip.warn('Revisi Diminta')
-                          : (pemobVal.isDraft
+                          : (rekapVal.isDraft
                               ? const LabChip.idle('Draft')
                               : const LabChip.info('Diajukan'))),
                 ),
-                Text(
-                  'Rekap Pertemuan 1–$activeMeeting • Pemrograman Mobile Kom C',
-                  style: labText(12, w: kMedium, c: ItlgColors.textSubtle),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: _filterPill(rekapCourse.name, () async {
+                    final i = await prakShowPicker(
+                      context,
+                      title: 'Pilih Praktikum',
+                      options: [for (final c in courses) c.name],
+                      selected: courses.indexWhere(
+                        (c) => c.id == rekapCourse.id,
+                      ),
+                    );
+                    if (i != null && mounted) {
+                      setState(() => _rekapCourseId = courses[i].id);
+                    }
+                  }),
                 ),
                 // 4-segment horizontal progress bar
                 Row(
@@ -194,8 +218,8 @@ class _AslabPenilaianPageState extends State<AslabPenilaianPage> {
                     ],
                   ],
                 ),
-                if (pemobVal.isRevisionRequested &&
-                    (pemobVal.revisionNote?.isNotEmpty ?? false)) ...[
+                if (rekapVal.isRevisionRequested &&
+                    (rekapVal.revisionNote?.isNotEmpty ?? false)) ...[
                   Container(
                     padding: const EdgeInsets.symmetric(
                         horizontal: 14, vertical: 12),
@@ -223,7 +247,7 @@ class _AslabPenilaianPageState extends State<AslabPenilaianPage> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                pemobVal.revisionNote!,
+                                rekapVal.revisionNote!,
                                 style: labText(12,
                                     w: kMedium, c: LabColors.blueDark),
                               ),
@@ -240,7 +264,7 @@ class _AslabPenilaianPageState extends State<AslabPenilaianPage> {
                     onTap: () async {
                       try {
                         await nilaiSync.resubmitValidation(
-                          'pemob',
+                          rekapCourse.id,
                           submittedBy: AuthController.instance.userName,
                         );
                       } on StateError catch (e) {
@@ -258,7 +282,7 @@ class _AslabPenilaianPageState extends State<AslabPenilaianPage> {
                       );
                     },
                   ),
-                ] else if (pemobVal.isDraft) ...[
+                ] else if (rekapVal.isDraft) ...[
                   LabPrimaryButton(
                     icon: 'send',
                     label: 'Ajukan Rekap ke Dosen',
@@ -266,7 +290,7 @@ class _AslabPenilaianPageState extends State<AslabPenilaianPage> {
                     onTap: () async {
                       try {
                         await nilaiSync.resubmitValidation(
-                          'pemob',
+                          rekapCourse.id,
                           submittedBy: AuthController.instance.userName,
                         );
                       } on StateError catch (e) {
@@ -286,6 +310,19 @@ class _AslabPenilaianPageState extends State<AslabPenilaianPage> {
                   ),
                 ],
               ],
+            ),
+            // Kartu Pintasan "Bobot Nilai Akhir"
+            NeuListItem(
+              leading: const NeuIconTile('chart_bar'),
+              title: 'Bobot Nilai Akhir',
+              subtitle: 
+                  '${rekapCourse.name}: ${nilaiSync.weightsFor(rekapCourse.id).summaryLabel}',
+              trailing: const LabIcon(
+                'chevron_right',
+                size: 16,
+                color: ItlgColors.primary,
+              ),
+              onTap: () => nav.bobotNilai(context, courseId: rekapCourse.id),
             ),
             // Kartu Pintasan "Sanggahan Nilai"
             NeuListItem(

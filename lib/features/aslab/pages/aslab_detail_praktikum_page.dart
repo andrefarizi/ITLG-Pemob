@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/services/exam_sync_service.dart';
+import '../../../core/services/nilai_sync_service.dart';
 import '../../../core/services/praktikum_sync_service.dart';
 import '../../../core/services/presensi_sync_service.dart';
 import '../../../core/widgets/itlg_ui.dart';
@@ -41,8 +42,9 @@ class _AslabDetailPraktikumPageState extends State<AslabDetailPraktikumPage> {
     final nav = widget.nav;
     final sync = PraktikumSyncService.instance;
     final examSync = ExamSyncService.instance;
+    final nilaiSync = NilaiSyncService.instance;
     return ListenableBuilder(
-      listenable: Listenable.merge([sync, examSync]),
+      listenable: Listenable.merge([sync, examSync, nilaiSync]),
       builder: (context, _) {
         final c = sync.aslabCourses.firstWhere(
           (x) => x.id == widget.course.id,
@@ -91,6 +93,19 @@ class _AslabDetailPraktikumPageState extends State<AslabDetailPraktikumPage> {
                   color: ItlgColors.primary,
                 ),
               ],
+            ),
+
+            // ── Pintasan Bobot Persentase Nilai ────────────────────────────
+            NeuListItem(
+              leading: const NeuIconTile('chart_bar'),
+              title: 'Bobot Nilai Akhir',
+              subtitle: nilaiSync.weightsFor(c.id).summaryLabel,
+              trailing: const LabIcon(
+                'chevron_right',
+                size: 16,
+                color: ItlgColors.primary,
+              ),
+              onTap: () => nav.bobotNilai(context, courseId: c.id),
             ),
 
             // ── Section Ujian (UTS & UAS) khusus Asisten Lab ───────────────
