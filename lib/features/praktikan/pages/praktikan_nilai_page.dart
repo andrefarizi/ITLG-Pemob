@@ -36,21 +36,20 @@ class PraktikanNilaiPage extends StatelessWidget {
               s +
               sync
                   .effectiveGradesForCourse(c, nim)
-                  .where((g) => g.score == null)
+                  .where((g) => g.score == null && g.submitted)
                   .length,
         );
-        final avgSum = courses.fold<double>(
-          0,
-          (s, c) =>
-              s +
-              (double.tryParse(
-                    sync.effectiveAverageForCourse(c, nim).replaceAll(',', '.'),
-                  ) ??
-                  0),
-        );
-        final avgText = courses.isEmpty
-            ? '0,0'
-            : (avgSum / courses.length).toStringAsFixed(1).replaceAll('.', ',');
+        final averages = [
+          for (final c in courses)
+            ?double.tryParse(
+              sync.effectiveAverageForCourse(c, nim).replaceAll(',', '.'),
+            ),
+        ];
+        final avgText = averages.isEmpty
+            ? '-'
+            : (averages.reduce((a, b) => a + b) / averages.length)
+                  .toStringAsFixed(1)
+                  .replaceAll('.', ',');
 
         return LabTabBody(
           children: [
@@ -148,7 +147,7 @@ class _GradeCard extends StatelessWidget {
     final nim = ProfilData.praktikan.idValue;
     final grades = sync.effectiveGradesForCourse(course, nim);
     final gradedCount = grades.where((g) => g.score != null).length;
-    final totalCount = grades.isEmpty ? 4 : grades.length;
+    final totalCount = grades.length;
     final avgLabel = sync.effectiveAverageForCourse(course, nim);
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
@@ -193,7 +192,9 @@ class _GradeCard extends StatelessWidget {
             NeuProgress(
               label: 'Dinilai',
               value: '$gradedCount / $totalCount',
-              fraction: (gradedCount / totalCount).clamp(0.0, 1.0),
+              fraction: totalCount == 0
+                  ? 0
+                  : (gradedCount / totalCount).clamp(0.0, 1.0),
               color: ItlgColors.primary,
             ),
           ],
