@@ -81,9 +81,21 @@ class DosenGrade {
   final String presensi;
   final String akhir;
   final String huruf;
+  final String kuis;
+  final String uts;
+  final String uas;
 
   const DosenGrade(
-      this.name, this.nim, this.tugas, this.presensi, this.akhir, this.huruf);
+    this.name,
+    this.nim,
+    this.tugas,
+    this.presensi,
+    this.akhir,
+    this.huruf, {
+    this.kuis = '-',
+    this.uts = '-',
+    this.uas = '-',
+  });
 
   bool get lulus => (int.tryParse(akhir) ?? 0) >= 60;
 }
@@ -313,42 +325,6 @@ class DosenStore {
     ),
   ];
 
-  /// Lima baris yang tampil di halaman Validasi Nilai Akhir.
-  final List<DosenGrade> previewGrades = const [
-    DosenGrade('Rina Novita', '231402045', '88', '100%', '90', 'A'),
-    DosenGrade('Dimas Saputra', '231402051', '82', '92%', '84', 'B+'),
-    DosenGrade('Maya Hutagalung', '231402063', '91', '100%', '93', 'A'),
-    DosenGrade('Yoga Siregar', '231402070', '76', '83%', '78', 'B'),
-    DosenGrade('Lia Nasution', '231402082', '85', '92%', '86', 'A-'),
-  ];
-
-  /// Seluruh 24 praktikan Kelas C (halaman Rekap Nilai Akhir).
-  final List<DosenGrade> grades = const [
-    DosenGrade('Ahmad Fauzi', '231402003', '84', '100%', '88', 'A'),
-    DosenGrade('Bella Sitompul', '231402007', '90', '100%', '91', 'A'),
-    DosenGrade('Citra Lestari', '231402011', '79', '92%', '81', 'B+'),
-    DosenGrade('Daniel Simanjuntak', '231402014', '85', '92%', '87', 'A-'),
-    DosenGrade('Elisa Purba', '231402018', '92', '100%', '94', 'A'),
-    DosenGrade('Fikri Ramadhan', '231402022', '74', '83%', '76', 'B'),
-    DosenGrade('Grace Hutapea', '231402025', '88', '100%', '89', 'A'),
-    DosenGrade('Hendra Ginting', '231402029', '81', '92%', '84', 'B+'),
-    DosenGrade('Indah Permata', '231402036', '86', '100%', '87', 'A-'),
-    DosenGrade('Joshua Sembiring', '231402040', '77', '83%', '79', 'B'),
-    DosenGrade('Rina Novita', '231402045', '88', '100%', '90', 'A'),
-    DosenGrade('Kevin Manurung', '231402048', '83', '92%', '84', 'B+'),
-    DosenGrade('Dimas Saputra', '231402051', '82', '92%', '84', 'B+'),
-    DosenGrade('Larasati Putri', '231402055', '89', '100%', '90', 'A'),
-    DosenGrade('Michael Tambunan', '231402059', '72', '75%', '74', 'B-'),
-    DosenGrade('Maya Hutagalung', '231402063', '91', '100%', '93', 'A'),
-    DosenGrade('Nadia Harahap', '231402066', '87', '92%', '88', 'A'),
-    DosenGrade('Yoga Siregar', '231402070', '76', '83%', '78', 'B'),
-    DosenGrade('Omar Lubis', '231402074', '80', '92%', '81', 'B+'),
-    DosenGrade('Putri Damanik', '231402078', '91', '100%', '92', 'A'),
-    DosenGrade('Lia Nasution', '231402082', '85', '92%', '86', 'A-'),
-    DosenGrade('Rafi Sinaga', '231402086', '52', '58%', '55', 'D'),
-    DosenGrade('Sarah Siahaan', '231402089', '84', '92%', '85', 'A-'),
-    DosenGrade('Teguh Situmorang', '231402094', '82', '92%', '85', 'A-'),
-  ];
 
   final List<DosenDownload> downloads = [
     const DosenDownload('September 2026', 'Rekap_PemMobile_C.xlsx',

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/services/exam_sync_service.dart';
 import '../../../core/services/nilai_sync_service.dart';
 import '../../../core/services/praktikum_sync_service.dart';
 import '../../../core/services/presensi_sync_service.dart';
@@ -61,13 +62,19 @@ class _DosenValidasiPageState extends State<DosenValidasiPage> {
           error: true);
       return;
     }
+    final problem = nilai.validationProblem(courseId);
+    if (problem != null) {
+      labToast(context, problem, error: true);
+      return;
+    }
+    final ungraded = nilai.ungradedCount(courseId);
     // Validasi mengunci nilai & tidak bisa dibatalkan dari aplikasi.
     final ok = await labShowConfirmDialog(
       context,
       icon: 'circle_check',
       title: 'Validasi Nilai Akhir?',
-      message: 'Nilai $kelasLabel akan dikunci dan tidak dapat diubah asisten '
-          'setelah divalidasi.',
+      message: 'Nilai $kelasLabel akan dikunci untuk asisten.'
+          '${ungraded > 0 ? ' Masih ada $ungraded pengumpulan belum dinilai.' : ''}',
       confirmLabel: 'Validasi',
     );
     if (!ok || !mounted) return;
@@ -86,142 +93,9 @@ class _DosenValidasiPageState extends State<DosenValidasiPage> {
       context,
       icon: 'circle_check',
       title: 'Nilai Tervalidasi',
-      message: 'Nilai akhir $kelasLabel berhasil disinkronkan ke '
-          'Portal Akademik.',
+      message: 'Nilai akhir $kelasLabel sudah dikunci dan bisa dilihat '
+          'praktikan.',
       button: 'Selesai',
-    );
-  }
-
-  /// Bottom sheet Rincian Nilai per Modul (Dosen).
-  void _showGradeDetail(
-    DosenGrade g,
-    String courseId,
-    String courseName,
-    String kelas,
-    List<DosenGrade> allGrades,
-  ) {
-    final rows = NilaiSyncService.instance.moduleBreakdownForStudent(
-      courseId: courseId,
-      nim: g.nim,
-      fallbackBase: int.tryParse(g.tugas),
-    );
-    ({String label, int score})? lowest;
-    for (final r in rows) {
-      if (r.finalScore != null &&
-          (lowest == null || r.finalScore! < lowest.score)) {
-        lowest = (label: r.label, score: r.finalScore!);
-      }
-    }
-    final hasAppeal =
-        NilaiSyncService.instance.pendingAppealForStudent(courseId, g.nim) !=
-            null;
-    final infoText = lowest != null
-        ? '${lowest.label} paling rendah (${lowest.score}).${hasAppeal ? ' Nilai tugas sedang dalam sanggahan.' : ' Nilai sudah disinkronkan dari penilaian asisten.'}'
-        : 'Rincian nilai per modul tersinkron otomatis.';
-
-    labShowCustomSheet<void>(
-      context,
-      title: 'Rincian Nilai • ${g.name}',
-      subtitle: '${g.nim} • $kelas • Nilai Akhir ${g.akhir} (${g.huruf})',
-      child: LabColumn(
-        gap: 14,
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(color: PrakNeu.recessed, borderRadius: BorderRadius.circular(14)),
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                        flex: 3,
-                        child: Text('Modul',
-                            style: labText(11,
-                                w: kBold, c: ItlgColors.textSubtle))),
-                    Expanded(
-                        flex: 2,
-                        child: Text('Tugas',
-                            textAlign: TextAlign.center,
-                            style: labText(11,
-                                w: kBold, c: ItlgColors.textSubtle))),
-                    Expanded(
-                        flex: 2,
-                        child: Text('Kuis',
-                            textAlign: TextAlign.center,
-                            style: labText(11,
-                                w: kBold, c: ItlgColors.textSubtle))),
-                    Expanded(
-                        flex: 2,
-                        child: Text('Hadir',
-                            textAlign: TextAlign.center,
-                            style: labText(11,
-                                w: kBold, c: ItlgColors.textSubtle))),
-                    Expanded(
-                        flex: 2,
-                        child: Text('Nilai',
-                            textAlign: TextAlign.right,
-                            style: labText(11,
-                                w: kBold, c: ItlgColors.textSubtle))),
-                  ],
-                ),
-                const Divider(height: 18, color: Color(0xFFE7E9EC)),
-                for (var i = 0; i < rows.length; i++) ...[
-                  if (i > 0)
-                    const Divider(height: 16, color: Color(0xFFECEEF1)),
-                  Row(
-                    children: [
-                      Expanded(
-                          flex: 3,
-                          child: Text(rows[i].label,
-                              style: labText(12, w: kSemiBold))),
-                      Expanded(
-                          flex: 2,
-                          child: Text(
-                              rows[i].tugasScore != null
-                                  ? '${rows[i].tugasScore}'
-                                  : '—',
-                              textAlign: TextAlign.center,
-                              style: labText(
-                                12,
-                                w: (rows[i].tugasScore ?? 100) < 75
-                                    ? kBold
-                                    : kMedium,
-                                c: (rows[i].tugasScore ?? 100) < 75
-                                    ? ItlgColors.primary
-                                    : ItlgColors.text,
-                              ))),
-                      Expanded(
-                          flex: 2,
-                          child: Text(
-                              rows[i].kuisScore != null
-                                  ? '${rows[i].kuisScore}'
-                                  : '—',
-                              textAlign: TextAlign.center,
-                              style: labText(12))),
-                      Expanded(
-                          flex: 2,
-                          child: Text(rows[i].hadir ? '✓' : 'Izin',
-                              textAlign: TextAlign.center,
-                              style: labText(12,
-                                  w: kSemiBold, c: ItlgColors.text))),
-                      Expanded(
-                          flex: 2,
-                          child: Text(
-                              rows[i].finalScore != null
-                                  ? '${rows[i].finalScore}'
-                                  : '—',
-                              textAlign: TextAlign.right,
-                              style: labText(12,
-                                  w: kBold, c: ItlgColors.primary))),
-                    ],
-                  ),
-                ],
-              ],
-            ),
-          ),
-          DosenInfoBox(icon: 'info', text: infoText),
-        ],
-      ),
     );
   }
 
@@ -233,14 +107,19 @@ class _DosenValidasiPageState extends State<DosenValidasiPage> {
     final presensiSync = PresensiSyncService.instance;
 
     return ListenableBuilder(
-      listenable: Listenable.merge([nilaiSync, praktikumSync, presensiSync]),
+      listenable: Listenable.merge([
+        nilaiSync,
+        praktikumSync,
+        presensiSync,
+        ExamSyncService.instance,
+      ]),
       builder: (context, _) {
         final courseId = nilaiSync.selectedCourseId;
         final course = praktikumSync.courseById(courseId);
         final valRec = nilaiSync.validationFor(courseId);
         final done = valRec.isValidated;
         final liveAll =
-            nilaiSync.liveDosenGrades(store.grades, courseId: courseId);
+            nilaiSync.liveDosenGrades(courseId);
         final livePreview = liveAll.take(5).toList();
         final summary = nilaiSync.summarizeGrades(liveAll);
         final othersCount = (liveAll.length - livePreview.length).clamp(0, 999);
@@ -360,10 +239,19 @@ class _DosenValidasiPageState extends State<DosenValidasiPage> {
                     ),
                   ],
                 ),
+                LabMeta(
+                  icon: 'chart_bar',
+                  text: 'Bobot: ${nilaiSync.weightsFor(courseId).summaryLabel}',
+                  maxLines: 2,
+                ),
                 DosenGradeTable(
                   grades: livePreview,
-                  onTapGrade: (g) => _showGradeDetail(
-                      g, courseId, course.name, course.kelas, liveAll),
+                  onTapGrade: (g) => dosenShowGradeDetail(
+                    context,
+                    grade: g,
+                    courseId: courseId,
+                    kelas: course.kelas,
+                  ),
                 ),
                 NeuOutlineButton(
                   icon: 'chevron_down',
@@ -384,13 +272,14 @@ class _DosenValidasiPageState extends State<DosenValidasiPage> {
             done
                 ? const DosenInfoBox(
                     icon: 'circle_check',
-                    text: 'Nilai akhir telah disinkronkan ke Portal Akademik dan '
-                        'tidak dapat diubah lagi oleh asisten.',
+                    text: 'Nilai akhir sudah disahkan dan tidak dapat diubah lagi '
+                        'oleh asisten.',
                   )
-                : const DosenInfoBox(
-                    icon: 'arrow_cycle',
-                    text: 'Setelah divalidasi, nilai akhir disinkronkan ke Portal '
-                        'Akademik dan tidak dapat diubah lagi oleh asisten.',
+                : DosenInfoBox(
+                    icon: 'info',
+                    text: nilaiSync.validationProblem(courseId) ??
+                        'Setelah divalidasi, nilai tampil ke praktikan dan '
+                            'asisten tidak bisa mengubahnya lagi.',
                   ),
             if (done)
               const DosenDisabledButton(
@@ -401,7 +290,7 @@ class _DosenValidasiPageState extends State<DosenValidasiPage> {
                 children: [
                   LabPrimaryButton(
                     icon: 'check',
-                    label: 'Validasi & Sinkronkan Nilai',
+                    label: 'Validasi Nilai',
                     large: true,
                     onTap: () => _validate(courseId, course.kelas),
                   ),

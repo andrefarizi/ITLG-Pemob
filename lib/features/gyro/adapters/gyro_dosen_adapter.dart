@@ -294,6 +294,14 @@ class GyroDosenAdapter extends GyroRoleAdapter {
         navigateLabel: 'Buka Validasi',
       );
     }
+    final problem = _nilai.validationProblem(c.id);
+    if (problem != null) {
+      return GyroReply(
+        '$problem (${c.name})',
+        navigate: () async => goTab(tabValidasi),
+        navigateLabel: 'Buka Validasi',
+      );
+    }
     return GyroReply(
       'Validasi nilai akhir ${c.name} (${c.kelas})? Nilai akan dikunci dan tidak bisa diubah asisten lagi.',
       pending: GyroPendingAction(
@@ -311,7 +319,7 @@ class GyroDosenAdapter extends GyroRoleAdapter {
           }
           store.validated = true;
           return GyroReply(
-            'Nilai ${c.name} sudah tervalidasi dan disinkronkan ke Portal Akademik.',
+            'Nilai ${c.name} sudah tervalidasi dan bisa dilihat praktikan.',
             happy: true,
             navigate: () async => goTab(tabValidasi),
             navigateLabel: 'Lihat Validasi',
