@@ -224,19 +224,18 @@ class GyroDrafts {
       'batal',
       'tidak ada praktikum',
     ]);
-    final jadwal =
-        libur ||
-        has([
-          'diundur',
-          'dimajukan',
-          'dipindah',
-          'pindah',
-          'jadwal',
-          'ruangan',
-          'jam',
-        ]);
+    final jadwal = has([
+      'diundur',
+      'dimajukan',
+      'dipindah',
+      'pindah',
+      'jadwal',
+      'ruangan',
+      'jam',
+    ]);
     final penting = has(['penting', 'wajib', 'segera', 'darurat', 'harap']);
-    final kategori = jadwal ? 0 : (penting ? 2 : 1);
+    // Libur hanya diumumkan; jadwal rutinnya tidak dipindah.
+    final kategori = libur ? 2 : (jadwal ? 0 : (penting ? 2 : 1));
     final judul = libur
         ? 'Praktikum Diliburkan'
         : jadwal

@@ -138,27 +138,33 @@ class _AslabBuatPengumumanPageState extends State<AslabBuatPengumumanPage> {
       labToast(context, 'Pilih praktikum yang jadwalnya diubah');
       return;
     }
-    final courseId = targetSched?.courseId;
-    final sched = _jadwalOptions[_jd];
+    final (_, start, end, label) = _jadwalOptions[_jd];
     setState(() => _sending = true);
     try {
-      await JadwalSyncService.instance.publishAnnouncementAndSchedule(
-        courseId: courseId,
-        scheduleId: targetSched?.id,
-        categoryIndex: _kat,
-        title: judul,
-        body: isi,
-        author: AuthController.instance.userName,
-        newDayIndex: _kat == 0 ? sched.$1 : null,
-        newStartTime: _kat == 0 ? sched.$2 : null,
-        newEndTime: _kat == 0 ? sched.$3 : null,
-        newScheduleLabel: _kat == 0 ? sched.$4 : null,
-        newRoom: _kat == 0 ? _ruang[_rg] : null,
-      );
+      if (_kat == 0) {
+        await JadwalSyncService.instance.requestScheduleChange(
+          scheduleId: targetSched!.id,
+          title: judul,
+          body: isi,
+          author: AuthController.instance.userName,
+          dateLabel: label.split(' • ').first,
+          startTime: start,
+          endTime: end,
+          room: _ruang[_rg],
+        );
+      } else {
+        await JadwalSyncService.instance.publishAnnouncement(
+          courseId: targetSched?.courseId,
+          important: _kat == 2,
+          title: judul,
+          body: isi,
+          author: AuthController.instance.userName,
+        );
+      }
     } on StateError catch (e) {
       if (mounted) {
         setState(() => _sending = false);
-        labToast(context, e.message);
+        labToast(context, e.message, error: true);
       }
       return;
     }
@@ -167,7 +173,7 @@ class _AslabBuatPengumumanPageState extends State<AslabBuatPengumumanPage> {
     labToast(
       context,
       _kat == 0
-          ? 'Jadwal diperbarui & pengumuman terkirim ke praktikan'
+          ? 'Permintaan dikirim ke laboran. Jadwal berubah setelah disetujui.'
           : 'Pengumuman terkirim ke praktikan',
     );
   }
@@ -186,7 +192,10 @@ class _AslabBuatPengumumanPageState extends State<AslabBuatPengumumanPage> {
               title: 'Buat Pengumuman',
             ),
             Text(
-              'Praktikan menerima notifikasi begitu pengumuman dikirim.',
+              _kat == 0
+                  ? 'Jadwal rutin berubah dan praktikan diberi tahu setelah '
+                        'laboran menyetujui ruangannya.'
+                  : 'Praktikan menerima notifikasi begitu pengumuman dikirim.',
               style: labText(12, c: ItlgColors.textMuted),
             ),
           ],
@@ -249,7 +258,7 @@ class _AslabBuatPengumumanPageState extends State<AslabBuatPengumumanPage> {
         ),
         LabPrimaryButton(
           icon: 'send',
-          label: 'Kirim Pengumuman',
+          label: _kat == 0 ? 'Ajukan ke Laboran' : 'Kirim Pengumuman',
           large: true,
           onTap: _kirim,
         ),

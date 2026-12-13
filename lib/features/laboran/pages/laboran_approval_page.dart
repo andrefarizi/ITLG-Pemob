@@ -43,7 +43,7 @@ class _LaboranApprovalPageState extends State<LaboranApprovalPage> {
     );
     if (!mounted) return;
     if (conflictError != null) {
-      labToast(context, conflictError);
+      labToast(context, conflictError, error: true);
       return;
     }
     await labShowResult(
