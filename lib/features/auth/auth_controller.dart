@@ -1,6 +1,11 @@
 import '../../core/services/exam_sync_service.dart';
+import '../../core/services/jadwal_sync_service.dart';
+import '../../core/services/lab_desk_sync_service.dart';
+import '../../core/services/nilai_sync_service.dart';
 import '../../core/services/notification_sync_service.dart';
+import '../../core/services/praktikum_sync_service.dart';
 import '../../core/services/presensi_sync_service.dart';
+import '../../core/services/shift_sync_service.dart';
 
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -84,8 +89,28 @@ class AuthController extends ChangeNotifier {
       debugPrint('[Auth] Ingat Saya: sesi tidak bisa dipulihkan');
       return false;
     }
+    await _loadServerData();
     _applyLogin(profile);
     return true;
+  }
+
+  /// Muat ulang semua data begitu sesi aktif. Data hanya terbaca setelah login,
+  /// jadi pemuatan saat aplikasi dibuka bisa kosong dan menyisakan data contoh.
+  /// Ditunggu paling lama 5 detik; sisanya lanjut di latar belakang.
+  Future<void> _loadServerData() async {
+    try {
+      await Future.wait([
+        PraktikumSyncService.instance.refreshFromBackend(),
+        PresensiSyncService.instance.refreshFromBackend(),
+        JadwalSyncService.instance.refreshFromBackend(),
+        NilaiSyncService.instance.refreshFromBackend(),
+        LabDeskSyncService.instance.refreshFromBackend(),
+        ShiftSyncService.instance.refreshFromBackend(),
+        ExamSyncService.instance.refreshFromBackend(),
+      ]).timeout(const Duration(seconds: 5));
+    } catch (e) {
+      debugPrint('[Auth] Data server belum lengkap saat masuk: $e');
+    }
   }
 
   void _applyLogin(UserProfile profile) {
@@ -96,7 +121,6 @@ class AuthController extends ChangeNotifier {
     _userName = profile.fullName;
     notifyListeners();
     NotificationSyncService.instance.onUserLogin();
-    ExamSyncService.instance.refreshFromBackend();
   }
 
   void setRole(UserRole role) {
@@ -130,6 +154,7 @@ class AuthController extends ChangeNotifier {
         _rememberedRole = null;
       }
       await _saveRemembered();
+      await _loadServerData();
       _applyLogin(result.profile!);
     }
 
