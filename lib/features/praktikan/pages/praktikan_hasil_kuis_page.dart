@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/services/nilai_sync_service.dart';
 import '../../../core/services/praktikum_sync_service.dart';
 import '../../../core/widgets/itlg_ui.dart';
 import '../../auth/auth_controller.dart';
 import '../../laboran/widgets/laboran_ui.dart';
 import '../praktikan_nav.dart';
 import '../praktikan_store.dart';
+import '../widgets/praktikan_timed_attempt.dart';
 import '../widgets/praktikan_ui.dart';
 
 /// Halaman Hasil Kuis Praktikan.
@@ -32,7 +34,7 @@ class _PraktikanHasilKuisPageState extends State<PraktikanHasilKuisPage> {
   void _showPembahasanSheet({
     required String kuisTitle,
     required List<PrakQuestion> questions,
-    required KuisAttemptRecord? attempt,
+    required KuisAttemptRecord attempt,
     required int score,
     required int correct,
   }) {
@@ -49,19 +51,12 @@ class _PraktikanHasilKuisPageState extends State<PraktikanHasilKuisPage> {
           for (var i = 0; i < total; i++)
             () {
               final q = questions[i];
-              final keyLetter =
-                  _letters[q.answer.clamp(0, _letters.length - 1)];
-              final picked = attempt?.answers[i];
-              final isOk = attempt != null
-                  ? (picked != null && picked == q.answer)
-                  : i < correct;
-              final ansSub = attempt != null
-                  ? (picked == null
-                        ? 'Tidak dijawab • Kunci $keyLetter'
-                        : 'Jawaban ${_letters[picked.clamp(0, _letters.length - 1)]} • Kunci $keyLetter')
-                  : (isOk
-                        ? 'Jawaban $keyLetter • Kunci $keyLetter'
-                        : 'Jawaban ${_letters[(q.answer + 1) % _letters.length]} • Kunci $keyLetter');
+              final keyLetter = q.hasKey ? _letters[q.answer] : '-';
+              final picked = attempt.answers[i];
+              final isOk = picked != null && picked == q.answer;
+              final ansSub = picked == null
+                  ? 'Tidak dijawab • Kunci $keyLetter'
+                  : 'Jawaban ${_letters[picked.clamp(0, _letters.length - 1)]} • Kunci $keyLetter';
               return NeuListItem(
                 flat: true,
                 leading: Container(
@@ -103,46 +98,48 @@ class _PraktikanHasilKuisPageState extends State<PraktikanHasilKuisPage> {
     final sync = PraktikumSyncService.instance;
     final c = widget.course ?? sync.courses.first;
     final mNum = widget.meeting?.number ?? 4;
-    final questions = sync.questionsForCourse(c.id);
+    final questions = sync.questionsForMeeting(c.id, mNum);
     final attempt = sync.quizAttemptFor(
       c.id,
       mNum,
       AuthController.instance.userIdentifier,
     );
 
+    if (attempt == null) {
+      return NeuSubPage(
+        onLogoTap: widget.nav.home,
+        children: const [
+          LabTitle(
+            title: 'Hasil Kuis',
+            subtitle: 'Kamu belum mengerjakan kuis pertemuan ini.',
+          ),
+        ],
+      );
+    }
+
     final review = <(String, bool)>[];
-    if (attempt != null) {
-      for (var i = 0; i < questions.length; i++) {
-        final q = questions[i];
-        final picked = attempt.answers[i];
-        final isCorrect = picked == q.answer;
-        final correctOpt = '${_letters[q.answer]} • ${q.options[q.answer]}';
-        if (picked == null) {
-          review.add(('Belum dijawab • Jawaban benar: $correctOpt', false));
-        } else if (isCorrect) {
-          review.add((
-            'Jawaban anda: ${_letters[picked]} • ${q.options[picked]}',
-            true,
-          ));
-        } else {
-          review.add((
-            'Jawaban anda: ${_letters[picked]} • Jawaban benar: $correctOpt',
-            false,
-          ));
-        }
-      }
-    } else {
-      for (var i = 0; i < questions.length; i++) {
-        final q = questions[i];
-        final correctOpt = '${_letters[q.answer]} • ${q.options[q.answer]}';
-        review.add(('Jawaban anda: $correctOpt', true));
+    for (var i = 0; i < questions.length; i++) {
+      final q = questions[i];
+      final picked = attempt.answers[i];
+      if (picked == null) {
+        review.add(('Belum dijawab • Jawaban benar: ${q.keyLabel}', false));
+      } else if (picked == q.answer) {
+        review.add((
+          'Jawaban anda: ${_letters[picked]} • ${q.options[picked]}',
+          true,
+        ));
+      } else {
+        review.add((
+          'Jawaban anda: ${_letters[picked]} • Jawaban benar: ${q.keyLabel}',
+          false,
+        ));
       }
     }
 
-    final score = attempt?.score ?? 80;
-    final correct = attempt?.correctCount ?? 8;
-    final wrong = attempt?.wrongCount ?? 2;
-    final timeStr = prakClock(attempt?.durationSeconds ?? (5 * 60 + 28));
+    final score = attempt.score;
+    final correct = attempt.correctCount;
+    final wrong = attempt.wrongCount;
+    final timeStr = prakClock(attempt.durationSeconds);
     final shown = review.length < 4 ? review.length : 4;
     final kuisTitle = (widget.meeting?.kuisTitle.isNotEmpty ?? false)
         ? widget.meeting!.kuisTitle
@@ -188,6 +185,12 @@ class _PraktikanHasilKuisPageState extends State<PraktikanHasilKuisPage> {
             ],
           ),
         ),
+        if (attempt.violationCount > 0 || attempt.autoSubmittedByViolation)
+          AttemptViolationResultNotice(
+            attemptLabel: 'Kuis',
+            violationCount: attempt.violationCount,
+            autoSubmittedByViolation: attempt.autoSubmittedByViolation,
+          ),
         NeuCard(
           children: [
             PrakSpaceRow(
@@ -239,11 +242,17 @@ class _PraktikanHasilKuisPageState extends State<PraktikanHasilKuisPage> {
             ),
           ],
         ),
-        const PrakNotice.info(
-          icon: 'info',
-          text:
-              'Nilai pre-test tidak memengaruhi nilai akhir, hanya untuk '
-              'mengukur kesiapan sebelum praktikum.',
+        ListenableBuilder(
+          listenable: NilaiSyncService.instance,
+          builder: (_, __) {
+            final bobot = NilaiSyncService.instance.weightsFor(c.id).kuis;
+            return PrakNotice.info(
+              icon: 'info',
+              text: bobot > 0
+                  ? 'Rata-rata kuis bernilai $bobot% dari nilai akhir.'
+                  : 'Nilai kuis tidak masuk ke nilai akhir.',
+            );
+          },
         ),
         LabPrimaryButton(
           icon: 'book_open',

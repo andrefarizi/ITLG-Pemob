@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/services/exam_sync_service.dart';
 import '../../../core/services/nilai_sync_service.dart';
 import '../../../core/services/praktikum_sync_service.dart';
+import '../../../core/services/presensi_sync_service.dart';
 import '../../../core/widgets/itlg_ui.dart';
 import '../../laboran/widgets/laboran_ui.dart';
 import '../../shared/profil_data.dart';
@@ -31,7 +33,7 @@ class _PraktikanDetailNilaiPageState extends State<PraktikanDetailNilaiPage> {
 
   bool _match(PrakGrade g) {
     if (_tab == 1) return g.score != null;
-    if (_tab == 2) return g.score == null;
+    if (_tab == 2) return g.score == null && g.submitted;
     return true;
   }
 
@@ -41,11 +43,22 @@ class _PraktikanDetailNilaiPageState extends State<PraktikanDetailNilaiPage> {
     final nilaiSync = NilaiSyncService.instance;
     final nim = ProfilData.praktikan.idValue;
     return ListenableBuilder(
-      listenable: Listenable.merge([sync, nilaiSync]),
+      listenable: Listenable.merge([
+        sync,
+        nilaiSync,
+        PresensiSyncService.instance,
+        ExamSyncService.instance,
+      ]),
       builder: (context, _) {
         final c = sync.courseById(widget.course.id);
         final validated = nilaiSync.isCourseValidated(c.id);
-        final allGrades = sync.effectiveGradesForCourse(c, nim);
+        final allGrades = sync.effectiveGradesForCourse(
+          c,
+          nim,
+          now: nilaiSync.rekapAt(c.id),
+        );
+        final finalGrade = nilaiSync.finalGradeFor(c.id, nim);
+        final weights = nilaiSync.weightsFor(c.id);
         final graded = allGrades.where((g) => g.score != null).length;
         final items = allGrades.where(_match).toList();
         final avgLabel = sync.effectiveAverageForCourse(c, nim);
@@ -85,7 +98,7 @@ class _PraktikanDetailNilaiPageState extends State<PraktikanDetailNilaiPage> {
                   child: Column(
                     children: [
                       Text(
-                        'Nilai Rata-rata',
+                        'Rata-rata Nilai Tugas',
                         style: labText(12, c: ItlgColors.textSubtle),
                       ),
                       const SizedBox(height: 4),
@@ -104,7 +117,7 @@ class _PraktikanDetailNilaiPageState extends State<PraktikanDetailNilaiPage> {
                     NeuStat(
                       icon: 'trophy',
                       label: 'Akumulasi Nilai',
-                      value: graded > 0 ? akumulasiText : c.akumulasi,
+                      value: graded > 0 ? akumulasiText : '-',
                     ),
                     NeuStat(
                       icon: 'clipboard',
@@ -112,6 +125,79 @@ class _PraktikanDetailNilaiPageState extends State<PraktikanDetailNilaiPage> {
                       value: '$graded / 12',
                     ),
                   ],
+                ),
+              ],
+            ),
+            NeuCard(
+              children: [
+                PrakSpaceRow(
+                  left: const LabSectionTitle(
+                    icon: 'trophy',
+                    text: 'Nilai Akhir',
+                  ),
+                  right: validated
+                      ? const LabChip.live('Tervalidasi')
+                      : const LabChip.warn('Belum Divalidasi'),
+                ),
+                if (!validated || finalGrade.akhir == null)
+                  Text(
+                    validated
+                        ? 'Belum ada tugas, kuis, UTS, atau UAS yang dinilai.'
+                        : 'Nilai akhir tampil setelah divalidasi dosen.',
+                    style: labText(12, c: ItlgColors.textMuted),
+                  )
+                else ...[
+                  PrakBigScore(
+                    '${finalGrade.akhir} '
+                    '(${NilaiSyncService.letterForScore(finalGrade.akhir!)})',
+                  ),
+                  NeuStatRow(
+                    stats: [
+                      NeuStat(
+                        icon: 'clipboard',
+                        label: 'Tugas (${weights.tugas}%)',
+                        value: finalGrade.tugas == null
+                            ? '-'
+                            : '${finalGrade.tugas} (${finalGrade.tugasCount} tugas)',
+                      ),
+                      NeuStat(
+                        icon: 'question',
+                        label: 'Kuis (${weights.kuis}%)',
+                        value: finalGrade.kuis == null
+                            ? '-'
+                            : '${finalGrade.kuis} (${finalGrade.kuisCount} kuis)',
+                      ),
+                    ],
+                  ),
+                  NeuStatRow(
+                    stats: [
+                      NeuStat(
+                        icon: 'trophy',
+                        label: 'UTS (${weights.uts}%)',
+                        value: '${finalGrade.uts ?? '-'}',
+                      ),
+                      NeuStat(
+                        icon: 'book_open',
+                        label: 'UAS (${weights.uas}%)',
+                        value: '${finalGrade.uas ?? '-'}',
+                      ),
+                    ],
+                  ),
+                  NeuStatRow(
+                    stats: [
+                      NeuStat(
+                        icon: 'check',
+                        label: 'Presensi (${weights.presensi}%)',
+                        value: finalGrade.presensi == null
+                            ? 'Izin'
+                            : '${finalGrade.presensi}%',
+                      ),
+                    ],
+                  ),
+                ],
+                Text(
+                  nilaiSync.formulaLabelFor(c.id),
+                  style: labText(11, c: ItlgColors.textSubtle),
                 ),
               ],
             ),
@@ -132,9 +218,7 @@ class _PraktikanDetailNilaiPageState extends State<PraktikanDetailNilaiPage> {
                             ? 'Nilai Tervalidasi'
                             : (appeal == null
                                   ? 'Sanggah Nilai'
-                                  : (appeal.status == 'resolved'
-                                        ? 'Sanggahan Selesai'
-                                        : 'Sanggahan Diajukan'));
+                                  : 'Sanggahan ${appeal.statusLabel}');
                         return _GradeCard(
                           grade: g,
                           asisten: c.asisten,
@@ -174,7 +258,11 @@ class _GradeCard extends StatelessWidget {
         PrakSpaceRow(
           left: LabMeta(icon: 'calendar', text: grade.date),
           right: waiting
-              ? const LabChip.warn('Menunggu Penilaian')
+              ? (grade.submitted
+                    ? const LabChip.warn('Menunggu Penilaian')
+                    : LabChip.danger(
+                        grade.missed ? 'Terlewat' : 'Belum Dikumpulkan',
+                      ))
               : const LabChip.live('Sudah Dinilai'),
         ),
         Row(
@@ -199,11 +287,13 @@ class _GradeCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  waiting ? '–' : grade.score!,
+                  grade.score ?? (grade.missed ? '0' : '–'),
                   style: labText(
                     22,
                     w: kBold,
-                    c: waiting ? LabColors.divider : ItlgColors.primary,
+                    c: waiting && !grade.missed
+                        ? LabColors.divider
+                        : ItlgColors.primary,
                   ),
                 ),
                 Text(
@@ -222,8 +312,12 @@ class _GradeCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Nilai dan feedback akan muncul setelah asisten selesai '
-                    'memeriksa.',
+                    grade.submitted
+                        ? 'Nilai dan feedback akan muncul setelah asisten '
+                              'selesai memeriksa.'
+                        : grade.missed
+                        ? 'Lewat batas waktu, dihitung 0 di nilai akhir.'
+                        : 'Tugas modul ini belum kamu kumpulkan.',
                     style: labText(12, c: ItlgColors.textMuted),
                   ),
                 ),

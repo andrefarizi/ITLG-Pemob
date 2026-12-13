@@ -193,6 +193,7 @@ class NeuSubPage extends StatelessWidget {
   final VoidCallback? onLogoTap;
   final double gap;
   final VoidCallback? onBack;
+  final bool examGuard;
 
   const NeuSubPage({
     super.key,
@@ -200,6 +201,7 @@ class NeuSubPage extends StatelessWidget {
     this.onLogoTap,
     this.gap = kLabSectionGap,
     this.onBack,
+    this.examGuard = false,
   });
 
   @override
@@ -208,6 +210,7 @@ class NeuSubPage extends StatelessWidget {
       onLogoTap: onLogoTap,
       gap: gap,
       onBack: onBack,
+      examGuard: examGuard,
       children: children,
     );
   }

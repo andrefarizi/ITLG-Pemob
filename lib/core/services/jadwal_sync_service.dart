@@ -5,6 +5,7 @@ import '../../features/laboran/laboran_store.dart';
 import '../../features/praktikan/praktikan_store.dart';
 import 'device_calendar_service.dart';
 import 'notification_sync_service.dart';
+import 'shift_sync_service.dart';
 import 'supabase_service.dart';
 
 /// Data jadwal praktikum mingguan yang tersinkron ke Supabase & Kalender HP.
@@ -187,6 +188,9 @@ class RoomBookingRecord {
   String? rejectionNote;
   final DateTime createdAt;
 
+  /// Jadwal rutin yang dipindah ke [labName]/[dateLabel] bila disetujui.
+  final String? scheduleId;
+
   RoomBookingRecord({
     required this.id,
     required this.tag,
@@ -200,6 +204,7 @@ class RoomBookingRecord {
     required this.reason,
     this.status = RoomStatus.menunggu,
     this.rejectionNote,
+    this.scheduleId,
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime.now();
 
@@ -254,6 +259,7 @@ class RoomBookingRecord {
       reason: (json['reason'] ?? '').toString(),
       status: parseStatus(json['status'] as String?),
       rejectionNote: json['rejection_note'] as String?,
+      scheduleId: json['schedule_id'] as String?,
       createdAt: json['created_at'] != null
           ? (DateTime.tryParse(json['created_at'].toString()) ?? DateTime.now())
           : DateTime.now(),
@@ -620,177 +626,152 @@ class JadwalSyncService extends ChangeNotifier {
     }
   }
 
-  /// Kirim pengumuman dari Aslab; bila kategori == 0 (Perubahan Jadwal)
-  Future<void> publishAnnouncementAndSchedule({
-    required String? courseId,
-    String? scheduleId,
-    required int categoryIndex, // 0 Perubahan Jadwal, 1 Umum, 2 Penting
+  /// Ajukan pemindahan jadwal rutin. Jadwal baru berlaku dan praktikan diberi
+  /// tahu setelah laboran menyetujui ruangannya.
+  Future<void> requestScheduleChange({
+    required String scheduleId,
     required String title,
     required String body,
     required String author,
-    int? newDayIndex,
-    String? newStartTime,
-    String? newEndTime,
-    String? newScheduleLabel,
-    String? newRoom,
+    required String dateLabel, // "Sel, 15 Des 2026"
+    required String startTime,
+    required String endTime,
+    required String room,
   }) async {
+    if (_schedules.every((s) => s.id != scheduleId)) {
+      throw StateError('Jadwal tidak ditemukan. Muat ulang lalu coba lagi.');
+    }
     final now = DateTime.now();
-    const dayShorts = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
-    String? oldScheduleLabel;
+    final parts = author.trim().split(RegExp(r'\s+'));
+    final request = RoomBookingRecord(
+      id: 'room-req-${now.millisecondsSinceEpoch}',
+      tag: 'Pindah Jadwal',
+      labName: room,
+      title: title,
+      dateLabel: dateLabel,
+      timeRange: '$startTime–$endTime',
+      initials: parts.length >= 2
+          ? '${parts[0][0]}${parts[1][0]}'.toUpperCase()
+          : (author.isNotEmpty ? author[0].toUpperCase() : 'AS'),
+      requesterName: author,
+      reason: body,
+      scheduleId: scheduleId,
+      createdAt: now,
+    );
+    final conflict = checkRoomConflict(request);
+    if (conflict != null) throw StateError(conflict);
 
-    if (categoryIndex == 0 && courseId != null && newDayIndex != null) {
-      final idx = scheduleId != null
-          ? _schedules.indexWhere((s) => s.id == scheduleId)
-          : _schedules.indexWhere((s) => s.courseId == courseId);
-      if (idx != -1) {
-        final old = _schedules[idx];
-        // Cek bentrok sebelum mengubah apa pun.
-        final newDay = dayShorts[newDayIndex.clamp(0, 5)].toLowerCase();
-        final room = (newRoom ?? old.room).trim().toLowerCase();
-        final start = (newStartTime ?? old.startTime).trim();
-        for (final s in _schedules) {
-          if (s.id == old.id) continue;
-          if (s.room.trim().toLowerCase() == room &&
-              s.dayShort.trim().toLowerCase() == newDay &&
-              s.startTime.trim() == start) {
-            throw StateError(
-                'Bentrok dengan jadwal rutin ${s.courseName} di ${s.room} (${s.startTime}–${s.endTime})');
-          }
-        }
-        final dateOnly = (newScheduleLabel ?? '').split('•').first.trim().toLowerCase();
-        for (final r in _roomRequests) {
-          if (r.status != RoomStatus.disetujui) continue;
-          if (r.labName.trim().toLowerCase() == room &&
-              r.dateLabel.trim().toLowerCase() == dateOnly &&
-              r.timeRange.split(RegExp(r'[–-]')).first.trim() == start) {
-            throw StateError(
-                'Bentrok dengan peminjaman disetujui: ${r.title} (${r.timeRange})');
-          }
-        }
-        oldScheduleLabel = '${old.dayShort} • ${old.startTime}';
-        final updated = old.copyWith(
-          dayIndex: newDayIndex.clamp(0, 5),
-          dayShort: dayShorts[newDayIndex.clamp(0, 5)],
-          startTime: newStartTime ?? old.startTime,
-          endTime: newEndTime ?? old.endTime,
-          room: newRoom ?? old.room,
-          updatedAt: now,
-        );
-        _schedules[idx] = updated;
-
-        final client = SupabaseService.instance.client;
-        if (client != null) {
-          try {
-            await client.from('praktikum_schedules').upsert(
-              {
-                'id': updated.id,
-                'course_id': updated.courseId,
-                'course_name': updated.courseName,
-                'kelas': updated.kelas,
-                'day_index': updated.dayIndex,
-                'day_short': updated.dayShort,
-                'start_time': updated.startTime,
-                'end_time': updated.endTime,
-                'room': updated.room,
-                'asisten': updated.asisten,
-                'week_number': updated.weekNumber,
-                'updated_at': now.toUtc().toIso8601String(),
-              },
-              onConflict: 'id',
-            );
-            _backendAvailable = true;
-          } catch (e) {
-            debugPrint('[JadwalSync] update schedule error: $e');
-            _schedules[idx] = old;
-            notifyListeners();
-            throw StateError(
-                'Jadwal gagal diperbarui. Periksa koneksi lalu coba lagi.');
-          }
-        }
+    final client = SupabaseService.instance.client;
+    if (client != null) {
+      try {
+        await client.from('room_booking_requests').insert({
+          'id': request.id,
+          'tag': request.tag,
+          'lab_name': request.labName,
+          'title': request.title,
+          'date_label': request.dateLabel,
+          'time_range': request.timeRange,
+          'requester_initials': request.initials,
+          'requester_name': request.requesterName,
+          'requester_role': request.requesterRole,
+          'reason': request.reason,
+          'schedule_id': request.scheduleId,
+          'status': 'menunggu',
+          'created_at': now.toUtc().toIso8601String(),
+          'updated_at': now.toUtc().toIso8601String(),
+        });
+        _backendAvailable = true;
+      } catch (e) {
+        debugPrint('[JadwalSync] requestScheduleChange error: $e');
+        throw StateError(
+            'Permintaan jadwal gagal dikirim. Periksa koneksi lalu coba lagi.');
       }
     }
+    _roomRequests.insert(0, request);
+    notifyListeners();
 
-    final tag = const ['Perubahan Jadwal', 'Umum', 'Penting'][categoryIndex];
+    NotificationSyncService.instance.push(
+      role: 'laboran',
+      icon: 'calendar',
+      title: 'Permintaan Peminjaman Ruangan',
+      body: '$author • $room ($dateLabel, ${request.timeRange})',
+      targetKey: 'ruangan',
+      important: true,
+    );
+  }
+
+  /// Terapkan permintaan yang disetujui ke jadwal di HP ini. Di server, trigger
+  /// itlg_terapkan_jadwal melakukan hal yang sama.
+  void _applyApprovedChange(RoomBookingRecord request) {
+    final i = _schedules.indexWhere((s) => s.id == request.scheduleId);
+    if (i == -1) return;
+    final old = _schedules[i];
+    final day = request.dateLabel.split(',').first.trim();
+    final time = request.timeRange.split(RegExp(r'[–-]'));
+    final dayIndex = _dayShorts.indexOf(day);
+    if (dayIndex == -1 || time.length < 2) return;
+    final now = DateTime.now();
+    _schedules[i] = old.copyWith(
+      dayIndex: dayIndex,
+      dayShort: day,
+      startTime: time[0].trim(),
+      endTime: time[1].trim(),
+      room: request.labName,
+      updatedAt: now,
+    );
+    ShiftSyncService.instance.moveSession(
+      courseName: old.courseName,
+      fromDayIndex: old.dayIndex,
+      fromStart: old.startTime,
+      toDayIndex: dayIndex,
+      toDateLabel: request.dateLabel,
+      toTimeRange: '${time[0].trim()}–${time[1].trim()} WIB',
+      toRoom: request.labName,
+    );
+    _announcements.insert(
+      0,
+      AnnouncementRecord(
+        id: 'local-${now.millisecondsSinceEpoch}',
+        courseId: old.courseId,
+        category: 1,
+        tag: 'Perubahan Jadwal',
+        tagRed: true,
+        title: request.title,
+        body: request.reason,
+        author: '${request.requesterName} • Asisten Lab',
+        oldSchedule: '${old.dayShort} • ${old.startTime}',
+        newSchedule: '${request.dateLabel} • ${request.timeRange}',
+        room: request.labName,
+        createdAt: now,
+      ),
+    );
+  }
+
+  static const _dayShorts = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+
+  /// Kirim pengumuman (bukan perubahan jadwal) dari Aslab ke praktikan.
+  Future<void> publishAnnouncement({
+    required String? courseId,
+    required bool important,
+    required String title,
+    required String body,
+    required String author,
+  }) async {
+    final now = DateTime.now();
+    final tag = important ? 'Penting' : 'Umum';
     final ann = AnnouncementRecord(
       id: 'local-${now.millisecondsSinceEpoch}',
       courseId: courseId,
-      category: categoryIndex + 1,
+      category: important ? 3 : 2,
       tag: tag,
-      tagRed: categoryIndex != 1,
+      tagRed: important,
       title: title,
       body: body,
       author: '$author • Asisten Lab',
-      oldSchedule: oldScheduleLabel,
-      newSchedule: categoryIndex == 0 ? newScheduleLabel : null,
-      room: categoryIndex == 0 ? newRoom : null,
       createdAt: now,
     );
     _announcements.insert(0, ann);
     notifyListeners();
-
-    if (categoryIndex == 0 && newRoom != null) {
-      final parts = author.trim().split(RegExp(r'\s+'));
-      final initials = parts.length >= 2
-          ? '${parts[0][0]}${parts[1][0]}'.toUpperCase()
-          : (author.isNotEmpty ? author.substring(0, 1).toUpperCase() : 'AS');
-      final schedParts = (newScheduleLabel ?? 'Kam, 01 Okt 2026 • 13:00–14:40')
-          .split('•');
-      final dateLbl = schedParts.first.trim();
-      final timeLbl =
-          schedParts.length > 1 ? schedParts.last.trim() : '13:00–14:40';
-      final roomReq = RoomBookingRecord(
-        id: 'room-req-${now.millisecondsSinceEpoch}',
-        tag: 'Praktikum Pengganti',
-        labName: newRoom,
-        title: title,
-        dateLabel: dateLbl,
-        timeRange: timeLbl,
-        initials: initials,
-        requesterName: author,
-        requesterRole: 'Asisten Lab',
-        reason: body.isNotEmpty
-            ? body
-            : 'Perubahan jadwal praktikum oleh asisten.',
-      );
-      _roomRequests.insert(0, roomReq);
-      notifyListeners();
-
-      final client = SupabaseService.instance.client;
-      if (client != null) {
-        try {
-          await client.from('room_booking_requests').insert({
-            'id': roomReq.id,
-            'tag': roomReq.tag,
-            'lab_name': roomReq.labName,
-            'title': roomReq.title,
-            'date_label': roomReq.dateLabel,
-            'time_range': roomReq.timeRange,
-            'requester_initials': roomReq.initials,
-            'requester_name': roomReq.requesterName,
-            'requester_role': roomReq.requesterRole,
-            'reason': roomReq.reason,
-            'status': 'menunggu',
-            'created_at': now.toUtc().toIso8601String(),
-            'updated_at': now.toUtc().toIso8601String(),
-          });
-        } catch (e) {
-          debugPrint('[JadwalSync] insert room request error: $e');
-          _roomRequests.remove(roomReq);
-          notifyListeners();
-          throw StateError(
-              'Permintaan ruangan gagal dikirim. Periksa koneksi lalu coba lagi.');
-        }
-      }
-
-      NotificationSyncService.instance.push(
-        role: 'laboran',
-        icon: 'calendar',
-        title: 'Permintaan Peminjaman Ruangan',
-        body: '$author • $newRoom ($dateLbl, $timeLbl)',
-        targetKey: 'ruangan',
-        important: true,
-      );
-    }
 
     final client = SupabaseService.instance.client;
     if (client != null) {
@@ -803,9 +784,6 @@ class JadwalSyncService extends ChangeNotifier {
           'title': ann.title,
           'body': ann.body,
           'author': ann.author,
-          'old_schedule': ann.oldSchedule,
-          'new_schedule': ann.newSchedule,
-          'room': ann.room,
           'created_at': now.toUtc().toIso8601String(),
         });
         _backendAvailable = true;
@@ -822,22 +800,11 @@ class JadwalSyncService extends ChangeNotifier {
       role: 'praktikan',
       icon: 'bullhorn_outline',
       title: '$tag: $title',
-      body: body.isNotEmpty
-          ? body
-          : (newScheduleLabel != null
-              ? 'Jadwal baru: $newScheduleLabel di ${newRoom ?? 'Lab'}'
-              : 'Pengumuman baru dari $author'),
+      body: body,
       targetKey: 'pengumuman',
       courseId: courseId,
-      important: categoryIndex != 1,
+      important: important,
     );
-
-    // Jika perubahan jadwal, perbarui juga kalender perangkat bila izin sudah aktif
-    if (categoryIndex == 0 &&
-        await DeviceCalendarService.instance.hasPermission()) {
-      await DeviceCalendarService.instance
-          .syncSchedules(_schedules, askPermission: false);
-    }
   }
 
   /// Cek bentrok jadwal peminjaman ruangan.
@@ -863,7 +830,9 @@ class JadwalSyncService extends ChangeNotifier {
 
     for (final s in _schedules) {
       // Jadwal yang dipindah oleh permintaan ini sendiri
-      if (reqCreated != null &&
+      if (s.id == req.scheduleId) continue;
+      if (req.scheduleId == null &&
+          reqCreated != null &&
           s.updatedAt.difference(reqCreated).inSeconds.abs() < 120) {
         continue;
       }
@@ -938,9 +907,29 @@ class JadwalSyncService extends ChangeNotifier {
 
     target.status = status;
     target.rejectionNote = note;
-    notifyListeners();
-
     final approved = status == RoomStatus.disetujui;
+    final moved = approved
+        ? _schedules.where((s) => s.id == target!.scheduleId).firstOrNull
+        : null;
+    if (moved != null) _applyApprovedChange(target);
+    notifyListeners();
+    if (moved != null) {
+      NotificationSyncService.instance.push(
+        role: 'praktikan',
+        icon: 'bullhorn_outline',
+        title: 'Perubahan Jadwal: ${target.title}',
+        body:
+            '${moved.courseName} (${moved.sessionShort}) pindah ke ${target.dateLabel}, ${target.timeRange} di ${target.labName}.',
+        targetKey: 'pengumuman',
+        courseId: moved.courseId,
+        important: true,
+      );
+      if (await DeviceCalendarService.instance.hasPermission()) {
+        await DeviceCalendarService.instance
+            .syncSchedules(_schedules, askPermission: false);
+      }
+    }
+
     final notePart = (!approved &&
             target.rejectionNote != null &&
             target.rejectionNote!.isNotEmpty)

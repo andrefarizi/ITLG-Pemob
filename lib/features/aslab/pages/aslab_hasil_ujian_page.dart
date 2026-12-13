@@ -6,6 +6,7 @@ import '../../../core/services/presensi_sync_service.dart';
 import '../../../core/widgets/itlg_ui.dart';
 import '../../laboran/widgets/laboran_ui.dart';
 import '../../praktikan/widgets/list_filter.dart';
+import '../../praktikan/widgets/praktikan_timed_attempt.dart';
 import '../../praktikan/widgets/praktikan_ui.dart';
 import '../../shared/lab_actions.dart';
 import '../aslab_nav.dart';
@@ -131,6 +132,12 @@ class _AslabHasilUjianPageState extends State<AslabHasilUjianPage> {
       child: LabColumn(
         gap: 8,
         children: [
+          if (sub.violationCount > 0 || sub.autoSubmittedByViolation)
+            AttemptViolationResultNotice(
+              attemptLabel: exam.kind.shortLabel,
+              violationCount: sub.violationCount,
+              autoSubmittedByViolation: sub.autoSubmittedByViolation,
+            ),
           for (var idx = 0; idx < total; idx++)
             () {
               final q = exam.questions[idx];
@@ -192,7 +199,9 @@ class _AslabHasilUjianPageState extends State<AslabHasilUjianPage> {
         final totalStudents = PresensiSyncService.instance.knownStudentCount(
           course.id,
         );
-        final denom = totalStudents > 0 ? totalStudents : 24;
+        final denom = totalStudents > allSubs.length
+            ? totalStudents
+            : allSubs.length;
         final q = _query.trim().toLowerCase();
 
         final filtered = allSubs.where((s) {
@@ -290,7 +299,7 @@ class _AslabHasilUjianPageState extends State<AslabHasilUjianPage> {
                       ? [
                           NeuStat(
                             icon: 'file',
-                            label: 'Mengerjakan',
+                            label: 'Peserta',
                             value: '${allSubs.length} / $denom',
                           ),
                           NeuStat(
@@ -408,6 +417,12 @@ class _AslabHasilUjianPageState extends State<AslabHasilUjianPage> {
               text: '${sub.correctCount} / $totalQ benar',
             ),
             AslabFilePill(icon: 'clock', text: '$mins menit'),
+            if (sub.autoSubmittedByViolation)
+              LabChip.danger(
+                'Keluar ${sub.violationCount > 0 ? sub.violationCount : 3}x • Otomatis',
+              )
+            else if (sub.violationCount > 0)
+              LabChip.warn('Keluar ${sub.violationCount}x'),
           ],
         ),
       ],
@@ -473,7 +488,7 @@ class _AslabHasilUjianPageState extends State<AslabHasilUjianPage> {
                   name: first.name,
                   size: first.meta,
                   source: '${exam.kind.shortLabel} • ${sub.userName}',
-                  searchFolders: ['ujian/${exam.courseId}/${exam.kind.code}'],
+                  remotePath: first.path ?? '',
                 );
               } else {
                 widget.nav.penilaianUjianProject(

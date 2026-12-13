@@ -253,6 +253,7 @@ class _AslabPenilaianTugasPageState extends State<AslabPenilaianTugasPage> {
                           name: pendingAppeal.attachmentName!,
                           source: 'Bukti Sanggahan • ${s.name}',
                           searchFolders: [
+                            'sanggah/${course.id}/m${pendingAppeal.modul}/${s.nim}',
                             'sanggah/${course.id}/m${pendingAppeal.modul}',
                           ],
                         ),
@@ -269,7 +270,7 @@ class _AslabPenilaianTugasPageState extends State<AslabPenilaianTugasPage> {
                             name: f.name,
                             size: f.meta,
                             source: 'Tugas $targetModul • ${s.name}',
-                            searchFolders: ['tugas/${course.id}/m$targetModul'],
+                            remotePath: f.path ?? '',
                           ),
                         ),
                       if (existing.repoUrl.isNotEmpty)

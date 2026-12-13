@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart' show LatLng;
 
+import '../../../core/services/location_service.dart';
 import '../../../core/services/praktikum_sync_service.dart';
 import '../../../core/services/presensi_sync_service.dart';
 import '../../laboran/widgets/laboran_ui.dart';
+import '../../praktikan/praktikan_store.dart';
 import '../../praktikan/widgets/praktikan_ui.dart';
 import '../../praktikan/widgets/prak_google_map.dart';
 import '../aslab_nav.dart';
@@ -37,21 +40,39 @@ class AslabBuktiPresensiPage extends StatelessWidget {
     final st = presence?.student ?? kRina;
     // Hanya catatan pertemuan ini (tanpa cadangan dari pertemuan lain).
     final rec = presensi.recordFor(courseId, meetingNumber, st.nim);
-    final lat = rec?.lat ?? 3.5621;
-    final lng = rec?.lng ?? 98.6600;
-    final dist = rec?.distanceMeters != null
-        ? '${rec!.distanceMeters!.round()} meter'
-        : '-';
+    final status = rec?.status;
+    final present = status == PrakAttend.hadir;
+    final statusChip = switch (status) {
+      PrakAttend.hadir => const LabChip.live('Hadir'),
+      PrakAttend.izin => const LabChip.info('Izin'),
+      PrakAttend.alpa => const LabChip.danger('Alpa'),
+      PrakAttend.pending => const LabChip.warn('Menunggu Keputusan'),
+      _ => const LabChip.idle('Belum Presensi'),
+    };
+    // Lokasi hanya ada bila praktikan presensi lewat tombol + GPS.
+    final lat = rec?.lat;
+    final lng = rec?.lng;
+    final distance = rec?.distanceMeters;
+    final session = presensi.openSessionFor(courseId, meetingNumber);
+    final radius = session?.radiusMeters ?? 50;
+    final inside = distance != null && distance <= radius;
+    final hasLocation =
+        present && rec?.method == 'location' && lat != null && lng != null;
     final clock = rec != null
         ? '${rec.recordedAt.toLocal().hour.toString().padLeft(2, '0')}:${rec.recordedAt.toLocal().minute.toString().padLeft(2, '0')} WIB'
         : '-';
-    final signatureUrl = (rec != null && rec.hasSignature)
+    final signatureUrl = (rec != null && present && rec.hasSignature)
         ? presensi.signatureUrl(courseId, meetingNumber, st.nim,
             version: rec.recordedAt)
         : null;
-    final methodText = rec?.method == 'qr'
-        ? 'Diverifikasi dengan Pindai QR Presensi'
-        : 'Diverifikasi dengan Tombol Hadir + Lokasi';
+    final methodText = rec == null
+        ? 'Belum ada catatan presensi'
+        : switch (rec.method) {
+            'qr' => 'Diverifikasi dengan Pindai QR Presensi',
+            'location' => 'Diverifikasi dengan Tombol Hadir + Lokasi',
+            'izin' => rec.note.isEmpty ? 'Melalui pengajuan izin' : rec.note,
+            _ => rec.note.isEmpty ? 'Dicatat manual oleh asisten' : rec.note,
+          };
 
     return NeuSubPage(
       onLogoTap: nav.home,
@@ -59,7 +80,7 @@ class AslabBuktiPresensiPage extends StatelessWidget {
         NeuCard(
           children: [
             PrakSpaceRow(
-              left: const LabChip.live('Hadir'),
+              left: statusChip,
               right: LabTag.blue('Pertemuan $meetingNumber'),
             ),
             LabPerson(
@@ -84,13 +105,33 @@ class AslabBuktiPresensiPage extends StatelessWidget {
             ),
           ],
         ),
+        if (!hasLocation)
+          PrakNotice.info(
+            icon: 'info',
+            text: present && rec?.method == 'qr'
+                ? 'Presensi lewat QR di layar lab, jadi tidak ada titik lokasi.'
+                : 'Tidak ada lokasi presensi untuk status ini.',
+          )
+        else
         NeuCard(
           children: [
-            const PrakSpaceRow(
-              left: LabSectionTitle(icon: 'location', text: 'Lokasi Presensi'),
-              right: LabChip.live('Di Dalam Area'),
+            PrakSpaceRow(
+              left: const LabSectionTitle(
+                  icon: 'location', text: 'Lokasi Presensi'),
+              right: distance == null
+                  ? const LabChip.idle('Jarak Tidak Tercatat')
+                  : inside
+                  ? const LabChip.live('Di Dalam Area')
+                  : const LabChip.danger('Di Luar Area'),
             ),
-            const PrakGoogleMap(inside: true),
+            PrakGoogleMap(
+              inside: inside,
+              userPos: LatLng(lat, lng),
+              labName: session?.labName ?? course.room,
+              labLat: session?.lat ?? kLabLat,
+              labLng: session?.lng ?? kLabLng,
+              radius: radius,
+            ),
             NeuInsetBox(
               child: LabColumn(
                 gap: 10,
@@ -108,7 +149,7 @@ class AslabBuktiPresensiPage extends StatelessWidget {
                             Text('Lokasi Saat Presensi',
                                 style: labText(11,
                                     w: kMedium, c: const Color(0xFF6B7280))),
-                            Text('${course.room}, Gedung C Lantai 2',
+                            Text(presensi.labPlaceLabel(course.room),
                                 style: labText(12, w: kBold)),
                             Text(
                                 'Fasilkom-TI USU, Jl. Alumni, Padang Bulan, '
@@ -137,12 +178,12 @@ class AslabBuktiPresensiPage extends StatelessWidget {
                 NeuStat(
                   icon: 'map_marker_radius_outline',
                   label: 'Jarak dari Lab',
-                  value: dist,
+                  value: distance == null ? '-' : '${distance.round()} meter',
                 ),
-                const NeuStat(
+                NeuStat(
                   icon: 'crosshairs_gps',
-                  label: 'Akurasi GPS',
-                  value: '± 5 meter',
+                  label: 'Radius Presensi',
+                  value: '${radius.round()} meter',
                 ),
               ],
             ),
@@ -197,7 +238,9 @@ class AslabBuktiPresensiPage extends StatelessWidget {
                       right: 0,
                       top: 144,
                       child: Text(
-                        'Ditandatangani oleh ${st.name}',
+                        signatureUrl == null
+                            ? ''
+                            : 'Ditandatangani oleh ${st.name}',
                         textAlign: TextAlign.center,
                         style: labText(11,
                             w: kMedium, c: const Color(0xFF6B7280)),

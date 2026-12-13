@@ -70,7 +70,8 @@ class _PraktikanAjukanIzinPageState extends State<PraktikanAjukanIzinPage> {
   Future<void> _addFile() async {
     final cid = widget.course.id.isNotEmpty ? widget.course.id : 'pemob';
     final picked = await FileUploadService.instance.pickAndUpload(
-      folder: 'izin/$cid/m${widget.meeting.number}',
+      folder: 'izin/$cid/m${widget.meeting.number}/'
+          '${AuthController.instance.userIdentifier}',
     );
     if (picked == null || !mounted) return;
     setState(() => _files.add(PrakFile(picked.name, picked.metaLabel)));

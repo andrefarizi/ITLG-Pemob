@@ -49,7 +49,7 @@ class _AslabAjukanTukarShiftPageState extends State<AslabAjukanTukarShiftPage> {
     List<String> assistants,
     List<ShiftRecord> replacementShifts,
   ) async {
-    if (_submitting) return;
+    if (_submitting || myShifts.isEmpty || replacementShifts.isEmpty) return;
     setState(() => _submitting = true);
 
     final auth = AuthController.instance;
@@ -91,25 +91,31 @@ class _AslabAjukanTukarShiftPageState extends State<AslabAjukanTukarShiftPage> {
       listenable: _sync,
       builder: (context, _) {
         final me = AuthController.instance.userName;
-        final all = _sync.allShifts;
-        final myShifts = all.where((s) => s.asistenName == me).toList();
-        final effectiveMyShifts = myShifts.isNotEmpty ? myShifts : all;
+        final myShifts = _sync.shiftsOf(me);
         final assistants = _sync.availableAssistantNames(excludeName: me);
         final selectedTarget =
             assistants[_asst.clamp(0, assistants.length - 1)];
-        final targetShifts =
-            all.where((s) => s.asistenName == selectedTarget).toList();
-        final effectiveReplacements = targetShifts.isNotEmpty
-            ? targetShifts
-            : all.where((s) => s.asistenName != me).toList();
-        final finalReplacements =
-            effectiveReplacements.isNotEmpty ? effectiveReplacements : all;
+        final safeSaya =
+            myShifts.isEmpty ? 0 : _saya.clamp(0, myShifts.length - 1);
+        // Hanya jadwal asisten itu yang benar-benar bisa ditukar.
+        final replacements = [
+          if (myShifts.isNotEmpty)
+            for (final s in _sync.shiftsOf(selectedTarget))
+              if (ShiftSyncService.swapProblem(
+                    from: myShifts[safeSaya],
+                    to: s,
+                    requester: me,
+                    target: selectedTarget,
+                  ) ==
+                  null)
+                s,
+        ];
 
-        final myLabels = [for (final s in effectiveMyShifts) s.pickerLabel];
-        final replLabels = [for (final s in finalReplacements) s.pickerLabel];
-        final safeSaya = _saya.clamp(0, myLabels.length - 1);
+        final myLabels = [for (final s in myShifts) s.pickerLabel];
+        final replLabels = [for (final s in replacements) s.pickerLabel];
         final safeAsst = _asst.clamp(0, assistants.length - 1);
-        final safeGanti = _ganti.clamp(0, replLabels.length - 1);
+        final safeGanti =
+            replLabels.isEmpty ? 0 : _ganti.clamp(0, replLabels.length - 1);
 
         return NeuSubPage(
           onLogoTap: widget.nav.home,
@@ -137,9 +143,16 @@ class _AslabAjukanTukarShiftPageState extends State<AslabAjukanTukarShiftPage> {
                 PrakField(
                   label: 'Jadwal Saya',
                   child: PrakSelect(
-                    value: myLabels[safeSaya],
-                    onTap: () => _pick(
-                        'Jadwal Saya', myLabels, safeSaya, (i) => _saya = i),
+                    value: myLabels.isEmpty
+                        ? 'Kamu tidak punya jadwal mengajar'
+                        : myLabels[safeSaya],
+                    onTap: () {
+                      if (myLabels.isEmpty) return;
+                      _pick('Jadwal Saya', myLabels, safeSaya, (i) {
+                        _saya = i;
+                        _ganti = 0;
+                      });
+                    },
                   ),
                 ),
                 PrakField(
@@ -156,9 +169,14 @@ class _AslabAjukanTukarShiftPageState extends State<AslabAjukanTukarShiftPage> {
                 PrakField(
                   label: 'Jadwal Pengganti',
                   child: PrakSelect(
-                    value: replLabels[safeGanti],
-                    onTap: () => _pick('Jadwal Pengganti', replLabels, safeGanti,
-                        (i) => _ganti = i),
+                    value: replLabels.isEmpty
+                        ? 'Tidak ada jadwal yang bisa ditukar'
+                        : replLabels[safeGanti],
+                    onTap: () {
+                      if (replLabels.isEmpty) return;
+                      _pick('Jadwal Pengganti', replLabels, safeGanti,
+                          (i) => _ganti = i);
+                    },
                   ),
                 ),
                 PrakField(
@@ -179,8 +197,19 @@ class _AslabAjukanTukarShiftPageState extends State<AslabAjukanTukarShiftPage> {
               icon: 'send',
               label: 'Kirim Permintaan',
               large: true,
-              onTap: () => _kirim(
-                  effectiveMyShifts, assistants, finalReplacements),
+              onTap: () {
+                if (replacements.isEmpty) {
+                  labToast(
+                    context,
+                    myShifts.isEmpty
+                        ? 'Kamu tidak punya jadwal mengajar untuk ditukar'
+                        : 'Pilih asisten atau jadwal lain yang bisa ditukar',
+                    error: true,
+                  );
+                  return;
+                }
+                _kirim(myShifts, assistants, replacements);
+              },
             ),
           ],
         );

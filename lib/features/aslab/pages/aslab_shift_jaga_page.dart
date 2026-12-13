@@ -134,7 +134,8 @@ class _AslabShiftJagaPageState extends State<AslabShiftJagaPage> {
         // Shift milik Aslab yang login pada HARI INI saja.
         final me = AuthController.instance.userName;
         final myShiftToday = _shiftSync.allShifts
-            .where((s) => s.asistenName == me && s.dayIndex == _todayIndex)
+            .where((s) => s.asistenName == me &&
+                s.dayIndex == ShiftSyncService.todayIndex)
             .firstOrNull;
         final checkedIn = myShiftToday != null &&
             (myShiftToday.attendanceStatus.toLowerCase() == 'hadir' ||
@@ -273,7 +274,7 @@ class _AslabShiftJagaPageState extends State<AslabShiftJagaPage> {
                       ],
                     ),
                   ),
-                  if (featuredSwap.isPending)
+                  if (featuredSwap.isPending && featuredSwap.isIncoming)
                     LabButtonPair(
                       left: NeuOutlineButton(
                         icon: 'cross',

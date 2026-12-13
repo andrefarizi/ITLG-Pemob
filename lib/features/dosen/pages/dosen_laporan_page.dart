@@ -99,15 +99,16 @@ Future<DeviceDownloadResult> dosenDownloadReportFile({
   // Pelaporan Nilai Akhir: rincian per praktikan dari data nyata.
   if (sections.contains(1)) {
     for (final c in courses) {
-      final grades = nilai.liveDosenGrades(const [], courseId: c.id);
+      final grades = nilai.liveDosenGrades(c.id);
       if (grades.isEmpty) continue;
+      final w = nilai.weightsFor(c.id);
       lines.add('------------------------------------------------------------');
-      lines.add('NILAI AKHIR ${c.name.toUpperCase()}:');
+      lines.add('NILAI AKHIR ${c.name.toUpperCase()} (${w.summaryLabel}):');
       rows.add([]);
-      rows.add(['${c.name} • Praktikan', 'NIM', 'Tugas', 'Presensi', 'Akhir', 'Huruf']);
+      rows.add(['${c.name} • Praktikan', 'NIM', 'Tugas', 'Kuis', 'UTS', 'UAS', 'Presensi', 'Akhir', 'Huruf']);
       for (final g in grades) {
-        lines.add('  - ${g.name} (${g.nim}): tugas ${g.tugas}, presensi ${g.presensi}, akhir ${g.akhir} (${g.huruf})');
-        rows.add([g.name, g.nim, g.tugas, g.presensi, g.akhir, g.huruf]);
+        lines.add('  - ${g.name} (${g.nim}): tugas ${g.tugas}, kuis ${g.kuis}, UTS ${g.uts}, UAS ${g.uas}, presensi ${g.presensi}, akhir ${g.akhir} (${g.huruf})');
+        rows.add([g.name, g.nim, g.tugas, g.kuis, g.uts, g.uas, g.presensi, g.akhir, g.huruf]);
       }
     }
   }

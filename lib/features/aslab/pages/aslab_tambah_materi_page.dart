@@ -106,7 +106,8 @@ class _AslabTambahMateriPageState extends State<AslabTambahMateriPage> {
   }
 
   static const List<String> _jenisKuis = ['Pre-Test', 'Post-Test', 'Kuis Harian'];
-  static const List<String> _durasi = ['10 menit', '15 menit', '20 menit', '30 menit'];
+  static const List<int> _menit = [10, 15, 20, 30];
+  static final List<String> _durasi = [for (final m in _menit) '$m menit'];
   static const List<String> _letters = ['A', 'B', 'C', 'D'];
 
   late int _kind = widget.kind;
@@ -116,7 +117,7 @@ class _AslabTambahMateriPageState extends State<AslabTambahMateriPage> {
   int _dr = 0;
   int _kunci = 1;
   int _soal = 1;
-  final List<(String, String)> _files = [];
+  final List<PrakFile> _files = [];
   final List<PrakQuestion> _savedQuestions = [];
 
   final TextEditingController _nama = TextEditingController();
@@ -143,6 +144,8 @@ class _AslabTambahMateriPageState extends State<AslabTambahMateriPage> {
       if (existing != null && existing.description.isNotEmpty) {
         _desk.text = existing.description;
       }
+      final menit = _menit.indexOf(existing?.kuisMinutes ?? 10);
+      if (menit != -1) _dr = menit;
     }
   }
 
@@ -165,7 +168,7 @@ class _AslabTambahMateriPageState extends State<AslabTambahMateriPage> {
   }
 
   Future<void> _addFile() async {
-    final sub = const ['modul', 'tugas', 'kuis'][_kind];
+    final sub = const ['modul', 'tugas'][_kind];
     final picked = await FileUploadService.instance.pickAndUpload(
       folder: 'materi/${widget.courseId}/$sub',
     );
@@ -175,7 +178,8 @@ class _AslabTambahMateriPageState extends State<AslabTambahMateriPage> {
           'Gagal mengunggah ${picked.name}. Periksa koneksi lalu coba lagi.');
       return;
     }
-    setState(() => _files.add((picked.name, picked.metaLabel)));
+    setState(() => _files.add(
+        PrakFile(picked.name, picked.metaLabel, path: picked.remotePath)));
     labToast(context, '${picked.name} berhasil diunggah');
   }
 
@@ -230,8 +234,9 @@ class _AslabTambahMateriPageState extends State<AslabTambahMateriPage> {
         kind: _kind,
         title: title,
         description: _desk.text.trim(),
-        fileName: _files.isNotEmpty ? _files.first.$1 : null,
+        files: _files,
         deadline: _kind == 1 ? _deadline[_dl] : null,
+        quizMinutes: _kind == 2 ? _menit[_dr] : null,
       );
       if (_kind == 2) {
         await PraktikumSyncService.instance.saveQuizQuestionsFromAslab(
@@ -319,8 +324,8 @@ class _AslabTambahMateriPageState extends State<AslabTambahMateriPage> {
         children: [
           for (final f in _files)
             PrakFileItem(
-              name: f.$1,
-              meta: f.$2,
+              name: f.name,
+              meta: f.meta,
               action: 'delete_filled',
               onAction: () => setState(() => _files.remove(f)),
             ),
@@ -453,15 +458,6 @@ class _AslabTambahMateriPageState extends State<AslabTambahMateriPage> {
                 _pick('Durasi Pengerjaan', _durasi, _dr, (i) => _dr = i),
           ),
         ),
-        PrakField(
-          label: 'Berkas Soal (Opsional)',
-          child: PrakUploadBox(
-            title: 'Tarik atau Pilih Berkas Soal',
-            subtitle: 'Impor soal dari XLSX atau CSV',
-            onTap: _addFile,
-          ),
-        ),
-        if (_files.isNotEmpty) _uploaded(),
       ],
     );
   }

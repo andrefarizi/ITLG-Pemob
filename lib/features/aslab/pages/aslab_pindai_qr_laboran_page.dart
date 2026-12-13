@@ -42,7 +42,7 @@ Future<bool> showAslabCheckInCodeSheet(BuildContext context) async {
     context,
     title: 'Masukkan Kode Akses',
     subtitle:
-        'Minta kode ke Laboran yang bertugas. Kode berlaku sampai ${shiftSync.accessValidUntil} dan hanya untuk jadwal mengajar hari ini.',
+        'Minta kode ke Laboran. Berlaku sampai ${shiftSync.accessValidUntil} hari ini.',
     child: StatefulBuilder(
       builder: (ctx, setSheetState) {
         return LabColumn(

@@ -168,12 +168,6 @@ class GyroPraktikanAdapter extends GyroRoleAdapter {
     if (_prak.submissionFor(c.id, m.number, _uid)?.isSubmitted ?? false) {
       return true;
     }
-    if (RegExp(
-      r'sudah (dinilai|dikumpul)',
-      caseSensitive: false,
-    ).hasMatch(m.tugasDeadline)) {
-      return true;
-    }
     return _prak
         .effectiveGradesForCourse(c, _uid)
         .any((g) => g.modul == m.number && g.score != null);
@@ -281,6 +275,11 @@ class GyroPraktikanAdapter extends GyroRoleAdapter {
         navigate: () => nav.presensi(_c),
         navigateLabel: 'Lihat Presensi',
         autoNavigate: open,
+      );
+    }
+    if (!s.isPresenceOpen()) {
+      return GyroReply(
+        'Waktu presensi ${c.name} pertemuan ${s.meetingNumber} sudah habis. Hubungi asisten kalau kamu hadir.',
       );
     }
     return GyroReply(
@@ -589,9 +588,13 @@ class GyroPraktikanAdapter extends GyroRoleAdapter {
               icon: 'circle_check',
               title: c.name,
               subtitle: 'Hadir ${s.hadir} • Izin ${s.izin} • Alpa ${s.alpa}',
-              trailing: s.doneMeetings > 0
-                  ? '${(s.hadir * 100 / s.doneMeetings).round()}%'
-                  : '-',
+              trailing: switch (PresensiSyncService.attendancePercent(
+                hadir: s.hadir,
+                alpa: s.alpa,
+              )) {
+                final pct? => '$pct%',
+                _ => '-',
+              },
             ),
           );
         }
@@ -671,7 +674,9 @@ class GyroPraktikanAdapter extends GyroRoleAdapter {
           final (gc, g) = gq;
           return GyroReply(
             g.score == null
-                ? 'Nilai "${g.title}" (${gc.name} modul ${g.modul}) masih menunggu penilaian asisten.'
+                ? (g.submitted
+                      ? 'Nilai "${g.title}" (${gc.name} modul ${g.modul}) masih menunggu penilaian asisten.'
+                      : 'Kamu belum mengumpulkan tugas "${g.title}" (${gc.name} modul ${g.modul}).')
                 : 'Nilai "${g.title}" (${gc.name} modul ${g.modul}) kamu ${g.score}.',
             navigate: () => nav.detailNilai(_c, gc),
             navigateLabel: 'Buka Nilai',
@@ -708,6 +713,8 @@ class GyroPraktikanAdapter extends GyroRoleAdapter {
           }
           text = target != null
               ? 'Nilai ${c0.name} modul ${target.modul} kamu ${target.score}.'
+              : graded.isEmpty
+              ? 'Belum ada tugas ${c0.name} yang dinilai.'
               : 'Rata-rata nilai ${c0.name} kamu $avg0 dari ${graded.length} modul yang sudah dinilai.';
         } else {
           text = 'Ini rata-rata nilaimu di ${list.length} praktikum.';

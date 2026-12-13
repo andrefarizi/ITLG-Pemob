@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/services/praktikum_sync_service.dart';
+import '../../../core/services/presensi_sync_service.dart';
 import '../../../core/widgets/itlg_ui.dart';
 import '../../laboran/widgets/laboran_ui.dart';
 import '../../praktikan/widgets/list_filter.dart';
+import '../../praktikan/widgets/praktikan_timed_attempt.dart';
 import '../../praktikan/widgets/praktikan_ui.dart';
 import '../aslab_nav.dart';
 import '../aslab_store.dart';
@@ -30,23 +32,19 @@ class _Result {
   final int score;
   final String benar;
   final String waktu;
-
-  /// Gaya chip.
-  final int chip;
-  final KuisAttemptRecord? attempt;
-  const _Result(this.student, this.score, this.benar, this.waktu, this.chip,
-      {this.attempt});
+  final KuisAttemptRecord attempt;
+  const _Result(
+    this.student,
+    this.score,
+    this.benar,
+    this.waktu,
+    this.attempt,
+  );
 
   bool get lulus => score >= 70;
 }
 
 class _AslabHasilKuisPageState extends State<AslabHasilKuisPage> {
-  static const List<_Result> _all = [
-    _Result(kRina, 90, '9 / 10 benar', '7 menit', 0),
-    _Result(kDimas, 60, '6 / 10 benar', '10 menit', 1),
-    _Result(kMaya, 100, '10 / 10 benar', '5 menit', 2),
-  ];
-
   final TextEditingController _search = TextEditingController();
   String _query = '';
 
@@ -84,9 +82,6 @@ class _AslabHasilKuisPageState extends State<AslabHasilKuisPage> {
     });
   }
 
-  static int _minutes(String waktu) =>
-      int.tryParse(RegExp(r'\d+').firstMatch(waktu)?.group(0) ?? '') ?? 1 << 20;
-
   List<_Result> _sorted(List<_Result> list) {
     switch (_sort) {
       case 1:
@@ -94,7 +89,10 @@ class _AslabHasilKuisPageState extends State<AslabHasilKuisPage> {
       case 2:
         list.sort((a, b) => a.score.compareTo(b.score));
       case 3:
-        list.sort((a, b) => _minutes(a.waktu).compareTo(_minutes(b.waktu)));
+        list.sort(
+          (a, b) =>
+              a.attempt.durationSeconds.compareTo(b.attempt.durationSeconds),
+        );
       case 4:
         list.sort(
           (a, b) => a.student.name.toLowerCase().compareTo(
@@ -122,12 +120,7 @@ class _AslabHasilKuisPageState extends State<AslabHasilKuisPage> {
 
   Widget _chip(_Result r) {
     final text = '${r.lulus ? 'Lulus' : 'Remedial'} • ${r.score}';
-    switch (r.chip) {
-      case 1:
-        return LabChip.warn(text);
-      default:
-        return LabChip.live(text);
-    }
+    return r.lulus ? LabChip.live(text) : LabChip.warn(text);
   }
 
   _Result _resultFromAttempt(KuisAttemptRecord q) {
@@ -138,25 +131,23 @@ class _AslabHasilKuisPageState extends State<AslabHasilKuisPage> {
             ? q.userName.substring(0, 1).toUpperCase()
             : 'PR');
     final mins = (q.durationSeconds / 60).ceil().clamp(1, 60);
-    final chip = q.score >= 70 ? 2 : 1;
     return _Result(
       AslabStudent(initials, q.userName, q.userIdentifier),
       q.score,
       '${q.correctCount} / ${q.correctCount + q.wrongCount} benar',
       '$mins menit',
-      chip,
-      attempt: q,
+      q,
     );
   }
 
   void _showAnswerBreakdown(_Result r, String kuisTitle) {
     final questions =
-        PraktikumSyncService.instance.questionsForCourse(widget.courseId);
+        PraktikumSyncService.instance
+            .questionsForMeeting(widget.courseId, widget.meetingNumber);
     final total = questions.length;
     final attempt = r.attempt;
     const letters = ['A', 'B', 'C', 'D'];
-    final correctCount = attempt?.correctCount ??
-        ((r.score / 100) * total).round().clamp(0, total);
+    final correctCount = attempt.correctCount;
 
     labShowCustomSheet<void>(
       context,
@@ -166,30 +157,21 @@ class _AslabHasilKuisPageState extends State<AslabHasilKuisPage> {
       child: LabColumn(
         gap: 8,
         children: [
+          if (attempt.violationCount > 0 || attempt.autoSubmittedByViolation)
+            AttemptViolationResultNotice(
+              attemptLabel: 'Kuis',
+              violationCount: attempt.violationCount,
+              autoSubmittedByViolation: attempt.autoSubmittedByViolation,
+            ),
           for (var idx = 0; idx < total; idx++)
             () {
               final q = questions[idx];
               final keyLetter = letters[q.answer.clamp(0, letters.length - 1)];
-              final bool isOk;
-              final String ansText;
-              if (attempt != null) {
-                final picked = attempt.answers[idx];
-                isOk = picked != null && picked == q.answer;
-                if (picked == null) {
-                  ansText = 'Tidak dijawab • Kunci $keyLetter';
-                } else {
-                  final pickedLetter =
-                      letters[picked.clamp(0, letters.length - 1)];
-                  ansText = 'Jawaban $pickedLetter • Kunci $keyLetter';
-                }
-              } else {
-                isOk = idx < correctCount;
-                final fallbackWrong =
-                    letters[(q.answer + 1) % letters.length];
-                ansText = isOk
-                    ? 'Jawaban $keyLetter • Kunci $keyLetter'
-                    : 'Jawaban $fallbackWrong • Kunci $keyLetter';
-              }
+              final picked = attempt.answers[idx];
+              final isOk = picked != null && picked == q.answer;
+              final ansText = picked == null
+                  ? 'Tidak dijawab • Kunci $keyLetter'
+                  : 'Jawaban ${letters[picked.clamp(0, letters.length - 1)]} • Kunci $keyLetter';
               return NeuListItem(
                 flat: true,
                 leading: NeuIconTile(
@@ -204,16 +186,6 @@ class _AslabHasilKuisPageState extends State<AslabHasilKuisPage> {
                     : const LabChip.danger('Salah'),
               );
             }(),
-          Padding(
-            padding: const EdgeInsets.only(top: 4),
-            child: Text(
-              attempt != null
-                  ? 'Data jawaban tersinkron dari Supabase ($total soal)'
-                  : 'Menampilkan $total dari $total soal • geser untuk melihat rincian',
-              textAlign: TextAlign.center,
-              style: labText(11, w: kMedium, c: ItlgColors.textSubtle),
-            ),
-          ),
         ],
       ),
     );
@@ -232,12 +204,11 @@ class _AslabHasilKuisPageState extends State<AslabHasilKuisPage> {
                 q.courseId == course.id &&
                 q.meetingNumber == widget.meetingNumber)
             .toList();
-        final dynamicResults = [
-          for (final q in liveAttempts) _resultFromAttempt(q),
-        ];
-        final combined = [...dynamicResults, ..._all];
+        final combined = [for (final q in liveAttempts) _resultFromAttempt(q)];
         final items = _sorted(combined.where(_match).toList());
-        final totalCount = (22 + dynamicResults.length).clamp(0, 24);
+        // Jumlah mahasiswa praktikum ini, minimal sebanyak yang mengerjakan.
+        final known = PresensiSyncService.instance.knownStudentCount(course.id);
+        final denom = known > combined.length ? known : combined.length;
         // Angka di tab/filter = jumlah kartu yang benar-benar tampil.
         final passCount = combined.where((r) => r.lulus).length;
         final failCount = combined.length - passCount;
@@ -273,10 +244,14 @@ class _AslabHasilKuisPageState extends State<AslabHasilKuisPage> {
             ),
             NeuCard(
               children: [
-                const PrakSpaceRow(
-                  left: LabTag.red('Kuis'),
+                PrakSpaceRow(
+                  left: const LabTag.red('Kuis'),
                   right: LabMeta(
-                      icon: 'clock', text: 'Ditutup 28 Sep 2026, 08:10 WIB'),
+                    icon: 'calendar',
+                    text:
+                        meeting?.date.split(' • ').first ??
+                        'Pertemuan ${widget.meetingNumber}',
+                  ),
                 ),
                 Text(kuisTitle,
                     style: labText(16, w: kBold, c: Colors.black)),
@@ -284,18 +259,18 @@ class _AslabHasilKuisPageState extends State<AslabHasilKuisPage> {
                   stats: [
                     NeuStat(
                       icon: 'file',
-                      label: 'Mengerjakan',
-                      value: '$totalCount / 24',
+                      label: 'Peserta',
+                      value: '${combined.length} / $denom',
                     ),
                     NeuStat(
                       icon: 'check',
                       label: 'Rata-rata',
-                      value: avgLabel,
+                      value: combined.isEmpty ? '-' : avgLabel,
                     ),
                     NeuStat(
                       icon: 'clock',
                       label: 'Tertinggi',
-                      value: '$maxScore',
+                      value: combined.isEmpty ? '-' : '$maxScore',
                     ),
                   ],
                 ),
@@ -335,6 +310,12 @@ class _AslabHasilKuisPageState extends State<AslabHasilKuisPage> {
                     children: [
                       AslabFilePill(icon: 'circle_check', text: r.benar),
                       AslabFilePill(icon: 'clock', text: r.waktu),
+                      if (r.attempt.autoSubmittedByViolation)
+                        LabChip.danger(
+                          'Keluar ${(r.attempt.violationCount > 0 ? r.attempt.violationCount : 3)}x • Otomatis',
+                        )
+                      else if (r.attempt.violationCount > 0)
+                        LabChip.warn('Keluar ${r.attempt.violationCount}x'),
                     ],
                   ),
                 ],
@@ -342,7 +323,7 @@ class _AslabHasilKuisPageState extends State<AslabHasilKuisPage> {
             if (items.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 24),
-                child: Text('Tidak ada hasil.',
+                child: Text(combined.isEmpty ? 'Belum ada yang mengerjakan.' : 'Tidak ada hasil.',
                     textAlign: TextAlign.center,
                     style: labText(12, c: ItlgColors.textSubtle)),
               ),

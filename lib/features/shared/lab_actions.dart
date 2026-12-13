@@ -181,6 +181,7 @@ Future<void> labShowFilePreview(
   String? size,
   String source = 'Lampiran praktikum',
   List<String> searchFolders = const [],
+  String? remotePath,
 }) {
   final kind = _fileKind(name);
   final cleanTitle = name
@@ -305,6 +306,7 @@ Future<void> labShowFilePreview(
                       fileName: name,
                       source: source,
                       searchFolders: searchFolders,
+                      remotePath: remotePath,
                     );
                     if (!context.mounted) return;
                     if (res.success) {

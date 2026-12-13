@@ -149,8 +149,7 @@ class _PraktikanDetailPraktikumPageState
                 ),
                 Text(
                   myRating != null
-                      ? 'Anda telah memberi penilaian (${myRating.averageLabel}/5) '
-                            'untuk ${c.asisten}. Anda masih dapat memperbaruinya.'
+                      ? 'Penilaian Anda untuk ${c.asisten}: ${myRating.averageLabel}/5. Masih bisa diperbarui.'
                       : 'Beri penilaian kinerja untuk ${c.asisten} secara anonim '
                             'dan tersinkron langsung ke sistem.',
                   style: labText(12, c: ItlgColors.textMuted),

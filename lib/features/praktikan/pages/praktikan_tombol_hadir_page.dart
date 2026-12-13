@@ -266,9 +266,7 @@ class _PraktikanTombolHadirPageState extends State<PraktikanTombolHadirPage> {
                 : _inaccurate
                 ? 'Sinyal GPS kurang akurat. Tunggu sebentar atau pindah ke '
                       'dekat jendela, lalu perbarui lokasi.'
-                : 'Anda berada di luar area lab. Dekati $_labName hingga '
-                      'jarak kurang dari ${_radius.toStringAsFixed(0)} meter, '
-                      'lalu perbarui lokasi.',
+                : 'Anda di luar area lab. Mendekat ke $_labName (kurang dari ${_radius.toStringAsFixed(0)} m), lalu perbarui lokasi.',
           ),
         NeuCard(
           children: [
