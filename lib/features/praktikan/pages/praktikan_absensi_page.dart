@@ -32,6 +32,11 @@ class PraktikanAbsensiPage extends StatelessWidget {
         );
         final alreadyPresent =
             myRec != null && myRec.status == PrakAttend.hadir;
+        // Yang sudah hadir boleh memilih meja selama kelas masih aktif.
+        final open = alreadyPresent
+            ? session.isActive
+            : session.isPresenceOpen();
+        final closedText = session.isActive ? 'Waktu Habis' : 'Sesi Ditutup';
         // Jadwal ringkas: "Sen, C1 08:00–09:40 | C2 …" → "Sen 08:00".
         String shortSchedule(String jadwal) {
           final m = RegExp(r'^(\w+).*?(\d{2}:\d{2})').firstMatch(jadwal);
@@ -49,8 +54,8 @@ class PraktikanAbsensiPage extends StatelessWidget {
               gap: 12,
               children: [
                 PrakSpaceRow(
-                  left: !session.isActive
-                      ? const LabChip.idle('Sesi Ditutup')
+                  left: !open
+                      ? LabChip.idle(closedText)
                       : (alreadyPresent
                             ? const LabChip.live('Sudah Presensi')
                             : const LabChip.live('Presensi Berlangsung')),
@@ -70,15 +75,17 @@ class PraktikanAbsensiPage extends StatelessWidget {
                 ),
                 LabPrimaryButton(
                   icon: 'circle_check',
-                  label: !session.isActive
-                      ? 'Sesi Ditutup'
+                  label: !open
+                      ? closedText
                       : (alreadyPresent ? 'Pilih Meja' : 'Isi Presensi'),
                   large: true,
                   onTap: () {
-                    if (!session.isActive) {
+                    if (!open) {
                       labToast(
                         context,
-                        'Sesi presensi sudah ditutup',
+                        session.isActive
+                            ? 'Waktu presensi sudah habis'
+                            : 'Sesi presensi sudah ditutup',
                         error: true,
                       );
                     } else if (alreadyPresent) {
@@ -123,8 +130,10 @@ class _AttendanceRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final total = summary.hadir + summary.izin + summary.alpa;
-    final pct = total == 0 ? null : (summary.hadir * 100 / total).round();
+    final pct = PresensiSyncService.attendancePercent(
+      hadir: summary.hadir,
+      alpa: summary.alpa,
+    );
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: onTap,

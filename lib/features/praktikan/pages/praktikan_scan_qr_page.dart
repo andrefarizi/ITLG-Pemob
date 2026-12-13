@@ -59,6 +59,8 @@ class _PraktikanScanQrPageState extends State<PraktikanScanQrPage>
         if (_lastInvalidToast == null ||
             now.difference(_lastInvalidToast!) > const Duration(seconds: 2)) {
           _lastInvalidToast = now;
+          // Token di HP ini bisa tertinggal dari QR yang baru berganti.
+          PresensiSyncService.instance.refreshFromBackend();
           labToast(context, res.error!);
         }
       }

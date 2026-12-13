@@ -103,8 +103,8 @@ class _PraktikanTandaTanganPageState extends State<PraktikanTandaTanganPage> {
         userIdentifier: auth.userIdentifier,
         userName: auth.userName,
         method: widget.method,
-        lat: widget.lat ?? session.lat,
-        lng: widget.lng ?? session.lng,
+        lat: widget.lat,
+        lng: widget.lng,
         distanceMeters: widget.distanceMeters,
         hasSignature: true,
       );
@@ -167,8 +167,9 @@ class _PraktikanTandaTanganPageState extends State<PraktikanTandaTanganPage> {
                 LabMeta(
                   icon: 'crosshairs_gps',
                   text: widget.lat != null && widget.lng != null
-                      ? '${widget.lat!.toStringAsFixed(4)}, ${widget.lng!.toStringAsFixed(4)} • ${(widget.distanceMeters ?? 12).toStringAsFixed(0)} meter dari titik presensi'
-                      : '3.5621, 98.6600 • 12 meter dari titik presensi',
+                      ? '${widget.lat!.toStringAsFixed(4)}, ${widget.lng!.toStringAsFixed(4)}'
+                            '${widget.distanceMeters == null ? '' : ' • ${widget.distanceMeters!.toStringAsFixed(0)} meter dari titik presensi'}'
+                      : 'Lewat QR di layar asisten, tanpa lokasi',
                 ),
                 LabMeta(
                   icon: 'clock',

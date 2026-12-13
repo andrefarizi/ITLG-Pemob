@@ -40,11 +40,8 @@ class _PraktikanPilihMetodePageState extends State<PraktikanPilihMetodePage> {
   }
 
   int _remainingSeconds(AttendanceSessionRecord session) {
-    if (!session.isActive) return 0;
-    final totalSec = session.durationMinutes * 60;
-    final elapsed = DateTime.now().difference(session.startedAt).inSeconds;
-    final rem = totalSec - elapsed;
-    return rem > 0 ? rem : 0;
+    if (!session.isPresenceOpen()) return 0;
+    return session.presenceEndsAt.difference(DateTime.now()).inSeconds;
   }
 
   @override
@@ -66,6 +63,11 @@ class _PraktikanPilihMetodePageState extends State<PraktikanPilihMetodePage> {
         final alreadyPresent =
             myRec != null && myRec.status == PrakAttend.hadir;
         final remSec = _remainingSeconds(session);
+        final open = session.isPresenceOpen();
+        final closedText = session.isActive ? 'Waktu Habis' : 'Sesi Ditutup';
+        final closedToast = session.isActive
+            ? 'Waktu presensi sudah habis. Hubungi asisten bila kamu hadir.'
+            : 'Sesi presensi sudah ditutup oleh asisten';
 
         return NeuSubPage(
           onLogoTap: nav.home,
@@ -76,14 +78,12 @@ class _PraktikanPilihMetodePageState extends State<PraktikanPilihMetodePage> {
                 PrakSpaceRow(
                   left: alreadyPresent
                       ? const LabChip.live('Sudah Presensi')
-                      : (session.isActive
+                      : (open
                             ? const LabChip.live('Presensi Berlangsung')
-                            : const LabChip.idle('Sesi Ditutup')),
+                            : LabChip.idle(closedText)),
                   right: NeuPill(
                     icon: 'clock',
-                    text: session.isActive
-                        ? 'Sisa ${prakClock(remSec)}'
-                        : 'Sesi Ditutup',
+                    text: open ? 'Sisa ${prakClock(remSec)}' : closedText,
                   ),
                 ),
                 LabOverline(
@@ -113,13 +113,10 @@ class _PraktikanPilihMetodePageState extends State<PraktikanPilihMetodePage> {
                   metaIcon: 'camera',
                   meta: 'Butuh kamera',
                   duration: '± 5 detik',
-                  enabled: session.isActive && session.allowQr,
+                  enabled: open && session.allowQr,
                   onTap: () {
-                    if (!session.isActive) {
-                      labToast(
-                        context,
-                        'Sesi presensi sudah ditutup oleh asisten',
-                      );
+                    if (!open) {
+                      labToast(context, closedToast);
                       return;
                     }
                     if (!session.allowQr) {
@@ -141,13 +138,10 @@ class _PraktikanPilihMetodePageState extends State<PraktikanPilihMetodePage> {
                   metaIcon: 'location',
                   meta: 'Butuh lokasi (GPS)',
                   duration: '± 10 detik',
-                  enabled: session.isActive && session.allowButton,
+                  enabled: open && session.allowButton,
                   onTap: () {
-                    if (!session.isActive) {
-                      labToast(
-                        context,
-                        'Sesi presensi sudah ditutup oleh asisten',
-                      );
+                    if (!open) {
+                      labToast(context, closedToast);
                       return;
                     }
                     if (!session.allowButton) {

@@ -122,9 +122,11 @@ class _AslabDetailPresensiPageState extends State<AslabDetailPresensiPage> {
           ? 'Pindai QR • $clock'
           : (r.method == 'manual'
               ? 'Diubah manual oleh asisten'
-              : 'Tombol + Lokasi • $clock');
+              : (r.method == 'izin'
+                    ? 'Pengajuan izin'
+                    : 'Tombol + Lokasi • $clock'));
       final proofList = <(String, String)>[
-        (r.method == 'qr' ? 'qrcode' : 'location', methodLabel),
+        (r.method == 'izin' ? 'file' : r.noteIcon, methodLabel),
         if (r.hasSignature) ('signature_freehand', 'Bertanda tangan'),
       ];
       if (idx != -1) {
@@ -409,7 +411,10 @@ class _StudentCard extends StatelessWidget {
                           context,
                           name: izin.$3,
                           source: 'Lampiran izin praktikan',
-                          searchFolders: [izinFolder],
+                          searchFolders: [
+                            '$izinFolder/${p.student.nim}',
+                            izinFolder,
+                          ],
                         ),
                         child: Text('Lihat Lampiran',
                             style: labText(12, c: ItlgColors.primary)),

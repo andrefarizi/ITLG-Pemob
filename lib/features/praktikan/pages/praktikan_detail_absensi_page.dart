@@ -136,6 +136,7 @@ class _PraktikanDetailAbsensiPageState
                         fileName: izinFileName,
                         source:
                             'Surat Izin • Praktikum ${c.name} Pertemuan ${m.number}',
+                        searchFolders: ['izin/${c.id}/m${m.number}/$userId'],
                       );
                       if (!context.mounted) return;
                       labToast(
@@ -185,6 +186,8 @@ class _MeetingCard extends StatelessWidget {
     switch (status) {
       case PrakAttend.upcoming:
         return const LabChip.idle('Akan Datang');
+      case PrakAttend.belum:
+        return const LabChip.idle('Belum Tercatat');
       case PrakAttend.hadir:
         return const LabChip.live('Hadir');
       case PrakAttend.izin:
@@ -203,6 +206,11 @@ class _MeetingCard extends StatelessWidget {
           icon: 'h_file',
           label: 'Ajukan Izin',
           onTap: onIzin,
+        );
+      case PrakAttend.belum:
+        return const LabMeta(
+          icon: 'info',
+          text: 'Presensimu di pertemuan ini tidak tercatat',
         );
       case PrakAttend.hadir:
         return LabMeta(

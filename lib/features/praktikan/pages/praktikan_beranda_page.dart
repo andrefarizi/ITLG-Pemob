@@ -270,7 +270,6 @@ class _PraktikanBerandaPageState extends State<PraktikanBerandaPage> {
         final session = presensiSync.activeSession;
         final window = _windowOf(session);
         // Aktif = status aktif, hari ini, dan belum lewat jam selesai.
-        final open = window.isOpen(session, DateTime.now());
         final course = praktikumSync.courseById(session.courseId);
         final userId = AuthController.instance.userIdentifier;
         final myRec = presensiSync.recordFor(
@@ -280,6 +279,12 @@ class _PraktikanBerandaPageState extends State<PraktikanBerandaPage> {
         );
         final alreadyPresent =
             myRec != null && myRec.status == PrakAttend.hadir;
+        final now = DateTime.now();
+        final classOpen = window.isOpen(session, now);
+        // Yang belum presensi juga dibatasi durasi presensi sesi ini.
+        final open =
+            classOpen && (alreadyPresent || session.isPresenceOpen(now));
+        final closedText = classOpen ? 'Waktu Habis' : 'Sesi Ditutup';
         final myDesk =
             deskSync.bookedDeskForUser(userId, labName: session.labName) ??
             _store.bookedDesk;
@@ -306,7 +311,7 @@ class _PraktikanBerandaPageState extends State<PraktikanBerandaPage> {
                     ? LabChip.idle(
                         alreadyPresent
                             ? 'Sesi Ditutup • Hadir $clockLabel'
-                            : 'Sesi Ditutup',
+                            : closedText,
                       )
                     : (alreadyPresent
                           ? PrakLiveChip24('Sudah Presensi • $clockLabel')
@@ -344,7 +349,9 @@ class _PraktikanBerandaPageState extends State<PraktikanBerandaPage> {
                     if (!open) {
                       labToast(
                         context,
-                        session.isActive
+                        classOpen
+                            ? 'Waktu presensi sudah habis. Hubungi asisten bila kamu hadir.'
+                            : session.isActive
                             ? 'Waktu praktikum sesi ini sudah berakhir'
                             : 'Sesi presensi sudah ditutup oleh asisten',
                         error: true,
@@ -371,7 +378,7 @@ class _PraktikanBerandaPageState extends State<PraktikanBerandaPage> {
                         const SizedBox(width: 6),
                         Text(
                           !open
-                              ? 'Sesi Ditutup'
+                              ? closedText
                               : (alreadyPresent
                                     ? 'Pilih Meja Praktikum'
                                     : 'Presensi Sekarang'),
