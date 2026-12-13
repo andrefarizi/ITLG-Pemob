@@ -47,19 +47,16 @@ class AslabDetailPertemuanPage extends StatelessWidget {
         final tugasDeadline = (live != null && live.tugasDeadline.isNotEmpty)
             ? live.tugasDeadline
             : course.tugasDeadline;
-        final subsCount =
-            (20 + sync.submissionsForCourse(courseId, mNum).length).clamp(0, 24);
+        final subsCount = sync.submissionsForCourse(courseId, mNum).length;
         final hasKuis =
             (live != null && live.kuisTitle.isNotEmpty) || mNum <= 4;
         final kuisTitle = (live != null && live.kuisTitle.isNotEmpty)
             ? live.kuisTitle
             : course.preTest;
-        final qCount = sync.questionsForCourse(courseId).length;
-        final attemptCount = (22 +
-                sync.allQuizAttempts
-                    .where((q) => q.courseId == courseId && q.meetingNumber == mNum)
-                    .length)
-            .clamp(0, 24);
+        final qCount = sync.questionsForMeeting(courseId, mNum).length;
+        final attemptCount = sync.allQuizAttempts
+            .where((q) => q.courseId == courseId && q.meetingNumber == mNum)
+            .length;
 
         return NeuSubPage(
           onLogoTap: nav.home,
@@ -143,7 +140,7 @@ class AslabDetailPertemuanPage extends StatelessWidget {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                '${modulFile.isNotEmpty ? modulFile : 'PDF • 3,2 MB'} • dilihat 21 / 24',
+                                modulFile.isNotEmpty ? modulFile : 'Belum ada berkas',
                                 style: labText(11,
                                     w: kMedium, c: const Color(0xFF6B7280)),
                               ),
@@ -236,7 +233,7 @@ class AslabDetailPertemuanPage extends StatelessWidget {
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
-                                      '$tugasDeadline • $subsCount / 24 terkumpul',
+                                      '$tugasDeadline • $subsCount terkumpul',
                                       style: labText(11,
                                           w: kMedium,
                                           c: const Color(0xFF6B7280)),
@@ -327,7 +324,7 @@ class AslabDetailPertemuanPage extends StatelessWidget {
                                     ),
                                     const SizedBox(height: 2),
                                     Text(
-                                      '$qCount soal • 10 menit • $attemptCount / 24 mengerjakan',
+                                      '$qCount soal • ${live?.kuisMinutes ?? 10} menit • $attemptCount mengerjakan',
                                       style: labText(11,
                                           w: kMedium,
                                           c: const Color(0xFF6B7280)),
