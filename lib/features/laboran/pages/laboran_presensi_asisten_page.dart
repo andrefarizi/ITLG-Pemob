@@ -155,7 +155,7 @@ class _LaboranPresensiAsistenPageState
                     onTap: () => labShowQr(
                       context,
                       title: 'QR Presensi Asisten',
-                      code: _sync.rotatingQrPayload,
+                      code: () => _sync.rotatingQrPayload,
                       caption:
                           'Asisten memindai QR ini dari menu Jadwal Mengajar. Kode cadangan $code, berlaku sampai ${_sync.accessValidUntil}.',
                     ),
