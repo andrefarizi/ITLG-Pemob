@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -356,11 +358,49 @@ Future<void> labShowLink(
   );
 }
 
-/// Dialog QR Presensi Asisten (Laboran).
+/// Gambar QR yang mengikuti isi terbaru [code] selama tampil di layar.
+class _LiveQr extends StatefulWidget {
+  const _LiveQr({required this.code});
+  final String Function() code;
+
+  @override
+  State<_LiveQr> createState() => _LiveQrState();
+}
+
+class _LiveQrState extends State<_LiveQr> {
+  late String _data = widget.code();
+  late final Timer _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
+      final next = widget.code();
+      if (next != _data) setState(() => _data = next);
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => QrImageView(
+        key: ValueKey<String>(_data),
+        data: _data,
+        version: QrVersions.auto,
+        size: 200,
+        backgroundColor: Colors.white,
+      );
+}
+
+/// Dialog QR Presensi Asisten (Laboran). [code] dibaca ulang tiap detik.
 Future<void> labShowQr(
   BuildContext context, {
   required String title,
-  required String code,
+  required String Function() code,
   String caption = 'Tunjukkan QR ini untuk dipindai.',
 }) {
   return showGeneralDialog<void>(
@@ -397,12 +437,7 @@ Future<void> labShowQr(
                           color: Colors.white,
                           borderRadius: BorderRadius.circular(14),
                         ),
-                        child: QrImageView(
-                          data: code,
-                          version: QrVersions.auto,
-                          size: 200,
-                          backgroundColor: Colors.white,
-                        ),
+                        child: _LiveQr(code: code),
                       ),
                     ),
                     const SizedBox(height: 8),
