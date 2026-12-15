@@ -6,6 +6,7 @@ import '../../../core/widgets/itlg_ui.dart';
 import '../../auth/auth_controller.dart';
 import '../../laboran/widgets/laboran_ui.dart';
 import '../../praktikan/praktikan_store.dart';
+import '../../praktikan/widgets/list_filter.dart';
 import '../../praktikan/widgets/praktikan_ui.dart';
 import '../../shared/lab_actions.dart';
 import '../aslab_nav.dart';
@@ -36,14 +37,55 @@ class _AslabDetailPresensiPageState extends State<AslabDetailPresensiPage> {
   /// Filter status: 0 Semua, lalu 1 + indeks [AslabAttend].
   int _status = 0;
 
+  /// Bukti yang tampil di kartu (kosong = semua; cocok salah satu).
+  static const List<String> _proofs = [
+    'Pindai QR',
+    'Tombol + Lokasi',
+    'Diubah Manual',
+    'Bertanda Tangan',
+    'Surat Izin',
+  ];
+  Set<int> _proofSel = {};
+
+  /// 0 Urutan Default, 1 Nama A–Z, 2 NIM.
+  int _sort = 0;
+
+  bool get _filterActive => _status != 0 || _proofSel.isNotEmpty || _sort != 0;
+
+  bool _hasProof(AslabPresence p, int i) => switch (i) {
+    0 => p.proof.any((x) => x.$1 == 'qrcode'),
+    1 => p.proof.any((x) => x.$2.startsWith('Tombol + Lokasi')),
+    2 => p.proof.any((x) => x.$2.startsWith('Diubah manual')),
+    3 => p.proof.any((x) => x.$1 == 'signature_freehand'),
+    _ => p.izin != null,
+  };
+
   Future<void> _openFilter() async {
-    final i = await prakShowPicker(
+    final v = await showListFilterSheet(
       context,
-      title: 'Filter Status Kehadiran',
-      options: const ['Semua', 'Hadir', 'Izin', 'Alpa'],
-      selected: _status,
+      title: 'Filter Presensi',
+      sections: [
+        FilterSection('Status', [
+          'Semua (${_list.length})',
+          'Hadir (${_count(AslabAttend.hadir)})',
+          'Izin (${_count(AslabAttend.izin)})',
+          'Alpa (${_count(AslabAttend.alpa)})',
+        ]),
+        const FilterSection('Bukti', _proofs, multi: true),
+        const FilterSection('Urutkan', ['Urutan Default', 'Nama A–Z', 'NIM']),
+      ],
+      current: [
+        {_status},
+        _proofSel,
+        {_sort},
+      ],
     );
-    if (i != null && mounted) setState(() => _status = i);
+    if (v == null || !mounted) return;
+    setState(() {
+      _status = v[0].first;
+      _proofSel = v[1];
+      _sort = v[2].first;
+    });
   }
 
   /// Status awal (untuk tanda "Diubah dari..." dan tombol Simpan).
@@ -80,9 +122,11 @@ class _AslabDetailPresensiPageState extends State<AslabDetailPresensiPage> {
           ? 'Pindai QR • $clock'
           : (r.method == 'manual'
               ? 'Diubah manual oleh asisten'
-              : 'Tombol + Lokasi • $clock');
+              : (r.method == 'izin'
+                    ? 'Pengajuan izin'
+                    : 'Tombol + Lokasi • $clock'));
       final proofList = <(String, String)>[
-        (r.method == 'qr' ? 'qrcode' : 'location', methodLabel),
+        (r.method == 'izin' ? 'file' : r.noteIcon, methodLabel),
         if (r.hasSignature) ('signature_freehand', 'Bertanda tangan'),
       ];
       if (idx != -1) {
@@ -167,11 +211,22 @@ class _AslabDetailPresensiPageState extends State<AslabDetailPresensiPage> {
       for (var i = 0; i < _list.length; i++)
         if ((_status == 0 ||
                 _list[i].status == AslabAttend.values[_status - 1]) &&
+            (_proofSel.isEmpty ||
+                _proofSel.any((k) => _hasProof(_list[i], k))) &&
             (q.isEmpty ||
                 _list[i].student.name.toLowerCase().contains(q) ||
                 _list[i].student.nim.contains(q)))
           i,
     ];
+    if (_sort == 1) {
+      items.sort(
+        (a, b) => _list[a].student.name.toLowerCase().compareTo(
+          _list[b].student.name.toLowerCase(),
+        ),
+      );
+    } else if (_sort == 2) {
+      items.sort((a, b) => _list[a].student.nim.compareTo(_list[b].student.nim));
+    }
     return NeuSubPage(
       onLogoTap: widget.nav.home,
       children: [
@@ -213,7 +268,7 @@ class _AslabDetailPresensiPageState extends State<AslabDetailPresensiPage> {
           controller: _search,
           onChanged: (v) => setState(() => _query = v),
           onFilter: _openFilter,
-          filterActive: _status != 0,
+          filterActive: _filterActive,
         ),
         if (items.isEmpty)
           Padding(
@@ -356,7 +411,10 @@ class _StudentCard extends StatelessWidget {
                           context,
                           name: izin.$3,
                           source: 'Lampiran izin praktikan',
-                          searchFolders: [izinFolder],
+                          searchFolders: [
+                            '$izinFolder/${p.student.nim}',
+                            izinFolder,
+                          ],
                         ),
                         child: Text('Lihat Lampiran',
                             style: labText(12, c: ItlgColors.primary)),

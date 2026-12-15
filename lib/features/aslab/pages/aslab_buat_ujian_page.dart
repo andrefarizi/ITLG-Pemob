@@ -10,10 +10,7 @@ import '../../praktikan/widgets/praktikan_ui.dart';
 import '../aslab_nav.dart';
 import '../widgets/aslab_ui.dart';
 
-/// Halaman Buat / Edit Ujian (UTS & UAS) untuk Asisten Lab.
-/// Mendukung 2 tipe:
-///   1. Pilihan Ganda (ABC) — seperti fitur tambah kuis
-///   2. Project — pengumpulan berkas + nama project + link GitHub/Figma/Project
+/// Halaman buat/edit UTS & UAS (pilihan ganda atau project).
 class AslabBuatUjianPage extends StatefulWidget {
   final AslabNav nav;
   final String courseId;
@@ -229,8 +226,7 @@ class _AslabBuatUjianPageState extends State<AslabBuatUjianPage> {
     if (i != null && mounted) setState(() => onPicked(i));
   }
 
-  /// Simpan atau perbarui soal yang sedang ditulis di editor.
-  /// Mengembalikan pesan error jika form terisi sebagian, atau null bila aman.
+  /// Simpan soal di editor; mengembalikan pesan error bila form belum lengkap.
   String? _commitCurrentQuestion({bool requireNonEmpty = false}) {
     final qText = _tanya.text.trim();
     final opts = [for (final c in _opsi) c.text.trim()];
@@ -338,8 +334,7 @@ class _AslabBuatUjianPageState extends State<AslabBuatUjianPage> {
           icon: 'triangle_alert',
           title: 'Timpa ${_kind.shortLabel} yang Sudah Ada?',
           message:
-              '${_kind.shortLabel} "${conflict.title}" sudah ada pada praktikum ini. '
-              'Menyimpan akan mengganti konfigurasi ${_kind.shortLabel} tersebut.',
+              'Praktikum ini sudah punya ${_kind.shortLabel} "${conflict.title}". Menyimpan akan menggantinya.',
           cancelLabel: 'Batal',
           confirmLabel: 'Ya, Perbarui',
         );
@@ -551,8 +546,7 @@ class _AslabBuatUjianPageState extends State<AslabBuatUjianPage> {
               PrakNotice.info(
                 icon: 'clock',
                 text:
-                    'Rentang akses dibuka selama ${ExamDateFormat.durationBetween(_openAt, _closeAt)} '
-                    '(${ExamDateFormat.dateTime(_openAt)} – ${ExamDateFormat.dateTime(_closeAt)}).',
+                    'Dibuka selama ${ExamDateFormat.durationBetween(_openAt, _closeAt)}.',
               ),
           ],
         ),
@@ -617,8 +611,7 @@ class _AslabBuatUjianPageState extends State<AslabBuatUjianPage> {
         PrakNotice.info(
           icon: 'info',
           text:
-              'Praktikan hanya dapat mengerjakan 1 kali selama rentang jadwal ujian. '
-              'Nilai dihitung otomatis berdasarkan kunci jawaban.',
+              'Hanya bisa dikerjakan 1 kali. Nilai dihitung otomatis.',
         ),
       ],
     );

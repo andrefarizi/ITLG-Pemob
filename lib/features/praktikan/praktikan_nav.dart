@@ -65,8 +65,10 @@ class PraktikanNav {
         reverseTransitionDuration: const Duration(milliseconds: 300),
         pageBuilder: (_, __, ___) => page,
         transitionsBuilder: (_, anim, __, child) => SlideTransition(
-          position: Tween<Offset>(begin: const Offset(1, 0), end: Offset.zero)
-              .animate(CurvedAnimation(parent: anim, curve: Curves.easeOut)),
+          position: Tween<Offset>(
+            begin: const Offset(1, 0),
+            end: Offset.zero,
+          ).animate(CurvedAnimation(parent: anim, curve: Curves.easeOut)),
           child: child,
         ),
       ),
@@ -91,83 +93,76 @@ class PraktikanNav {
     BuildContext c, {
     required PrakCourse course,
     required PraktikumExamRecord exam,
-  }) =>
-      _open(
-        c,
-        exam.type == ExamType.pilgan
-            ? PraktikanUjianPilganPage(nav: this, course: course, exam: exam)
-            : PraktikanUjianProjectPage(nav: this, course: course, exam: exam),
-        false,
-      );
+  }) => _open(
+    c,
+    exam.type == ExamType.pilgan
+        ? PraktikanUjianPilganPage(nav: this, course: course, exam: exam)
+        : PraktikanUjianProjectPage(nav: this, course: course, exam: exam),
+    false,
+  );
 
   Future<void> detailPertemuan(
     BuildContext c,
     PrakCourse course,
     PrakMeeting meeting,
-  ) =>
-      _open(
-        c,
-        PraktikanDetailPertemuanPage(nav: this, course: course, meeting: meeting),
-        false,
-      );
+  ) => _open(
+    c,
+    PraktikanDetailPertemuanPage(nav: this, course: course, meeting: meeting),
+    false,
+  );
 
   Future<void> detailMateri(
     BuildContext c, {
     PrakCourse? course,
     PrakMeeting? meeting,
     bool replace = false,
-  }) =>
-      _open(
-        c,
-        PraktikanDetailMateriPage(nav: this, course: course, meeting: meeting),
-        replace,
-      );
+  }) => _open(
+    c,
+    PraktikanDetailMateriPage(nav: this, course: course, meeting: meeting),
+    replace,
+  );
 
   Future<void> editTugas(
     BuildContext c, {
     PrakCourse? course,
     PrakMeeting? meeting,
-  }) =>
-      _open(
-        c,
-        PraktikanEditTugasPage(nav: this, course: course, meeting: meeting),
-        false,
-      );
+  }) => _open(
+    c,
+    PraktikanEditTugasPage(nav: this, course: course, meeting: meeting),
+    false,
+  );
 
   Future<void> kuis(
     BuildContext c, {
     PrakCourse? course,
     PrakMeeting? meeting,
-  }) =>
-      _open(
-        c,
-        PraktikanKuisPage(nav: this, course: course, meeting: meeting),
-        false,
-      );
+  }) => _open(
+    c,
+    PraktikanKuisPage(nav: this, course: course, meeting: meeting),
+    false,
+  );
 
   Future<void> hasilKuis(
     BuildContext c, {
     PrakCourse? course,
     PrakMeeting? meeting,
     bool replace = false,
-  }) =>
-      _open(
-        c,
-        PraktikanHasilKuisPage(nav: this, course: course, meeting: meeting),
-        replace,
-      );
+  }) => _open(
+    c,
+    PraktikanHasilKuisPage(nav: this, course: course, meeting: meeting),
+    replace,
+  );
 
   Future<void> penilaianAsisten(
     BuildContext c,
     PrakCourse course, {
     bool open = true,
     bool replace = false,
-  }) =>
-      _open(
-        c,
-        PraktikanPenilaianAsistenPage(nav: this, course: course, open: open),
-        replace,
-      );
+  }) => _open(
+    c,
+    PraktikanPenilaianAsistenPage(nav: this, course: course, open: open),
+    replace,
+  );
 
   // Presensi
 
@@ -188,20 +183,19 @@ class PraktikanNav {
     double? lat,
     double? lng,
     double? distanceMeters,
-  }) =>
-      _open(
-        c,
-        PraktikanTandaTanganPage(
-          nav: this,
-          method: method,
-          courseId: courseId,
-          meetingNumber: meetingNumber,
-          lat: lat,
-          lng: lng,
-          distanceMeters: distanceMeters,
-        ),
-        false,
-      );
+  }) => _open(
+    c,
+    PraktikanTandaTanganPage(
+      nav: this,
+      method: method,
+      courseId: courseId,
+      meetingNumber: meetingNumber,
+      lat: lat,
+      lng: lng,
+      distanceMeters: distanceMeters,
+    ),
+    false,
+  );
 
   /// Navigasi ke halaman pilih meja setelah presensi berhasil.
   void pilihMejaFromPresensi() {
@@ -212,9 +206,7 @@ class PraktikanNav {
     });
   }
 
-  /// Setelah booking: Pilih Meja diganti Meja Kamu (Kembali → Beranda).
-  /// Pilih/ubah meja dari halaman mana pun (mis. Detail Pertemuan);
-  /// tombol Kembali kembali ke halaman asal.
+  /// Buka Pilih Meja, atau Meja Kamu bila sudah memesan.
   Future<void> pilihMeja(BuildContext c) =>
       _open(c, PraktikanPilihMejaPage(nav: this), false);
 
@@ -234,12 +226,11 @@ class PraktikanNav {
     PrakCourse course,
     PrakMeeting meeting, {
     bool replace = false,
-  }) =>
-      _open(
-        c,
-        PraktikanAjukanIzinPage(nav: this, course: course, meeting: meeting),
-        replace,
-      );
+  }) => _open(
+    c,
+    PraktikanAjukanIzinPage(nav: this, course: course, meeting: meeting),
+    replace,
+  );
 
   // Nilai
 
@@ -247,9 +238,11 @@ class PraktikanNav {
       _open(c, PraktikanDetailNilaiPage(nav: this, course: course), false);
 
   Future<void> sanggah(BuildContext c, PrakCourse course, PrakGrade grade) =>
-      _open(c,
-          PraktikanSanggahNilaiPage(nav: this, course: course, grade: grade),
-          false);
+      _open(
+        c,
+        PraktikanSanggahNilaiPage(nav: this, course: course, grade: grade),
+        false,
+      );
 
   // Profil
 

@@ -5,6 +5,7 @@ import '../../features/aslab/aslab_store.dart';
 import '../../features/praktikan/praktikan_store.dart';
 import 'file_upload_service.dart';
 import 'lab_desk_sync_service.dart';
+import 'nilai_sync_service.dart';
 import 'notification_sync_service.dart';
 import 'praktikum_sync_service.dart';
 import 'supabase_service.dart';
@@ -50,6 +51,14 @@ class AttendanceSessionRecord {
   });
 
   bool get isActive => status == 'active';
+
+  /// Batas presensi; sesudahnya kelas bisa tetap aktif (mis. untuk meja).
+  DateTime get presenceEndsAt =>
+      startedAt.add(Duration(minutes: durationMinutes));
+
+  /// Presensi masih diterima: sesi aktif dan durasinya belum habis.
+  bool isPresenceOpen([DateTime? now]) =>
+      isActive && (now ?? DateTime.now()).isBefore(presenceEndsAt);
 
   factory AttendanceSessionRecord.fromJson(Map<String, dynamic> json) {
     return AttendanceSessionRecord(
@@ -168,6 +177,7 @@ class AttendanceRecord {
       case PrakAttend.pending:
         return 'pending';
       case PrakAttend.upcoming:
+      case PrakAttend.belum:
         return 'pending';
     }
   }
@@ -309,6 +319,34 @@ class PresensiSyncService extends ChangeNotifier {
   }
 
   late AttendanceSessionRecord _activeSession;
+
+  /// Semua sesi yang sedang dibuka (beberapa kelas bisa berjalan bersamaan).
+  List<AttendanceSessionRecord> _openSessions = const [];
+
+  /// Token QR sebelum rotasi terakhir per sesi, untuk yang memindai tepat saat
+  /// QR berganti.
+  final Map<String, String> _previousQrTokens = {};
+
+  /// Waktu tambahan untuk menyelesaikan tanda tangan (sama dengan di server).
+  static const Duration _signatureGrace = Duration(minutes: 2);
+
+  /// Sesi yang sedang dibuka untuk pertemuan ini.
+  AttendanceSessionRecord? openSessionFor(String courseId, int meetingNumber) {
+    for (final s in [_activeSession, ..._openSessions]) {
+      if (s.isActive &&
+          s.courseId == courseId &&
+          s.meetingNumber == meetingNumber) {
+        return s;
+      }
+    }
+    return null;
+  }
+
+  void _rememberQrToken(AttendanceSessionRecord old, String newToken) {
+    if (old.qrToken.isNotEmpty && old.qrToken != newToken) {
+      _previousQrTokens[old.id] = old.qrToken;
+    }
+  }
   final Map<String, AttendanceRecord> _records = {};
   final List<LeaveRequestRecord> _leaves = [];
 
@@ -331,8 +369,7 @@ class PresensiSyncService extends ChangeNotifier {
 
   AttendanceSessionRecord get activeSession => _activeSession;
 
-  /// Lokasi berkas tanda tangan presensi di Storage (satu per praktikan per
-  /// pertemuan; menandatangani ulang menimpa berkas yang sama).
+  /// Path berkas tanda tangan di Storage (satu per praktikan per pertemuan).
   static String signatureObjectPath(
       String courseId, int meetingNumber, String userIdentifier) {
     final nim = userIdentifier.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
@@ -349,8 +386,7 @@ class PresensiSyncService extends ChangeNotifier {
     return version == null ? url : '$url?v=${version.millisecondsSinceEpoch}';
   }
 
-  /// Unggah gambar goresan tanda tangan (PNG). Gagal → [StateError] agar
-  /// presensi tidak terkirim tanpa bukti tanda tangan.
+  /// Unggah tanda tangan PNG; melempar [StateError] bila gagal.
   Future<void> uploadSignature({
     required String courseId,
     required int meetingNumber,
@@ -376,8 +412,7 @@ class PresensiSyncService extends ChangeNotifier {
     }
   }
 
-  /// Jumlah praktikan yang tercatat di praktikum ini (punya presensi atau
-  /// pengumpulan tugas). Tidak ada tabel daftar peserta di server.
+  /// Jumlah praktikan yang tercatat di praktikum ini.
   int knownStudentCount(String courseId) {
     final ids = <String>{
       for (final r in recordsForCourse(courseId)) r.userIdentifier,
@@ -387,8 +422,7 @@ class PresensiSyncService extends ChangeNotifier {
     return ids.length;
   }
 
-  /// Gedung & lantai tiap lab (tabel `labs.building_floor`). Nilai awal sama
-  /// dengan daftar titik lokasi di Buat Sesi.
+  /// Gedung & lantai tiap lab.
   final Map<String, String> _labBuildings = {
     'Lab Jaringan 1': 'Gedung C Lantai 2',
     'Lab Jaringan 2': 'Gedung C Lantai 2',
@@ -587,17 +621,26 @@ class PresensiSyncService extends ChangeNotifier {
                 .select()
                 .eq('id', pinned)
                 .limit(1);
-      final activeRows = pinnedRows.isNotEmpty
+      final openRows = await client
+          .from('attendance_sessions')
+          .select()
+          .eq('status', 'active')
+          .lte('started_at', notFuture)
+          .order('started_at', ascending: false);
+      final open = [
+        for (final r in openRows)
+          AttendanceSessionRecord.fromJson(Map<String, dynamic>.from(r)),
+      ];
+      for (final old in [..._openSessions, _activeSession]) {
+        for (final s in open) {
+          if (s.id == old.id) _rememberQrToken(old, s.qrToken);
+        }
+      }
+      _openSessions = open;
+      final sessionRows = pinnedRows.isNotEmpty
           ? pinnedRows
-          : await client
-                .from('attendance_sessions')
-                .select()
-                .eq('status', 'active')
-                .lte('started_at', notFuture)
-                .order('started_at', ascending: false)
-                .limit(1);
-      final sessionRows = activeRows.isNotEmpty
-          ? activeRows
+          : openRows.isNotEmpty
+          ? openRows
           : await client
                 .from('attendance_sessions')
                 .select()
@@ -615,33 +658,30 @@ class PresensiSyncService extends ChangeNotifier {
           .from('attendance_records')
           .select()
           .order('recorded_at', ascending: false);
-      if (recordRows.isNotEmpty) {
-        for (final r in recordRows) {
-          final rec = AttendanceRecord.fromJson(Map<String, dynamic>.from(r));
-          _records[_recKey(
-                rec.courseId,
-                rec.meetingNumber,
-                rec.userIdentifier,
-              )] =
-              rec;
-        }
-        _backendAvailable = true;
+      // Data server menggantikan seluruh data contoh.
+      _records.clear();
+      for (final r in recordRows) {
+        final rec = AttendanceRecord.fromJson(Map<String, dynamic>.from(r));
+        _records[_recKey(
+              rec.courseId,
+              rec.meetingNumber,
+              rec.userIdentifier,
+            )] =
+            rec;
       }
 
       final leaveRows = await client
           .from('leave_requests')
           .select()
           .order('created_at', ascending: false);
-      if (leaveRows.isNotEmpty) {
-        _leaves
-          ..clear()
-          ..addAll(
-            leaveRows.map(
-              (r) => LeaveRequestRecord.fromJson(Map<String, dynamic>.from(r)),
-            ),
-          );
-        _backendAvailable = true;
-      }
+      _leaves
+        ..clear()
+        ..addAll(
+          leaveRows.map(
+            (r) => LeaveRequestRecord.fromJson(Map<String, dynamic>.from(r)),
+          ),
+        );
+      _backendAvailable = true;
 
       notifyListeners();
       debugPrint(
@@ -696,15 +736,34 @@ class PresensiSyncService extends ChangeNotifier {
     return _records[_recKey(courseId, meetingNumber, userIdentifier)];
   }
 
-  /// Status efektif pertemuan untuk seorang praktikan.
+  /// Presensi pertemuan ini benar-benar diadakan: ada yang hadir atau ditandai
+  /// alpa oleh asisten (izin yang ditolak saja belum cukup).
+  bool _meetingHeld(String courseId, int meetingNumber) => _records.values.any(
+    (r) =>
+        r.courseId == courseId &&
+        r.meetingNumber == meetingNumber &&
+        (r.status == PrakAttend.hadir ||
+            (r.status == PrakAttend.alpa && r.method != 'izin')),
+  );
+
+  /// Status efektif pertemuan untuk seorang praktikan. Tanpa catatan padahal
+  /// presensinya diadakan dan harinya sudah lewat berarti alpa.
   PrakAttend effectiveStatus(
     String courseId,
     PrakMeeting meeting,
-    String userIdentifier,
-  ) {
+    String userIdentifier, {
+    DateTime? now,
+  }) {
     final rec = recordFor(courseId, meeting.number, userIdentifier);
     if (rec != null) return rec.status;
-    return meeting.status;
+    if (PraktikumSyncService.instance.meetingDayPassed(meeting, now: now) &&
+        _meetingHeld(courseId, meeting.number)) {
+      return PrakAttend.alpa;
+    }
+    // Status di jadwal pertemuan berlaku umum, bukan kehadiran praktikan ini.
+    return meeting.status == PrakAttend.upcoming
+        ? PrakAttend.upcoming
+        : PrakAttend.belum;
   }
 
   /// Catatan kehadiran efektif (hijau) untuk sebuah pertemuan.
@@ -717,20 +776,25 @@ class PresensiSyncService extends ChangeNotifier {
     if (rec != null && rec.note.isNotEmpty) {
       return (rec.noteIcon, rec.note);
     }
-    return (meeting.noteIcon ?? 'qrcode', meeting.note ?? '');
+    return ('qrcode', '');
   }
+
+  /// Persen kehadiran seorang praktikan. Izin yang disetujui tidak mengurangi.
+  static int? attendancePercent({required int hadir, required int alpa}) =>
+      hadir + alpa == 0 ? null : (hadir * 100 / (hadir + alpa)).round();
 
   /// Rekap jumlah hadir / izin / alpa untuk sebuah mata kuliah praktikan.
   ({int hadir, int izin, int alpa, int doneMeetings}) summaryForCourse(
     PrakCourse course,
-    String userIdentifier,
-  ) {
+    String userIdentifier, {
+    DateTime? now,
+  }) {
     var hadir = 0;
     var izin = 0;
     var alpa = 0;
     var done = 0;
     for (final m in course.meetings) {
-      final st = effectiveStatus(course.id, m, userIdentifier);
+      final st = effectiveStatus(course.id, m, userIdentifier, now: now);
       if (st == PrakAttend.hadir) {
         hadir++;
         done++;
@@ -784,17 +848,14 @@ class PresensiSyncService extends ChangeNotifier {
   /// Putar token QR dinamis sesi aktif (dipanggil setiap 5 menit dari Aslab)
   Future<String> rotateActiveQrToken(int generation) async {
     final now = DateTime.now();
+    final session = _activeSession;
     final token = buildQrToken(
-      courseId: _activeSession.courseId,
-      meetingNumber: _activeSession.meetingNumber,
+      courseId: session.courseId,
+      meetingNumber: session.meetingNumber,
       generation: generation,
       now: now,
     );
     final expiresAt = now.add(const Duration(minutes: 5, seconds: 30));
-    _activeSession.qrToken = token;
-    _activeSession.qrExpiresAt = expiresAt;
-    notifyListeners();
-
     final client = SupabaseService.instance.client;
     if (client != null) {
       try {
@@ -804,83 +865,53 @@ class PresensiSyncService extends ChangeNotifier {
               'qr_token': token,
               'qr_expires_at': expiresAt.toUtc().toIso8601String(),
             })
-            .eq('id', _activeSession.id);
+            .eq('id', session.id);
         _backendAvailable = true;
       } catch (e) {
+        // Praktikan hanya menerima token yang tersimpan di server.
         debugPrint('[PresensiSync] rotateActiveQrToken info: $e');
+        if (session.qrToken.isNotEmpty) return session.qrToken;
       }
     }
+    _rememberQrToken(session, token);
+    session.qrToken = token;
+    session.qrExpiresAt = expiresAt;
+    notifyListeners();
     return token;
   }
 
-  /// Validasi QR Code yang dipindai Praktikan.
+  /// Validasi QR Code yang dipindai Praktikan: harus persis sama dengan token
+  /// sesi yang sedang dibuka asisten.
   ({String? error, String courseId, int meetingNumber}) validateScannedQr(
     String raw,
   ) {
     final code = raw.trim();
-    if (code == 'ITLG-PEMOB-PERTEMUAN5-TEST') {
-      return (
-        error: null,
-        courseId: _activeSession.courseId,
-        meetingNumber: _activeSession.meetingNumber,
-      );
-    }
-
-    // Jika cocok langsung dengan token QR sesi aktif di BE
-    if (_activeSession.qrToken.isNotEmpty && code == _activeSession.qrToken) {
-      if (!_activeSession.isActive) {
-        return (
-          error: 'Sesi presensi sudah diakhiri oleh asisten',
-          courseId: _activeSession.courseId,
-          meetingNumber: _activeSession.meetingNumber,
-        );
+    for (final s in [_activeSession, ..._openSessions]) {
+      if (code.isEmpty ||
+          (code != s.qrToken && code != _previousQrTokens[s.id])) {
+        continue;
       }
       return (
-        error: null,
-        courseId: _activeSession.courseId,
-        meetingNumber: _activeSession.meetingNumber,
+        error: !s.isActive
+            ? 'Sesi presensi sudah diakhiri oleh asisten'
+            : !s.isPresenceOpen()
+            ? 'Waktu presensi sudah habis'
+            : null,
+        courseId: s.courseId,
+        meetingNumber: s.meetingNumber,
       );
     }
 
-    // Format baru: ITLG-{COURSE}-P{MEETING}-GEN{N}-{EPOCH}
-    final mNew = RegExp(r'^ITLG-([A-Z0-9_]+)-P(\d+)-GEN\d+-(\d+)$')
-        .firstMatch(code);
-    // Format lama: ITLG-{COURSE}-PERTEMUAN{MEETING}-GEN{N}-{EPOCH}
-    final mOld = RegExp(r'^ITLG-([A-Z0-9_]+)-PERTEMUAN(\d+)-GEN\d+-(\d+)$')
-        .firstMatch(code);
-    final match = mNew ?? mOld;
-    if (match == null) {
-      return (
-        error: 'QR tidak valid untuk sesi presensi ITLG',
-        courseId: _activeSession.courseId,
-        meetingNumber: _activeSession.meetingNumber,
-      );
-    }
-
-    final parsedCourse = match.group(1)!.toLowerCase();
-    final parsedMeeting = int.tryParse(match.group(2)!) ?? 5;
-    final ts = int.tryParse(match.group(3)!) ?? 0;
-
-    if (_activeSession.courseId == parsedCourse &&
-        _activeSession.meetingNumber == parsedMeeting &&
-        !_activeSession.isActive) {
-      return (
-        error: 'Sesi presensi sudah diakhiri oleh asisten',
-        courseId: parsedCourse,
-        meetingNumber: parsedMeeting,
-      );
-    }
-
-    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-    if ((now - ts).abs() > 330) {
-      return (
-        error: 'QR sudah kedaluwarsa, arahkan ke QR terbaru',
-        courseId: parsedCourse,
-        meetingNumber: parsedMeeting,
-      );
-    }
-
-    return (error: null, courseId: parsedCourse, meetingNumber: parsedMeeting);
+    final isItlg = RegExp(
+      r'^ITLG-[A-Z0-9_]+-P(ERTEMUAN)?\d+-GEN\d+-\d+$',
+    ).hasMatch(code);
+    return (
+      error: isItlg
+          ? 'QR tidak berlaku lagi, arahkan ke QR terbaru di layar asisten'
+          : 'QR tidak valid untuk sesi presensi ITLG',
+      courseId: _activeSession.courseId,
+      meetingNumber: _activeSession.meetingNumber,
+    );
   }
 
   Future<void> startSession({
@@ -954,6 +985,7 @@ class PresensiSyncService extends ChangeNotifier {
     }
 
     _pinnedSessionId = sessionId;
+    _previousQrTokens.remove(sessionId);
     _activeSession = AttendanceSessionRecord(
       id: sessionId,
       courseId: courseId,
@@ -1023,6 +1055,10 @@ class PresensiSyncService extends ChangeNotifier {
       }
     }
     ending.status = 'closed';
+    _openSessions = [
+      for (final s in _openSessions)
+        if (s.id != endingId) s,
+    ];
     _pinnedSessionId = null;
     notifyListeners();
 
@@ -1055,21 +1091,24 @@ class PresensiSyncService extends ChangeNotifier {
     double? distanceMeters,
     bool hasSignature = true,
   }) async {
-    if (_activeSession.courseId == courseId &&
-        _activeSession.meetingNumber == meetingNumber) {
-      if (!_activeSession.isActive) {
-        throw StateError('Sesi presensi sudah ditutup oleh asisten.');
-      }
-      if (method == 'qr' && !_activeSession.allowQr) {
-        throw StateError('Metode Pindai QR sedang dinonaktifkan oleh asisten.');
-      }
-      if (method == 'location' && !_activeSession.allowButton) {
-        throw StateError(
-          'Metode Tombol Hadir & Lokasi sedang dinonaktifkan oleh asisten.',
-        );
-      }
-    }
     final now = DateTime.now();
+    final session = openSessionFor(courseId, meetingNumber);
+    if (session == null) {
+      throw StateError('Sesi presensi sudah ditutup oleh asisten.');
+    }
+    if (!now.isBefore(session.presenceEndsAt.add(_signatureGrace))) {
+      throw StateError(
+        'Waktu presensi sudah habis. Hubungi asisten bila kamu hadir.',
+      );
+    }
+    if (method == 'qr' && !session.allowQr) {
+      throw StateError('Metode Pindai QR sedang dinonaktifkan oleh asisten.');
+    }
+    if (method == 'location' && !session.allowButton) {
+      throw StateError(
+        'Metode Tombol Hadir & Lokasi sedang dinonaktifkan oleh asisten.',
+      );
+    }
     // Label "WIB" harus benar-benar UTC+7, tidak bergantung zona waktu HP.
     final wib = now.toUtc().add(const Duration(hours: 7));
     final hh = wib.hour.toString().padLeft(2, '0');
@@ -1116,6 +1155,7 @@ class PresensiSyncService extends ChangeNotifier {
           'recorded_at': now.toUtc().toIso8601String(),
           'updated_at': now.toUtc().toIso8601String(),
         }, onConflict: 'course_id,meeting_number,user_identifier');
+        _records[key] = rec;
         _backendAvailable = true;
       } catch (e) {
         debugPrint('[PresensiSync] submitPresence error: $e');
@@ -1156,6 +1196,12 @@ class PresensiSyncService extends ChangeNotifier {
     String? fileName,
     int? deskNumber,
   }) async {
+    if (recordFor(courseId, meetingNumber, userIdentifier)?.status ==
+        PrakAttend.hadir) {
+      throw StateError(
+        'Kamu sudah tercatat hadir di pertemuan ini, jadi tidak perlu izin.',
+      );
+    }
     final now = DateTime.now();
     final localId = 'leave-${now.millisecondsSinceEpoch}';
     final leave = LeaveRequestRecord(
@@ -1257,12 +1303,29 @@ class PresensiSyncService extends ChangeNotifier {
     }
   }
 
+  /// Presensi ikut menentukan nilai akhir, jadi ikut terkunci setelah validasi.
+  void _ensureNotValidated(String courseId) {
+    if (NilaiSyncService.instance.isCourseValidated(courseId)) {
+      throw StateError(
+        'Nilai praktikum ini sudah divalidasi dosen, presensi tidak bisa diubah.',
+      );
+    }
+  }
+
   /// Aslab menyetujui / menolak izin → otomatis menyinkronkan status pertemuan
   Future<void> decideLeaveRequest({
     required LeaveRequestRecord leave,
     required bool approve,
     required String decidedBy,
   }) async {
+    _ensureNotValidated(leave.courseId);
+    final key = _recKey(
+      leave.courseId,
+      leave.meetingNumber,
+      leave.userIdentifier,
+    );
+    // Yang sudah tercatat hadir tetap hadir, apa pun keputusan izinnya.
+    final keepPresent = _records[key]?.status == PrakAttend.hadir;
     final prevStatus = leave.status;
     leave.status = approve ? 1 : 2;
     final now = DateTime.now();
@@ -1279,27 +1342,27 @@ class PresensiSyncService extends ChangeNotifier {
               : PrakAttend.izin)
         : PrakAttend.alpa;
 
-    final newNote = approve
+    final newNote = keepPresent
+        ? 'Pengajuan ${approve ? 'disetujui' : 'ditolak'}; kehadiran yang sudah tercatat tetap berlaku'
+        : approve
         ? (newAttendStatus == PrakAttend.hadir
               ? 'Ditandai hadir oleh $decidedBy (kendala perangkat)'
               : 'Izin disetujui oleh $decidedBy')
         : 'Pengajuan izin ditolak oleh $decidedBy';
 
-    _records[_recKey(
-      leave.courseId,
-      leave.meetingNumber,
-      leave.userIdentifier,
-    )] = AttendanceRecord(
-      courseId: leave.courseId,
-      meetingNumber: leave.meetingNumber,
-      userIdentifier: leave.userIdentifier,
-      userName: leave.userName,
-      status: newAttendStatus,
-      method: newAttendStatus == PrakAttend.hadir ? 'manual' : 'izin',
-      note: newNote,
-      hasSignature: false,
-      recordedAt: now,
-    );
+    if (!keepPresent) {
+      _records[key] = AttendanceRecord(
+        courseId: leave.courseId,
+        meetingNumber: leave.meetingNumber,
+        userIdentifier: leave.userIdentifier,
+        userName: leave.userName,
+        status: newAttendStatus,
+        method: newAttendStatus == PrakAttend.hadir ? 'manual' : 'izin',
+        note: newNote,
+        hasSignature: false,
+        recordedAt: now,
+      );
+    }
     notifyListeners();
 
     NotificationSyncService.instance.push(
@@ -1330,19 +1393,21 @@ class PresensiSyncService extends ChangeNotifier {
               .eq('id', leave.id);
         }
 
-        await client.from('attendance_records').upsert({
-          'course_id': leave.courseId,
-          'meeting_number': leave.meetingNumber,
-          'user_identifier': leave.userIdentifier,
-          'user_name': leave.userName,
-          'status': AttendanceRecord.serializeStatus(newAttendStatus),
-          'method': newAttendStatus == PrakAttend.hadir ? 'manual' : 'izin',
-          'note': newNote,
-          'has_signature': false,
-          'updated_by': decidedBy,
-          'recorded_at': now.toUtc().toIso8601String(),
-          'updated_at': now.toUtc().toIso8601String(),
-        }, onConflict: 'course_id,meeting_number,user_identifier');
+        if (!keepPresent) {
+          await client.from('attendance_records').upsert({
+            'course_id': leave.courseId,
+            'meeting_number': leave.meetingNumber,
+            'user_identifier': leave.userIdentifier,
+            'user_name': leave.userName,
+            'status': AttendanceRecord.serializeStatus(newAttendStatus),
+            'method': newAttendStatus == PrakAttend.hadir ? 'manual' : 'izin',
+            'note': newNote,
+            'has_signature': false,
+            'updated_by': decidedBy,
+            'recorded_at': now.toUtc().toIso8601String(),
+            'updated_at': now.toUtc().toIso8601String(),
+          }, onConflict: 'course_id,meeting_number,user_identifier');
+        }
         _backendAvailable = true;
       } catch (e) {
         debugPrint('[PresensiSync] decideLeaveRequest error: $e');
@@ -1365,6 +1430,7 @@ class PresensiSyncService extends ChangeNotifier {
     required List<AslabPresence> presences,
     required String updatedBy,
   }) async {
+    _ensureNotValidated(courseId);
     final now = DateTime.now();
     for (final p in presences) {
       final st = switch (p.status) {

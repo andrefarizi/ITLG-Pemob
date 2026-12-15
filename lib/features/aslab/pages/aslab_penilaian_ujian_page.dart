@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/services/exam_sync_service.dart';
+import '../../../core/services/nilai_sync_service.dart';
 import '../../../core/services/praktikum_sync_service.dart';
 import '../../../core/widgets/itlg_ui.dart';
 import '../../laboran/widgets/laboran_ui.dart';
@@ -79,6 +80,14 @@ class _AslabPenilaianUjianPageState extends State<AslabPenilaianUjianPage> {
 
   Future<void> _simpan() async {
     if (_saving) return;
+    if (NilaiSyncService.instance.isCourseValidated(widget.exam.courseId)) {
+      labToast(
+        context,
+        'Nilai kelas ini sudah divalidasi dosen dan tidak dapat diubah',
+        error: true,
+      );
+      return;
+    }
     for (var i = 0; i < _rubrik.length; i++) {
       final raw = _scores[i].text.trim();
       final v = int.tryParse(raw);
@@ -197,7 +206,7 @@ class _AslabPenilaianUjianPageState extends State<AslabPenilaianUjianPage> {
                       name: f.name,
                       size: f.meta,
                       source: '${exam.kind.shortLabel} • ${sub.userName}',
-                      searchFolders: ['ujian/${exam.courseId}/${exam.kind.code}'],
+                      remotePath: f.path ?? '',
                     ),
                   ),
                 if (sub.githubUrl.isNotEmpty)

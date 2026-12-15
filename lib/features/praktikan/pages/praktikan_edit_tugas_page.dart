@@ -7,6 +7,7 @@ import '../../auth/auth_controller.dart';
 import '../../laboran/widgets/laboran_ui.dart';
 import '../praktikan_nav.dart';
 import '../praktikan_store.dart';
+import '../widgets/praktikan_lampiran_card.dart';
 import '../widgets/praktikan_ui.dart';
 
 /// Halaman Edit Tugas Praktikan.
@@ -77,7 +78,7 @@ class _PraktikanEditTugasPageState extends State<PraktikanEditTugasPage> {
         PrakFile(
           picked.name,
           picked.metaLabel,
-          path: FileUploadService.instance.remotePathForName(picked.name),
+          path: picked.remotePath,
         ),
       );
       if (_nama.text.trim().isEmpty) {
@@ -127,7 +128,8 @@ class _PraktikanEditTugasPageState extends State<PraktikanEditTugasPage> {
       context,
       icon: 'delete_filled',
       title: 'Batalkan Pengumpulan?',
-      message: 'Semua berkas yang sudah diunggah untuk tugas ini akan dihapus. Kamu masih bisa mengumpulkan ulang sebelum deadline.',
+      message:
+          'Semua berkas tugas ini akan dihapus. Kamu bisa mengumpulkan ulang sebelum deadline.',
       cancelLabel: 'Batal',
       confirmLabel: 'Ya, Hapus Pengumpulan',
     );
@@ -150,6 +152,8 @@ class _PraktikanEditTugasPageState extends State<PraktikanEditTugasPage> {
     final userId = AuthController.instance.userIdentifier;
     final existing = _sync.submissionFor(c.id, _meetingNumber, userId);
     final submitted = existing != null && existing.isSubmitted;
+    final tugasFiles =
+        _sync.meetingFor(c.id, _meetingNumber)?.tugasFiles ?? const [];
     final tugasTitle = (widget.meeting?.tugasTitle.isNotEmpty ?? false)
         ? widget.meeting!.tugasTitle
         : c.tugasTitle;
@@ -189,6 +193,12 @@ class _PraktikanEditTugasPageState extends State<PraktikanEditTugasPage> {
           icon: 'clock',
           text: _deadlineNotice(deadline, submitted),
         ),
+        if (tugasFiles.isNotEmpty)
+          PrakLampiranCard(
+            title: 'Berkas dari Asisten',
+            files: tugasFiles,
+            source: tugasTitle,
+          ),
         NeuCard(
           children: [
             Align(
@@ -295,40 +305,8 @@ class _PraktikanEditTugasPageState extends State<PraktikanEditTugasPage> {
   }
 }
 
-/// Ubah label "Batas 10:30 WIB, 12 Okt 2026" menjadi waktu (WIB = UTC+7).
-DateTime? _parseDeadline(String label) {
-  const bulan = {
-    'jan': 1,
-    'feb': 2,
-    'mar': 3,
-    'apr': 4,
-    'mei': 5,
-    'jun': 6,
-    'jul': 7,
-    'agu': 8,
-    'agt': 8,
-    'sep': 9,
-    'okt': 10,
-    'nov': 11,
-    'des': 12,
-  };
-  final m = RegExp(
-    r'(\d{1,2})[:.](\d{2}).*?(\d{1,2})\s+([A-Za-z]{3})[A-Za-z]*\s+(\d{4})',
-  ).firstMatch(label);
-  if (m == null) return null;
-  final month = bulan[m.group(4)!.toLowerCase()];
-  if (month == null) return null;
-  return DateTime.utc(
-    int.parse(m.group(5)!),
-    month,
-    int.parse(m.group(3)!),
-    int.parse(m.group(1)!),
-    int.parse(m.group(2)!),
-  ).subtract(const Duration(hours: 7));
-}
-
 String _deadlineNotice(String deadlineLabel, bool submitted) {
-  final due = _parseDeadline(deadlineLabel);
+  final due = parseTaskDeadline(deadlineLabel);
   if (due == null) {
     return submitted
         ? 'Pengumpulan masih dapat diubah sampai deadline.'

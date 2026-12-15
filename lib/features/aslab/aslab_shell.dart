@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import '../../core/services/device_notification_service.dart';
 import '../../core/widgets/itlg_ui.dart';
 import '../auth/auth_controller.dart';
+import '../gyro/adapters/gyro_aslab_adapter.dart';
+import '../gyro/agent/gyro_host.dart';
 import '../laboran/widgets/laboran_ui.dart';
 import 'aslab_nav.dart';
 import 'aslab_store.dart';
@@ -42,16 +44,20 @@ class _AslabShellState extends State<AslabShell> {
     });
   }
 
+  late final GyroAslabAdapter _gyro = GyroAslabAdapter(nav: _nav, rootContext: () => context);
+
   @override
   void initState() {
     super.initState();
     DeviceNotificationService.instance.requestPermissionOnce();
     DeviceNotificationService.instance.registerTapHandler(_handleNotifTap);
+    GyroHost.instance.attach(_gyro);
   }
 
   @override
   void dispose() {
     DeviceNotificationService.instance.unregisterTapHandler(_handleNotifTap);
+    GyroHost.instance.detach(_gyro);
     super.dispose();
   }
 

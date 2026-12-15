@@ -40,11 +40,8 @@ class _PraktikanPilihMetodePageState extends State<PraktikanPilihMetodePage> {
   }
 
   int _remainingSeconds(AttendanceSessionRecord session) {
-    if (!session.isActive) return 0;
-    final totalSec = session.durationMinutes * 60;
-    final elapsed = DateTime.now().difference(session.startedAt).inSeconds;
-    final rem = totalSec - elapsed;
-    return rem > 0 ? rem : 0;
+    if (!session.isPresenceOpen()) return 0;
+    return session.presenceEndsAt.difference(DateTime.now()).inSeconds;
   }
 
   @override
@@ -59,10 +56,18 @@ class _PraktikanPilihMetodePageState extends State<PraktikanPilihMetodePage> {
         final course = praktikumSync.courseById(session.courseId);
         final userId = AuthController.instance.userIdentifier;
         final myRec = presensiSync.recordFor(
-            session.courseId, session.meetingNumber, userId);
+          session.courseId,
+          session.meetingNumber,
+          userId,
+        );
         final alreadyPresent =
             myRec != null && myRec.status == PrakAttend.hadir;
         final remSec = _remainingSeconds(session);
+        final open = session.isPresenceOpen();
+        final closedText = session.isActive ? 'Waktu Habis' : 'Sesi Ditutup';
+        final closedToast = session.isActive
+            ? 'Waktu presensi sudah habis. Hubungi asisten bila kamu hadir.'
+            : 'Sesi presensi sudah ditutup oleh asisten';
 
         return NeuSubPage(
           onLogoTap: nav.home,
@@ -73,18 +78,17 @@ class _PraktikanPilihMetodePageState extends State<PraktikanPilihMetodePage> {
                 PrakSpaceRow(
                   left: alreadyPresent
                       ? const LabChip.live('Sudah Presensi')
-                      : (session.isActive
-                          ? const LabChip.live('Presensi Berlangsung')
-                          : const LabChip.idle('Sesi Ditutup')),
+                      : (open
+                            ? const LabChip.live('Presensi Berlangsung')
+                            : LabChip.idle(closedText)),
                   right: NeuPill(
                     icon: 'clock',
-                    text: session.isActive
-                        ? 'Sisa ${prakClock(remSec)}'
-                        : 'Sesi Ditutup',
+                    text: open ? 'Sisa ${prakClock(remSec)}' : closedText,
                   ),
                 ),
                 LabOverline(
-                  overline: 'Pertemuan ${session.meetingNumber} • ${course.kelas}',
+                  overline:
+                      'Pertemuan ${session.meetingNumber} • ${course.kelas}',
                   title: 'Praktikum\n${course.name}',
                 ),
                 const PrakSessionMeta(),
@@ -96,27 +100,30 @@ class _PraktikanPilihMetodePageState extends State<PraktikanPilihMetodePage> {
                 const Align(
                   alignment: Alignment.centerLeft,
                   child: LabHeading(
-                      icon: 'shield_check_outline',
-                      text: 'Pilih Cara Verifikasi'),
+                    icon: 'shield_check_outline',
+                    text: 'Pilih Cara Verifikasi',
+                  ),
                 ),
                 _MethodCard(
                   icon: 'qrcode',
                   title: 'Pindai QR Code',
-                  description: 'Arahkan kamera ke QR dinamis yang ditampilkan '
+                  description:
+                      'Arahkan kamera ke QR dinamis yang ditampilkan '
                       'asisten di layar lab.',
                   metaIcon: 'camera',
                   meta: 'Butuh kamera',
                   duration: '± 5 detik',
-                  enabled: session.isActive && session.allowQr,
+                  enabled: open && session.allowQr,
                   onTap: () {
-                    if (!session.isActive) {
-                      labToast(
-                          context, 'Sesi presensi sudah ditutup oleh asisten');
+                    if (!open) {
+                      labToast(context, closedToast);
                       return;
                     }
                     if (!session.allowQr) {
-                      labToast(context,
-                          'Metode QR tidak diaktifkan pada sesi ini');
+                      labToast(
+                        context,
+                        'Metode QR tidak diaktifkan pada sesi ini',
+                      );
                       return;
                     }
                     nav.scanQr(context);
@@ -131,16 +138,17 @@ class _PraktikanPilihMetodePageState extends State<PraktikanPilihMetodePage> {
                   metaIcon: 'location',
                   meta: 'Butuh lokasi (GPS)',
                   duration: '± 10 detik',
-                  enabled: session.isActive && session.allowButton,
+                  enabled: open && session.allowButton,
                   onTap: () {
-                    if (!session.isActive) {
-                      labToast(
-                          context, 'Sesi presensi sudah ditutup oleh asisten');
+                    if (!open) {
+                      labToast(context, closedToast);
                       return;
                     }
                     if (!session.allowButton) {
-                      labToast(context,
-                          'Metode Tombol Hadir tidak diaktifkan pada sesi ini');
+                      labToast(
+                        context,
+                        'Metode Tombol Hadir tidak diaktifkan pada sesi ini',
+                      );
                       return;
                     }
                     nav.tombolHadir(context);
@@ -218,8 +226,10 @@ class _MethodCard extends StatelessWidget {
                     Row(
                       children: [
                         Flexible(
-                          child: Text(title,
-                              style: labText(16, w: kBold, c: Colors.black)),
+                          child: Text(
+                            title,
+                            style: labText(16, w: kBold, c: Colors.black),
+                          ),
                         ),
                         if (!enabled) ...[
                           const SizedBox(width: 8),
@@ -227,9 +237,10 @@ class _MethodCard extends StatelessWidget {
                         ],
                       ],
                     ),
-                    Text(description,
-                        style:
-                            labText(11, w: kMedium, c: ItlgColors.textSubtle)),
+                    Text(
+                      description,
+                      style: labText(11, w: kMedium, c: ItlgColors.textSubtle),
+                    ),
                   ],
                 ),
               ),

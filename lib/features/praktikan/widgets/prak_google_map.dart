@@ -49,7 +49,8 @@ class _PrakGoogleMapState extends State<PrakGoogleMap> {
   @override
   void didUpdateWidget(PrakGoogleMap oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.inside != widget.inside || oldWidget.userPos != widget.userPos) {
+    if (oldWidget.inside != widget.inside ||
+        oldWidget.userPos != widget.userPos) {
       _moveCamera();
     }
   }
@@ -61,10 +62,7 @@ class _PrakGoogleMapState extends State<PrakGoogleMap> {
     if (widget.inside || user == null) {
       _mapController!.animateCamera(
         CameraUpdate.newCameraPosition(
-          CameraPosition(
-            target: user ?? _labCoords,
-            zoom: 18.0,
-          ),
+          CameraPosition(target: user ?? _labCoords, zoom: 18.0),
         ),
       );
     } else {
@@ -85,9 +83,7 @@ class _PrakGoogleMapState extends State<PrakGoogleMap> {
           southwest: LatLng(swLat, swLng),
           northeast: LatLng(neLat, neLng),
         );
-        _mapController!.animateCamera(
-          CameraUpdate.newLatLngBounds(bounds, 42),
-        );
+        _mapController!.animateCamera(CameraUpdate.newLatLngBounds(bounds, 42));
       }
     }
   }
@@ -230,7 +226,9 @@ class _PrakGoogleMapState extends State<PrakGoogleMap> {
                 : 'Di Luar Area Lab',
           ),
           icon: BitmapDescriptor.defaultMarkerWithHue(
-            widget.inside ? BitmapDescriptor.hueGreen : BitmapDescriptor.hueAzure,
+            widget.inside
+                ? BitmapDescriptor.hueGreen
+                : BitmapDescriptor.hueAzure,
           ),
         ),
     };

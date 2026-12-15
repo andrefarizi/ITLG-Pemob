@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../../../core/widgets/itlg_ui.dart';
 import '../../laboran/widgets/laboran_ui.dart';
 import '../../praktikan/widgets/praktikan_ui.dart';
+import '../../../core/services/nilai_sync_service.dart';
+import '../../praktikan/praktikan_store.dart';
 import '../dosen_store.dart';
 
 /// Komponen UI khusus halaman Dosen.
@@ -474,6 +476,135 @@ class DosenGradeTable extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Bottom sheet rincian nilai satu praktikan.
+void dosenShowGradeDetail(
+  BuildContext context, {
+  required DosenGrade grade,
+  required String courseId,
+  required String kelas,
+}) {
+  final nilai = NilaiSyncService.instance;
+  final weights = nilai.weightsFor(courseId);
+  final rows = nilai.moduleBreakdownForStudent(
+    courseId: courseId,
+    nim: grade.nim,
+  );
+  final hasAppeal = nilai.pendingAppealForStudent(courseId, grade.nim) != null;
+  final head = labText(11, w: kBold, c: ItlgColors.textSubtle);
+
+  Widget line(List<Widget> cells) => Row(
+    children: [
+      for (final (i, c) in cells.indexed) Expanded(flex: i == 0 ? 3 : 2, child: c),
+    ],
+  );
+
+  labShowCustomSheet<void>(
+    context,
+    title: 'Rincian Nilai • ${grade.name}',
+    subtitle:
+        '${grade.nim} • $kelas • Nilai Akhir ${grade.akhir} (${grade.huruf})',
+    child: LabColumn(
+      gap: 14,
+      children: [
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            color: PrakNeu.recessed,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Column(
+            children: [
+              line([
+                Text('Modul', style: head),
+                Text('Tugas', textAlign: TextAlign.center, style: head),
+                Text('Kuis', textAlign: TextAlign.center, style: head),
+                Text('Presensi', textAlign: TextAlign.right, style: head),
+              ]),
+              const Divider(height: 18, color: Color(0xFFE7E9EC)),
+              for (final (i, row) in rows.indexed) ...[
+                if (i > 0) const Divider(height: 16, color: Color(0xFFECEEF1)),
+                line([
+                  Text(row.label, style: labText(12, w: kSemiBold)),
+                  Text(
+                    row.tugasScore == null ? '—' : '${row.tugasScore}',
+                    textAlign: TextAlign.center,
+                    style: labText(
+                      12,
+                      w: (row.tugasScore ?? 100) < 75 ? kBold : kMedium,
+                      c: (row.tugasScore ?? 100) < 75
+                          ? ItlgColors.primary
+                          : ItlgColors.text,
+                    ),
+                  ),
+                  Text(
+                    row.kuisScore == null ? '—' : '${row.kuisScore}',
+                    textAlign: TextAlign.center,
+                    style: labText(12),
+                  ),
+                  Text(
+                    switch (row.attend) {
+                      PrakAttend.hadir => 'Hadir',
+                      PrakAttend.izin => 'Izin',
+                      PrakAttend.alpa => 'Alpa',
+                      PrakAttend.pending => 'Menunggu',
+                      _ => '—',
+                    },
+                    textAlign: TextAlign.right,
+                    style: labText(12, w: kSemiBold),
+                  ),
+                ]),
+              ],
+            ],
+          ),
+        ),
+        NeuStatRow(
+          stats: [
+            NeuStat(
+              icon: 'clipboard',
+              label: 'Tugas (${weights.tugas}%)',
+              value: grade.tugas,
+            ),
+            NeuStat(
+              icon: 'question',
+              label: 'Kuis (${weights.kuis}%)',
+              value: grade.kuis,
+            ),
+          ],
+        ),
+        NeuStatRow(
+          stats: [
+            NeuStat(
+              icon: 'trophy',
+              label: 'UTS (${weights.uts}%)',
+              value: grade.uts,
+            ),
+            NeuStat(
+              icon: 'book_open',
+              label: 'UAS (${weights.uas}%)',
+              value: grade.uas,
+            ),
+          ],
+        ),
+        NeuStatRow(
+          stats: [
+            NeuStat(
+              icon: 'check',
+              label: 'Presensi (${weights.presensi}%)',
+              value: grade.presensi,
+            ),
+          ],
+        ),
+        DosenInfoBox(
+          icon: 'info',
+          text: hasAppeal
+              ? 'Nilai tugas sedang disanggah.'
+              : nilai.ruleLabelFor(courseId),
+        ),
+      ],
+    ),
+  );
 }
 
 /// Kembali ke halaman utama Dosen (menutup semua halaman detail).

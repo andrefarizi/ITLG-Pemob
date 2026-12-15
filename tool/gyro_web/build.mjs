@@ -5,9 +5,9 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const root = resolve(here, '../..');
+const root = process.env.GYRO_ROOT ? resolve(process.env.GYRO_ROOT) : resolve(here, '../..');
 
-// mascot.js asli ada di folder gyro/ — disalin agar import 'three' terbaca dari node_modules di sini
+// Salin mascot.js agar import 'three' terbaca dari node_modules di sini.
 copyFileSync(resolve(root, 'gyro/mascot.js'), resolve(here, 'mascot.js'));
 
 const out = await build({

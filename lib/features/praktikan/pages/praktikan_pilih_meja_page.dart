@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/services/jadwal_sync_service.dart';
 import '../../../core/services/lab_desk_sync_service.dart';
 import '../../../core/services/praktikum_sync_service.dart';
 import '../../../core/services/presensi_sync_service.dart';
 import '../../auth/auth_controller.dart';
 import '../../laboran/widgets/laboran_ui.dart';
 import '../praktikan_nav.dart';
+import '../praktikan_session_window.dart';
 import '../praktikan_store.dart';
 import '../widgets/desk_map.dart';
 import '../widgets/praktikan_ui.dart';
@@ -119,8 +121,13 @@ class _PraktikanPilihMejaPageState extends State<PraktikanPilihMejaPage> {
       children: [
         NeuCard(
           children: [
-            const LabOverline(
-              overline: 'Kom C • Sesi C1',
+            LabOverline(
+              overline:
+                  PrakSessionWindow.of(
+                    session,
+                    JadwalSyncService.instance.schedules,
+                  ).sessionLabel ??
+                  'Kom C',
               title: 'Pilih Meja\nPraktikum',
             ),
             Text(

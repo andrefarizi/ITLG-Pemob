@@ -9,6 +9,8 @@ import '../../laboran/widgets/laboran_ui.dart';
 import '../../shared/lab_actions.dart';
 import '../praktikan_nav.dart';
 import '../widgets/praktikan_ui.dart';
+import '../../gyro/agent/gyro_handoff.dart';
+import '../../gyro/widgets/gyro_fill_highlight.dart';
 
 /// Halaman Laporkan Kerusakan Meja Praktikan.
 class PraktikanLaporkanKerusakanPage extends StatefulWidget {
@@ -34,6 +36,7 @@ class _PraktikanLaporkanKerusakanPageState
   final TextEditingController _deskripsi = TextEditingController();
   int _kat = 0;
   String? _photoName;
+  String? _photoPath;
   bool _submitting = false;
 
   static const List<String> _labs = [
@@ -45,8 +48,10 @@ class _PraktikanLaporkanKerusakanPageState
   final TextEditingController _mejaCtrl = TextEditingController();
   int _labIdx = 0;
 
-  /// Meja yang sedang dipesan pada sesi aktif (terkunci). Null bila dibuka
-  /// dari Profil / tanpa sesi: lab & nomor meja dipilih sendiri.
+  /// Field yang baru saja diisi Gyro (disorot sebentar).
+  final Set<String> _gyro = {};
+
+  /// Meja yang dipesan di sesi aktif; null bila dipilih sendiri.
   int? get _bookedDesk {
     final session = _presensi.activeSession;
     if (!session.isActive) return null;
@@ -58,8 +63,7 @@ class _PraktikanLaporkanKerusakanPageState
 
   bool get _locked => _bookedDesk != null;
 
-  String get _lab =>
-      _locked ? _presensi.activeSession.labName : _labs[_labIdx];
+  String get _lab => _locked ? _presensi.activeSession.labName : _labs[_labIdx];
 
   Future<void> _pickPhoto() async {
     final picked = await FileUploadService.instance.pickAndUpload(
@@ -68,11 +72,16 @@ class _PraktikanLaporkanKerusakanPageState
     );
     if (picked == null || !mounted) return;
     if (!picked.uploadedToCloud) {
-      labToast(context,
-          'Gagal mengunggah ${picked.name}. Periksa koneksi lalu coba lagi.');
+      labToast(
+        context,
+        'Gagal mengunggah ${picked.name}. Periksa koneksi lalu coba lagi.',
+      );
       return;
     }
-    setState(() => _photoName = picked.name);
+    setState(() {
+      _photoName = picked.name;
+      _photoPath = picked.remotePath;
+    });
     labToast(context, '${picked.name} berhasil diunggah');
   }
 
@@ -85,6 +94,31 @@ class _PraktikanLaporkanKerusakanPageState
   @override
   void initState() {
     super.initState();
+    final h = GyroHandoff.instance.take(GyroHandoff.praktikanKerusakan);
+    if (h != null) {
+      final k = h['kat'];
+      if (k is int && k >= 0 && k < _kategori.length) {
+        _kat = k;
+        _gyro.add('kat');
+      }
+      final d = h['deskripsi'];
+      if (d is String && d.isNotEmpty) {
+        _deskripsi.text = d;
+        _gyro.add('deskripsi');
+      }
+      if (!_locked) {
+        final m = h['meja'];
+        if (m is int && m >= 1 && m <= 30) {
+          _mejaCtrl.text = '$m';
+          _gyro.add('meja');
+        }
+        final l = h['lab'];
+        if (l is int && l >= 0 && l < _labs.length) {
+          _labIdx = l;
+          _gyro.add('lab');
+        }
+      }
+    }
     _sync.addListener(_onSyncChanged);
     _presensi.addListener(_onSyncChanged);
     _sync.refreshFromBackend();
@@ -127,21 +161,19 @@ class _PraktikanLaporkanKerusakanPageState
     final LabTicketRecord ticket;
     try {
       ticket = await _sync.createTicket(
-      labName: _lab,
-      deskNumber: meja,
-      pcCode: _pcCode,
-      icon: k.$1,
-      category: '${k.$2} • Meja $meja',
-      title: title,
-      description: detail,
-      reporterId: auth.userIdentifier,
-      reporterName: auth.userName,
-      reporterRole: 'praktikan',
-      photoName: _photoName ?? 'tanpa_foto.jpg',
-      photoPath: _photoName == null
-          ? null
-          : FileUploadService.instance.remotePathForName(_photoName!),
-    );
+        labName: _lab,
+        deskNumber: meja,
+        pcCode: _pcCode,
+        icon: k.$1,
+        category: '${k.$2} • Meja $meja',
+        title: title,
+        description: detail,
+        reporterId: auth.userIdentifier,
+        reporterName: auth.userName,
+        reporterRole: 'praktikan',
+        photoName: _photoName ?? 'tanpa_foto.jpg',
+        photoPath: _photoPath,
+      );
     } on StateError catch (e) {
       if (mounted) {
         setState(() => _submitting = false);
@@ -153,7 +185,10 @@ class _PraktikanLaporkanKerusakanPageState
     if (!mounted) return;
     setState(() => _submitting = false);
     Navigator.of(context).maybePop();
-    labToast(context, 'Laporan ${ticket.ticketCode} diteruskan ke Laboran & Aslab');
+    labToast(
+      context,
+      'Laporan ${ticket.ticketCode} diteruskan ke Laboran & Aslab',
+    );
   }
 
   Widget _chip(int status) {
@@ -181,8 +216,10 @@ class _PraktikanLaporkanKerusakanPageState
               overline: 'Issue Ticketing',
               title: 'Laporkan Kerusakan Meja',
             ),
-            Text('Laporan langsung diteruskan ke Laboran untuk ditangani.',
-                style: labText(12, c: ItlgColors.textMuted)),
+            Text(
+              'Laporan langsung diteruskan ke Laboran untuk ditangani.',
+              style: labText(12, c: ItlgColors.textMuted),
+            ),
           ],
         ),
         NeuCard(
@@ -190,7 +227,9 @@ class _PraktikanLaporkanKerusakanPageState
             const Align(
               alignment: Alignment.centerLeft,
               child: LabSectionTitle(
-                  icon: 'triangle_alert', text: 'Detail Kendala'),
+                icon: 'triangle_alert',
+                text: 'Detail Kendala',
+              ),
             ),
             if (_locked)
               PrakField(
@@ -210,48 +249,65 @@ class _PraktikanLaporkanKerusakanPageState
                         ),
                       ),
                       const SizedBox(width: 8),
-                      const LabIcon('lock_on',
-                          size: 16, color: ItlgColors.textSubtle),
+                      const LabIcon(
+                        'lock_on',
+                        size: 16,
+                        color: ItlgColors.textSubtle,
+                      ),
                     ],
                   ),
                 ),
               )
             else ...[
-              PrakField(
-                label: 'Laboratorium',
-                child: PrakSelect(
-                  value: _labs[_labIdx],
-                  onTap: () async {
-                    final i = await prakShowPicker(context,
+              GyroFillHighlight(
+                active: _gyro.contains('lab'),
+                child: PrakField(
+                  label: 'Laboratorium',
+                  child: PrakSelect(
+                    value: _labs[_labIdx],
+                    onTap: () async {
+                      final i = await prakShowPicker(
+                        context,
                         title: 'Pilih Laboratorium',
                         options: _labs,
-                        selected: _labIdx);
-                    if (i != null && mounted) setState(() => _labIdx = i);
-                  },
+                        selected: _labIdx,
+                      );
+                      if (i != null && mounted) setState(() => _labIdx = i);
+                    },
+                  ),
                 ),
               ),
-              PrakField(
-                label: 'Nomor Meja (1–30)',
-                child: PrakInput(
-                  controller: _mejaCtrl,
-                  hint: 'Contoh: 12',
-                  keyboardType: TextInputType.number,
+              GyroFillHighlight(
+                active: _gyro.contains('meja'),
+                child: PrakField(
+                  label: 'Nomor Meja (1–30)',
+                  child: PrakInput(
+                    controller: _mejaCtrl,
+                    hint: 'Contoh: 12',
+                    keyboardType: TextInputType.number,
+                  ),
                 ),
               ),
             ],
-            PrakField(
-              label: 'Jenis Kendala (Alat / Software)',
-              child: PrakOptionChips(
-                options: _kategori,
-                index: _kat,
-                onChanged: (i) => setState(() => _kat = i),
+            GyroFillHighlight(
+              active: _gyro.contains('kat'),
+              child: PrakField(
+                label: 'Jenis Kendala (Alat / Software)',
+                child: PrakOptionChips(
+                  options: _kategori,
+                  index: _kat,
+                  onChanged: (i) => setState(() => _kat = i),
+                ),
               ),
             ),
-            PrakField(
-              label: 'Deskripsi Kendala :',
-              child: PrakTextArea(
-                controller: _deskripsi,
-                hint: 'Jelaskan kendala yang ditemukan...',
+            GyroFillHighlight(
+              active: _gyro.contains('deskripsi'),
+              child: PrakField(
+                label: 'Deskripsi Kendala :',
+                child: PrakTextArea(
+                  controller: _deskripsi,
+                  hint: 'Jelaskan kendala yang ditemukan...',
+                ),
               ),
             ),
             PrakField(
@@ -277,7 +333,9 @@ class _PraktikanLaporkanKerusakanPageState
           children: [
             PrakSpaceRow(
               left: const LabSectionTitle(
-                  icon: 'wrench_outline', text: 'Laporan Saya'),
+                icon: 'wrench_outline',
+                text: 'Laporan Saya',
+              ),
               right: PrakSideLink(
                 'Lihat Semua',
                 onTap: () => labPush(

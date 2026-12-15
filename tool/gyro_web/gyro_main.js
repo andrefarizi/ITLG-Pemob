@@ -1,14 +1,9 @@
-// =====================================================================
-//  Gyro — runtime 3D untuk WebView Flutter.
-//  Model, rig, klip & MascotController diambil dari gyro/mascot.js.
-//  Flutter mengendalikan lewat window.gyro.*; event dikirim balik ke
-//  channel JavaScript "GyroBridge".
-// =====================================================================
+// Runtime 3D Gyro untuk WebView Flutter (dikendalikan lewat window.gyro.*).
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { buildMascot, buildClips, MascotController } from './mascot.js'; // disalin dari gyro/mascot.js oleh build.mjs
 
-const MODEL_H = 4.0; // tinggi maskot (unit) dari ujung kaki sampai antena
+const MODEL_H = 4.03; // tinggi maskot (unit)
 const FOV = 30;
 
 function post(msg) {
@@ -56,18 +51,15 @@ scene.add(mascot.root);
 const ctrl = new MascotController(mascot, buildClips());
 ctrl.addEventListener('state', (e) => post({ type: 'state', state: e.state }));
 
-// ---------------------------------------------------------------------
-//  Kamera & framing: Flutter menentukan posisi kaki (px) dan tinggi (px)
-// ---------------------------------------------------------------------
+// Kamera & framing
 const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
 const tanHalf = Math.tan((FOV / 2) * Math.PI / 180);
 const frame = { feetX: null, feetY: null, height: null };
 const cam = { x: 0, y: 2, d: 14, tx: 0, ty: 2, td: 14, ready: false };
 let W = 1, H = 1;
 
-// Kamera sedikit menunduk (seperti demo & render Figma) supaya Gyro terlihat
-// berdiri DI ATAS piringan, bukan melayang di depannya.
-const PITCH = 10 * Math.PI / 180;
+// Kamera sedikit menunduk agar Gyro tampak berdiri di atas piringan.
+const PITCH = 6 * Math.PI / 180;
 const probe = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
 const pFeet = new THREE.Vector3(), pTop = new THREE.Vector3();
 
@@ -119,10 +111,7 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 
-// ---------------------------------------------------------------------
-//  Sentuhan: kepala → Pat, badan → Giggle/Poke/Wave, 3x cepat → IdleBounce
-//  Jari digeser → mata & kepala mengikuti.
-// ---------------------------------------------------------------------
+// Sentuhan: kepala, badan, dan geser jari
 const ray = new THREE.Raycaster();
 const ndc = new THREE.Vector2();
 const tmp = new THREE.Vector3();
@@ -157,10 +146,10 @@ canvas.addEventListener('pointerdown', (ev) => {
   if (busy) { post({ type: 'touch', part: 'busy' }); return; }
   let state;
   let part;
-  if (taps.length >= 3) { state = 'happy'; part = 'many'; taps = []; }
+  if (taps.length >= 3) { state = 'angry'; part = 'many'; taps = []; }
   else if (isUnder(hit.object, 'Head')) { state = 'pat'; part = 'head'; }
   else {
-    const pool = ['giggle', 'poke', 'hello'];
+    const pool = ['giggle', 'surprised', 'salute', 'poke'];
     state = pool[Math.floor(Math.random() * pool.length)];
     part = 'body';
   }
@@ -174,10 +163,62 @@ const endPointer = () => { releaseLookAt = performance.now() + 1500; };
 canvas.addEventListener('pointerup', endPointer);
 canvas.addEventListener('pointercancel', endPointer);
 
-// ---------------------------------------------------------------------
-//  API untuk Flutter
-// ---------------------------------------------------------------------
+// API untuk Flutter
+// Reaksi suara (level 0..1)
+const voice = { level: 0, target: 0, prev: 0, src: 'none', updated: 0, lastPeak: 0, squash: 0 };
+
+function applyVoice(dt, now) {
+  // level berhenti dikirim → turun pelan ke nol
+  if (now - voice.updated > 260) voice.target = 0;
+  const rising = voice.target > voice.level;
+  const a = 1 - Math.exp(-dt * (rising ? 28 : 7));
+  voice.level += (voice.target - voice.level) * a;
+  const L = voice.level;
+  const n = mascot.nodes;
+  // Awal suku kata (lonjakan) → anggukan kecil, tidak lebih sering dari 140 ms
+  if (voice.src === 'user' && L - voice.prev > 0.07 && now - voice.lastPeak > 140) {
+    voice.lastPeak = now;
+    ctrl.pulse(0.3 + L * 0.7);
+  }
+  voice.prev = L;
+  // Badan "bernapas" mengikuti suara (Torso tidak dianimasikan klip → diset mutlak)
+  voice.squash += (L - voice.squash) * (1 - Math.exp(-dt * 12));
+  const q = voice.squash * (voice.src === 'gyro' ? 0.035 : 0.05);
+  n.Torso.scale.set(1 - q * 0.5, 1 + q, 1 - q * 0.5);
+  if (L < 0.015) return;
+  // Gelombang suara di samping kepala saat pengguna bicara
+  if (voice.src === 'user') {
+    const w = 0.35 + L * 1.05;
+    if (n.WaveLines.scale.x < w) n.WaveLines.scale.setScalar(w);
+    // mata sedikit membesar saat suara keras
+    n.EyeLBlink.scale.y *= 1 + L * 0.12;
+    n.EyeRBlink.scale.y *= 1 + L * 0.12;
+  }
+  // Lampu antena menyala mengikuti keras-pelan suara
+  const glow = voice.src === 'gyro' ? 0.25 + L * 1.4 : 0.15 + L * 1.9;
+  const mat = mascot.materials.antennaTip;
+  if (mat.emissiveIntensity < glow) mat.emissiveIntensity = glow;
+  const g = L * (voice.src === 'gyro' ? 0.75 : 1.0);
+  if (n.Glow.scale.x < g) n.Glow.scale.setScalar(g);
+}
+
 window.gyro = {
+  /** Level suara 0..1. src: 'user' (mic) | 'gyro' (suara Gyro / TTS). */
+  voice(level, src) {
+    const v = Math.max(0, Math.min(1, Number(level) || 0));
+    voice.target = v;
+    voice.src = src || 'user';
+    voice.updated = performance.now();
+    lastInteract = voice.updated;
+  },
+  /** Satu kata diucapkan Gyro (TTS) → anggukan + kilatan antena. */
+  word(strength) {
+    const s = Math.max(0.2, Math.min(1.2, Number(strength) || 0.7));
+    ctrl.pulse(0.35 * s);
+    voice.src = 'gyro';
+    voice.target = Math.max(voice.target, 0.45 + 0.4 * s);
+    voice.updated = performance.now();
+  },
   setState(state) {
     lastInteract = performance.now();
     busy = state === 'thinking' || state === 'answer' || state === 'talking';
@@ -191,20 +232,53 @@ window.gyro = {
     if (!animate || !cam.ready) { cam.x = cam.tx; cam.y = cam.ty; cam.d = cam.td; }
   },
   pause() { paused = true; },
-  resume() { if (paused) { paused = false; clock.getDelta(); requestAnimationFrame(loop); } },
+  resume() { if (paused) { paused = false; clock.getDelta(); perf.last = 0; requestAnimationFrame(loop); } },
 };
 
-// ---------------------------------------------------------------------
-//  Loop
-// ---------------------------------------------------------------------
+// Loop
 const clock = new THREE.Clock();
 let paused = false;
 let started = false;
 
+// Mode ringan otomatis untuk HP lemah (<±40 fps).
+const perf = { frames: 0, sum: 0, last: 0, lite: false, minGap: 0, lastDraw: 0 };
+
+function enableLite() {
+  if (perf.lite) return;
+  perf.lite = true;
+  perf.minGap = 1000 / 30 - 2;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25));
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  key.shadow.mapSize.set(512, 512);
+  if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; }
+  scene.traverse((o) => {
+    const mats = Array.isArray(o.material) ? o.material : (o.material ? [o.material] : []);
+    for (const m of mats) m.needsUpdate = true;
+  });
+  post({ type: 'lite' });
+}
+
+function measure(now) {
+  if (perf.lite || perf.frames > 240) return;
+  if (perf.last) {
+    perf.frames++;
+    // abaikan ±1 dtk pertama (memuat & kompilasi shader)
+    if (perf.frames > 60) perf.sum += now - perf.last;
+    if (perf.frames === 180 && perf.sum / 120 > 25) enableLite();
+  }
+  perf.last = now;
+}
+
 function loop() {
   if (paused) return;
-  const dt = Math.min(clock.getDelta(), 1 / 20);
   const now = performance.now();
+  if (perf.minGap && now - perf.lastDraw < perf.minGap) {
+    requestAnimationFrame(loop);
+    return;
+  }
+  perf.lastDraw = now;
+  measure(now);
+  const dt = Math.min(clock.getDelta(), 1 / 20);
 
   if (releaseLookAt && now > releaseLookAt) { ctrl.lookAt(0, 0); releaseLookAt = 0; }
   // Tidak ada interaksi ±25 dtk → menyapa lagi
@@ -220,6 +294,7 @@ function loop() {
   placeCamera(camera, cam.x, cam.y, cam.d);
 
   ctrl.update(dt);
+  applyVoice(dt, now);
   renderer.render(scene, camera);
 
   if (!started) {

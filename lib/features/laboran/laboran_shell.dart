@@ -4,6 +4,8 @@ import 'package:flutter/services.dart';
 import '../../core/services/device_notification_service.dart';
 import '../../core/widgets/itlg_ui.dart';
 import '../auth/auth_controller.dart';
+import '../gyro/adapters/gyro_laboran_adapter.dart';
+import '../gyro/agent/gyro_host.dart';
 import 'laboran_store.dart';
 import 'pages/laboran_approval_page.dart';
 import 'pages/laboran_beranda_page.dart';
@@ -50,16 +52,28 @@ class _LaboranShellState extends State<LaboranShell> {
     });
   }
 
+  late final GyroLaboranAdapter _gyro = GyroLaboranAdapter(
+    rootContext: () => context,
+    goTab: _openTabFromSubPage,
+    openDenah: _openDenahMeja,
+    openPresensi: _openPresensi,
+    openTicket: _openTicket,
+    openNotifikasi: _openNotifikasi,
+    store: _store,
+  );
+
   @override
   void initState() {
     super.initState();
     DeviceNotificationService.instance.requestPermissionOnce();
     DeviceNotificationService.instance.registerTapHandler(_handleNotifTap);
+    GyroHost.instance.attach(_gyro);
   }
 
   @override
   void dispose() {
     DeviceNotificationService.instance.unregisterTapHandler(_handleNotifTap);
+    GyroHost.instance.detach(_gyro);
     super.dispose();
   }
 

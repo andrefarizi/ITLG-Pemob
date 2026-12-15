@@ -1,0 +1,6 @@
+samples/
+*.wav
+*.ogg
+*.mp4
+test_vectors.json
+__pycache__/

@@ -69,7 +69,8 @@ class _PraktikanSanggahNilaiPageState extends State<PraktikanSanggahNilaiPage> {
 
   Future<void> _pickBukti() async {
     final picked = await FileUploadService.instance.pickAndUpload(
-      folder: 'sanggah/${widget.course.id}/m${widget.grade.modul}',
+      folder: 'sanggah/${widget.course.id}/m${widget.grade.modul}/'
+          '${AuthController.instance.userIdentifier}',
     );
     if (picked == null || !mounted) return;
     if (!picked.uploadedToCloud) {
@@ -110,6 +111,7 @@ class _PraktikanSanggahNilaiPageState extends State<PraktikanSanggahNilaiPage> {
       for (final i in _checked)
         if (i < widget.grade.components.length) widget.grade.components[i].$1,
     ];
+    try {
     await NilaiSyncService.instance.submitGradeAppeal(
       courseId: widget.course.id,
       modul: widget.grade.modul,
@@ -122,6 +124,13 @@ class _PraktikanSanggahNilaiPageState extends State<PraktikanSanggahNilaiPage> {
       proposedScore: int.tryParse(widget.grade.score ?? '') ?? 0,
       attachmentName: _buktiName,
     );
+    } on StateError catch (e) {
+      if (mounted) {
+        setState(() => _sending = false);
+        labToast(context, e.message, error: true);
+      }
+      return;
+    }
     if (!mounted) return;
     setState(() => _sending = false);
     Navigator.of(context).maybePop();
@@ -137,8 +146,10 @@ class _PraktikanSanggahNilaiPageState extends State<PraktikanSanggahNilaiPage> {
       listenable: Listenable.merge([nilaiSync, praktikumSync]),
       builder: (context, _) {
         final course = praktikumSync.courseById(widget.course.id);
-        final liveGrades =
-            praktikumSync.effectiveGradesForCourse(course, userId);
+        final liveGrades = praktikumSync.effectiveGradesForCourse(
+          course,
+          userId,
+        );
         final g = liveGrades.firstWhere(
           (x) => x.modul == widget.grade.modul,
           orElse: () => widget.grade,
@@ -159,19 +170,19 @@ class _PraktikanSanggahNilaiPageState extends State<PraktikanSanggahNilaiPage> {
                   gap: 13,
                   stats: [
                     NeuStat(
-                        icon: 'trophy',
-                        label: 'Nilai Saat Ini',
-                        value: '${g.score ?? '–'} / 100'),
+                      icon: 'trophy',
+                      label: 'Nilai Saat Ini',
+                      value: '${g.score ?? '–'} / 100',
+                    ),
                     NeuStat(
-                        icon: 'clock',
-                        label: 'Status Sanggah',
-                        value: validated
-                            ? 'Terkunci'
-                            : (existing == null
+                      icon: 'clock',
+                      label: 'Status Sanggah',
+                      value: validated
+                          ? 'Terkunci'
+                          : (existing == null
                                 ? 'Terbuka'
-                                : (existing.status == 'resolved'
-                                    ? 'Selesai'
-                                    : 'Diajukan'))),
+                                : existing.statusLabel),
+                    ),
                   ],
                 ),
               ],
@@ -181,7 +192,9 @@ class _PraktikanSanggahNilaiPageState extends State<PraktikanSanggahNilaiPage> {
                 const Align(
                   alignment: Alignment.centerLeft,
                   child: LabSectionTitle(
-                      icon: 'clipboard', text: 'Komponen yang Disanggah'),
+                    icon: 'clipboard',
+                    text: 'Komponen yang Disanggah',
+                  ),
                 ),
                 LabColumn(
                   gap: 8,
@@ -192,9 +205,11 @@ class _PraktikanSanggahNilaiPageState extends State<PraktikanSanggahNilaiPage> {
                         subtitle:
                             'Nilai ${g.components[i].$2} / ${g.components[i].$3}',
                         checked: _checked.contains(i),
-                        onTap: () => setState(() => _checked.contains(i)
-                            ? _checked.remove(i)
-                            : _checked.add(i)),
+                        onTap: () => setState(
+                          () => _checked.contains(i)
+                              ? _checked.remove(i)
+                              : _checked.add(i),
+                        ),
                       ),
                   ],
                 ),
@@ -205,13 +220,16 @@ class _PraktikanSanggahNilaiPageState extends State<PraktikanSanggahNilaiPage> {
                 const Align(
                   alignment: Alignment.centerLeft,
                   child: LabSectionTitle(
-                      icon: 'chat_bubble', text: 'Alasan Sanggahan'),
+                    icon: 'chat_bubble',
+                    text: 'Alasan Sanggahan',
+                  ),
                 ),
                 PrakField(
                   label: 'Penjelasan :',
                   child: PrakTextArea(
                     controller: _alasan,
-                    hint: 'Jelaskan bagian yang menurut anda perlu ditinjau '
+                    hint:
+                        'Jelaskan bagian yang menurut anda perlu ditinjau '
                         'ulang...',
                   ),
                 ),
@@ -227,16 +245,14 @@ class _PraktikanSanggahNilaiPageState extends State<PraktikanSanggahNilaiPage> {
             PrakNotice.info(
               icon: 'info',
               text: validated
-                  ? 'Nilai akhir kelas ini sudah divalidasi dosen sehingga '
-                      'sanggahan tidak lagi dapat diubah.'
+                  ? 'Nilai sudah divalidasi dosen, sanggahan terkunci.'
                   : (existing != null
-                      ? (existing.status == 'resolved'
-                          ? 'Sanggahan anda sudah ditinjau dan nilai telah '
-                              'diperbarui oleh asisten.'
-                          : 'Sanggahan anda sedang diperiksa asisten. Anda '
-                              'masih dapat memperbarui keterangan atau bukti.')
-                      : 'Sanggahan hanya dapat diajukan sebelum nilai '
-                          'divalidasi dosen dan disinkronkan ke portal akademik.'),
+                        ? (existing.isApproved
+                              ? 'Sanggahan disetujui dan nilai sudah diperbarui.'
+                              : existing.isRejected
+                              ? 'Sanggahan ditolak. Nilai tidak berubah.'
+                              : 'Sanggahan sedang diperiksa. Keterangan dan bukti masih bisa diubah.')
+                        : 'Sanggahan hanya bisa diajukan sebelum nilai divalidasi dosen.'),
             ),
             LabPrimaryButton(
               icon: 'send',

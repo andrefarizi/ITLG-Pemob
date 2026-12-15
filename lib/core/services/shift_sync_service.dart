@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../features/auth/auth_controller.dart';
 import 'notification_sync_service.dart';
 import 'supabase_service.dart';
 
@@ -21,7 +22,7 @@ class ShiftRecord {
   String asistenInitials;
   String partnerName;
 
-  /// 'hadir' | 'terlambat' | 'belum'
+  /// Presensi minggu ini: 'hadir' | 'terlambat' | 'belum'
   String attendanceStatus;
   String? checkInTime;
   int disciplinePct;
@@ -51,8 +52,30 @@ class ShiftRecord {
 
   String get pickerLabel => '$dayLabel • ${timeRange.replaceAll(' WIB', '')} • $room';
 
+  bool hasMember(String name) =>
+      _same(asistenName, name) || _same(partnerName, name);
+
+  static bool _same(String a, String b) =>
+      a.trim().isNotEmpty && a.trim().toLowerCase() == b.trim().toLowerCase();
+
+  /// Shift berulang tiap minggu, jadi presensinya hanya berlaku di minggu saat
+  /// dicatat (WIB, mulai Minggu seperti kalender Jadwal Mengajar).
+  @visibleForTesting
+  static bool isAttendanceCurrent(DateTime? recordedOn, {DateTime? now}) {
+    if (recordedOn == null) return false;
+    final n = (now ?? DateTime.now()).toUtc().add(const Duration(hours: 7));
+    final today = DateTime.utc(n.year, n.month, n.day);
+    final sunday = today.subtract(Duration(days: today.weekday % 7));
+    final day = DateTime.utc(recordedOn.year, recordedOn.month, recordedOn.day);
+    return !day.isBefore(sunday) &&
+        day.isBefore(sunday.add(const Duration(days: 7)));
+  }
+
   factory ShiftRecord.fromJson(Map<String, dynamic> json) {
     final name = (json['asisten_name'] as String?) ?? 'Asisten Lab';
+    final current = isAttendanceCurrent(
+      DateTime.tryParse((json['attendance_date'] ?? '').toString()),
+    );
     return ShiftRecord(
       id: (json['id'] ?? '').toString(),
       dayIndex: ((json['day_index'] as num?)?.toInt() ?? 0).clamp(0, 5),
@@ -65,8 +88,10 @@ class ShiftRecord {
       asistenInitials:
           (json['asisten_initials'] as String?) ?? ShiftSyncService.initialsOf(name),
       partnerName: (json['partner_name'] as String?) ?? '',
-      attendanceStatus: (json['attendance_status'] as String?) ?? 'belum',
-      checkInTime: json['check_in_time'] as String?,
+      attendanceStatus: current
+          ? (json['attendance_status'] as String?) ?? 'belum'
+          : 'belum',
+      checkInTime: current ? json['check_in_time'] as String? : null,
       disciplinePct: ((json['discipline_pct'] as num?)?.toInt() ?? 90).clamp(0, 100),
       updatedAt: json['updated_at'] != null
           ? (DateTime.tryParse(json['updated_at'].toString()) ?? DateTime.now())
@@ -91,8 +116,6 @@ class ShiftSwapRecord {
 
   /// 'pending' | 'approved' | 'rejected'
   String status;
-  final bool isIncoming;
-  final bool isMine;
   String metaNote;
   final DateTime createdAt;
   DateTime? decidedAt;
@@ -110,14 +133,23 @@ class ShiftSwapRecord {
     required this.toShiftLabel,
     this.reason = '',
     this.status = 'pending',
-    this.isIncoming = false,
-    this.isMine = true,
     this.metaNote = '',
     DateTime? createdAt,
     this.decidedAt,
   }) : createdAt = createdAt ?? DateTime.now();
 
   bool get isPending => status == 'pending';
+
+  static String get _me => AuthController.instance.userName;
+
+  /// Ditujukan ke asisten yang sedang login (ia yang menerima/menolak).
+  bool get isIncoming => ShiftRecord._same(targetName, _me);
+
+  /// Diajukan oleh asisten yang sedang login.
+  bool get isOutgoing => ShiftRecord._same(requesterName, _me);
+
+  /// Menyangkut asisten yang sedang login.
+  bool get isMine => isIncoming || isOutgoing;
   bool get isApproved => status == 'approved';
   bool get isRejected => status == 'rejected';
 
@@ -143,8 +175,6 @@ class ShiftSwapRecord {
       toShiftLabel: (json['to_shift_label'] as String?) ?? '',
       reason: (json['reason'] as String?) ?? '',
       status: (json['status'] as String?) ?? 'pending',
-      isIncoming: (json['is_incoming'] as bool?) ?? false,
-      isMine: (json['is_mine'] as bool?) ?? true,
       metaNote: (json['meta_note'] as String?) ?? '',
       createdAt: json['created_at'] != null
           ? (DateTime.tryParse(json['created_at'].toString()) ?? DateTime.now())
@@ -177,20 +207,32 @@ class ShiftSyncService extends ChangeNotifier {
   String get accessCode => _accessCode;
   String get accessValidUntil => _accessValidUntil;
 
-  /// Kode akses kedaluwarsa bila bukan dibuat hari ini (WIB) atau jam
-  /// "berlaku sampai" sudah lewat.
-  bool get isAccessCodeExpired {
-    final nowWib = DateTime.now().toUtc().add(const Duration(hours: 7));
-    final made = _accessUpdatedAt?.toUtc().add(const Duration(hours: 7));
+  /// Kode akses kedaluwarsa bila bukan dibuat hari ini (WIB) atau sudah lewat jam berlaku.
+  bool get isAccessCodeExpired => isCodeExpiredAt(
+        now: DateTime.now(),
+        madeAt: _accessUpdatedAt,
+        validUntil: _accessValidUntil,
+      );
+
+  /// Semua jam dihitung sebagai UTC+7 pada objek UTC, jadi hasilnya sama di
+  /// zona waktu HP mana pun.
+  @visibleForTesting
+  static bool isCodeExpiredAt({
+    required DateTime now,
+    required DateTime? madeAt,
+    required String validUntil,
+  }) {
+    final nowWib = now.toUtc().add(const Duration(hours: 7));
+    final made = madeAt?.toUtc().add(const Duration(hours: 7));
     if (made == null ||
         made.year != nowWib.year ||
         made.month != nowWib.month ||
         made.day != nowWib.day) {
       return true;
     }
-    final m = RegExp(r'(\d{1,2}):(\d{2})').firstMatch(_accessValidUntil);
+    final m = RegExp(r'(\d{1,2}):(\d{2})').firstMatch(validUntil);
     if (m == null) return false;
-    final until = DateTime(nowWib.year, nowWib.month, nowWib.day,
+    final until = DateTime.utc(nowWib.year, nowWib.month, nowWib.day,
         int.parse(m.group(1)!), int.parse(m.group(2)!));
     return nowWib.isAfter(until);
   }
@@ -201,7 +243,7 @@ class ShiftSyncService extends ChangeNotifier {
     return '$_accessCode|T:$minuteBucket';
   }
 
-  /// Validasi payload QR 60 detik (termasuk 1 menit masa tenggang) atau kode harian aktif.
+  /// Validasi payload QR 60 detik (tenggang 1 menit) atau kode harian aktif.
   bool isQrPayloadValid(String raw) {
     final cleaned = raw.trim().toUpperCase();
     final expected = _accessCode.trim().toUpperCase();
@@ -353,8 +395,6 @@ class ShiftSyncService extends ChangeNotifier {
           toShiftLabel: 'Kam, 01 Okt • 08:00',
           reason: 'Ada jadwal bimbingan skripsi di hari Rabu siang.',
           status: 'pending',
-          isIncoming: true,
-          isMine: true,
           metaNote: 'Menunggu konfirmasi anda',
         ),
         ShiftSwapRecord(
@@ -369,8 +409,6 @@ class ShiftSyncService extends ChangeNotifier {
           toShiftLabel: 'Kam, 01 Okt • 08:00',
           reason: 'Pertukaran shift rutin minggu ke-4.',
           status: 'approved',
-          isIncoming: false,
-          isMine: true,
           metaNote: 'Diajukan 27 Sep 2026 • Disetujui Feri',
         ),
         ShiftSwapRecord(
@@ -385,8 +423,6 @@ class ShiftSyncService extends ChangeNotifier {
           toShiftLabel: 'Kam, 24 Sep • 13:00',
           reason: 'Mengikuti seminar nasional TI.',
           status: 'approved',
-          isIncoming: false,
-          isMine: false,
           metaNote: 'Diajukan 20 Sep 2026 • Disetujui Rizky',
         ),
         ShiftSwapRecord(
@@ -401,8 +437,6 @@ class ShiftSyncService extends ChangeNotifier {
           toShiftLabel: 'Sen, 21 Sep • 13:00',
           reason: 'Bentrok dengan kelas kuliah pengganti.',
           status: 'rejected',
-          isIncoming: false,
-          isMine: true,
           metaNote: 'Diajukan 16 Sep 2026 • Ditolak Sinta',
         ),
       ]);
@@ -567,6 +601,48 @@ class ShiftSyncService extends ChangeNotifier {
     return names.toList();
   }
 
+  /// Shift tempat asisten ini bertugas, sebagai asisten utama maupun rekan.
+  List<ShiftRecord> shiftsOf(String name) =>
+      _shifts.where((s) => s.hasMember(name)).toList();
+
+  ShiftRecord? _shiftById(String? id) =>
+      _shifts.where((s) => s.id == id).firstOrNull;
+
+  /// Alasan [from] dan [to] tidak bisa ditukar, atau null bila bisa.
+  static String? swapProblem({
+    required ShiftRecord? from,
+    required ShiftRecord? to,
+    required String requester,
+    required String target,
+  }) {
+    if (from == null || to == null || from.id == to.id) {
+      return 'Pilih dua jadwal yang berbeda.';
+    }
+    if (!from.hasMember(requester) || !to.hasMember(target)) {
+      return 'Jadwal sudah berubah sejak permintaan ini dibuat.';
+    }
+    // Keduanya sudah berpasangan di kedua shift: cukup bertukar posisi.
+    if (from.hasMember(target) != to.hasMember(requester)) {
+      final who = from.hasMember(target) ? target : requester;
+      return '$who sudah bertugas di jadwal itu.';
+    }
+    return null;
+  }
+
+  /// Ganti [out] dengan [into] di shift ini; bila keduanya ada, posisi ditukar.
+  static void _replaceMember(ShiftRecord s, String out, String into) {
+    final wasMain = ShiftRecord._same(s.asistenName, out);
+    final both = s.hasMember(into);
+    if (wasMain || both) {
+      final main = wasMain ? into : out;
+      if (both) s.partnerName = wasMain ? out : into;
+      s.asistenName = main;
+      s.asistenInitials = initialsOf(main);
+    } else {
+      s.partnerName = into;
+    }
+  }
+
   List<ShiftSwapRecord> get allSwaps => List.unmodifiable(_swaps);
 
   List<ShiftSwapRecord> get pendingIncomingSwaps =>
@@ -580,7 +656,7 @@ class ShiftSyncService extends ChangeNotifier {
     for (final s in _swaps) {
       if (s.isIncoming) return s;
     }
-    return _swaps.isNotEmpty ? _swaps.first : null;
+    return null;
   }
 
   int get pendingSwapCount => pendingIncomingSwaps.length;
@@ -620,6 +696,13 @@ class ShiftSyncService extends ChangeNotifier {
     required String toShiftLabel,
     required String reason,
   }) async {
+    final problem = swapProblem(
+      from: fromShift,
+      to: toShift,
+      requester: requesterName,
+      target: targetName,
+    );
+    if (problem != null) throw StateError(problem);
     final code = _nextSwapCode();
     final now = DateTime.now();
     final rec = ShiftSwapRecord(
@@ -635,8 +718,6 @@ class ShiftSyncService extends ChangeNotifier {
       toShiftLabel: toShiftLabel,
       reason: reason,
       status: 'pending',
-      isIncoming: false,
-      isMine: true,
       metaNote: 'Diajukan ${formatDateShort(now)} • Menunggu ${targetName.split(' ').first}',
       createdAt: now,
     );
@@ -678,8 +759,6 @@ class ShiftSyncService extends ChangeNotifier {
           'to_shift_label': rec.toShiftLabel,
           'reason': rec.reason,
           'status': rec.status,
-          'is_incoming': rec.isIncoming,
-          'is_mine': rec.isMine,
           'meta_note': rec.metaNote,
           'created_at': now.toUtc().toIso8601String(),
         });
@@ -710,11 +789,20 @@ class ShiftSyncService extends ChangeNotifier {
       }
     }
     if (target == null || !target.isPending) return;
-    // Hanya penerima yang dapat menyetujui/menolak permintaan masuk
-    if (!target.isIncoming &&
-        target.requesterName.toLowerCase() ==
-            decidedByName.trim().toLowerCase()) {
-      return;
+    if (!ShiftRecord._same(target.targetName, decidedByName)) {
+      throw StateError(
+          'Hanya ${target.targetName} yang bisa menjawab permintaan ini.');
+    }
+    final sFrom = _shiftById(target.fromShiftId);
+    final sTo = _shiftById(target.toShiftId);
+    if (accept) {
+      final problem = swapProblem(
+        from: sFrom,
+        to: sTo,
+        requester: target.requesterName,
+        target: target.targetName,
+      );
+      if (problem != null) throw StateError(problem);
     }
 
     final now = DateTime.now();
@@ -726,26 +814,10 @@ class ShiftSyncService extends ChangeNotifier {
 
     // Jika disetujui, tukar penugasan asisten pada kedua shift di BE
     if (accept) {
-      ShiftRecord? sFrom;
-      ShiftRecord? sTo;
-      for (final sh in _shifts) {
-        if (target.fromShiftId != null && sh.id == target.fromShiftId) {
-          sFrom = sh;
-        }
-        if (target.toShiftId != null && sh.id == target.toShiftId) {
-          sTo = sh;
-        }
-      }
-      if (sFrom != null && sTo != null) {
-        final tmpName = sFrom.asistenName;
-        final tmpInit = sFrom.asistenInitials;
-        sFrom.asistenName = sTo.asistenName;
-        sFrom.asistenInitials = sTo.asistenInitials;
-        sFrom.updatedAt = now;
-        sTo.asistenName = tmpName;
-        sTo.asistenInitials = tmpInit;
-        sTo.updatedAt = now;
-      }
+      _replaceMember(sFrom!, target.requesterName, target.targetName);
+      _replaceMember(sTo!, target.targetName, target.requesterName);
+      sFrom.updatedAt = now;
+      sTo.updatedAt = now;
     }
 
     notifyListeners();
@@ -786,6 +858,7 @@ class ShiftSyncService extends ChangeNotifier {
               await client.from('lab_shifts').update({
                 'asisten_name': sh.asistenName,
                 'asisten_initials': sh.asistenInitials,
+                'partner_name': sh.partnerName,
                 'updated_at': now.toUtc().toIso8601String(),
               }).eq('id', sh.id);
             }
@@ -802,7 +875,45 @@ class ShiftSyncService extends ChangeNotifier {
     }
   }
 
-  /// Batalkan pengajuan tukar jadwal (hanya bisa dilakukan pemohon selama masih menunggu).
+  /// Pindahkan jadwal mengajar di HP ini mengikuti jadwal praktikum yang
+  /// disetujui laboran. Di server, trigger itlg_terapkan_jadwal melakukan hal
+  /// yang sama.
+  void moveSession({
+    required String courseName,
+    required int fromDayIndex,
+    required String fromStart,
+    required int toDayIndex,
+    required String toDateLabel, // "Sab, 26 Des 2026"
+    required String toTimeRange, // "10:00–11:40 WIB"
+    required String toRoom,
+  }) {
+    for (var i = 0; i < _shifts.length; i++) {
+      final s = _shifts[i];
+      if (s.dayIndex != fromDayIndex ||
+          !s.timeRange.startsWith(fromStart) ||
+          !s.courseName.contains(courseName)) {
+        continue;
+      }
+      _shifts[i] = ShiftRecord(
+        id: s.id,
+        dayIndex: toDayIndex,
+        dayLabel: toDateLabel.trim().replaceFirst(RegExp(r'\s+\d{4}$'), ''),
+        shiftLabel: s.shiftLabel,
+        courseName: s.courseName,
+        timeRange: toTimeRange,
+        room: toRoom,
+        asistenName: s.asistenName,
+        asistenInitials: s.asistenInitials,
+        partnerName: s.partnerName,
+        attendanceStatus: s.attendanceStatus,
+        checkInTime: s.checkInTime,
+        disciplinePct: s.disciplinePct,
+      );
+    }
+    notifyListeners();
+  }
+
+  /// Batalkan pengajuan tukar jadwal yang masih menunggu (hanya pemohon).
   Future<bool> cancelSwap({
     required String swapCode,
     required String requesterName,
@@ -815,9 +926,7 @@ class ShiftSyncService extends ChangeNotifier {
       }
     }
     if (target == null || !target.isPending) return false;
-    if (target.isIncoming &&
-        target.requesterName.toLowerCase() !=
-            requesterName.trim().toLowerCase()) {
+    if (!ShiftRecord._same(target.requesterName, requesterName)) {
       return false;
     }
 
@@ -850,12 +959,11 @@ class ShiftSyncService extends ChangeNotifier {
   /// Laboran menghasilkan Kode Akses Presensi Asisten baru & menyimpannya ke BE.
   Future<String> generateAccessCode({required String generatedBy}) async {
     final nextCode = 'ITLG-${1000 + Random().nextInt(9000)}';
-    // Berlaku 3 jam sejak dibuat (paling lambat 23:59 WIB), bukan selalu
-    // "17:00 WIB" walau dibuat sore/malam.
+    // Berlaku 3 jam sejak dibuat, paling lambat 23:59 WIB.
     final nowWib = DateTime.now().toUtc().add(const Duration(hours: 7));
     var until = nowWib.add(const Duration(hours: 3));
     if (until.day != nowWib.day) {
-      until = DateTime(nowWib.year, nowWib.month, nowWib.day, 23, 59);
+      until = DateTime.utc(nowWib.year, nowWib.month, nowWib.day, 23, 59);
     }
     final previousCode = _accessCode;
     final previousUntil = _accessValidUntil;
@@ -866,8 +974,7 @@ class ShiftSyncService extends ChangeNotifier {
         '${until.hour.toString().padLeft(2, '0')}:${until.minute.toString().padLeft(2, '0')} WIB';
     notifyListeners();
 
-    // Kode TIDAK dikirim lewat notifikasi: asisten harus memindai QR /
-    // menanyakan kode ke Laboran di lab (mencegah check-in dari jauh).
+    // Kode sengaja tidak dikirim lewat notifikasi agar tidak bisa check-in dari jauh.
     NotificationSyncService.instance.push(
       role: 'aslab',
       icon: 'key',
@@ -906,6 +1013,10 @@ class ShiftSyncService extends ChangeNotifier {
 
     return nextCode;
   }
+
+  /// "2026-12-13" menurut WIB.
+  static String _wibDate(DateTime t) =>
+      t.toUtc().add(const Duration(hours: 7)).toIso8601String().substring(0, 10);
 
   /// Perbarui status presensi shift seorang asisten oleh Laboran (atau check-in).
   Future<void> updateShiftAttendance({
@@ -952,6 +1063,7 @@ class ShiftSyncService extends ChangeNotifier {
         await client.from('lab_shifts').update({
           'attendance_status': rec.attendanceStatus,
           'check_in_time': rec.checkInTime,
+          'attendance_date': _wibDate(now),
           'discipline_pct': rec.disciplinePct,
           'updated_at': now.toUtc().toIso8601String(),
         }).eq('id', shiftId);

@@ -23,8 +23,6 @@ class PraktikanDetailPertemuanPage extends StatelessWidget {
     required this.meeting,
   });
 
-  bool get _isCurrent => meeting.number >= 4;
-
   String get _title => meeting.module.replaceFirst(' • ', ' : ');
 
   String get _meta {
@@ -51,46 +49,50 @@ class PraktikanDetailPertemuanPage extends StatelessWidget {
         final sub = sync.submissionFor(course.id, meeting.number, userId);
         final attempt = sync.quizAttemptFor(course.id, meeting.number, userId);
 
-        final taskSubmitted = !_isCurrent || (sub != null && sub.isSubmitted);
-        final quizDone = !_isCurrent || attempt != null;
+        final taskSubmitted = sub != null && sub.isSubmitted;
+        final quizDone = attempt != null;
 
         // Hanya tampilkan konten yang memang diterbitkan Aslab.
-        final hasMateri = meeting.number == 4 ||
+        final hasMateri =
+            meeting.number == 4 ||
             meeting.materiTitle.isNotEmpty ||
             meeting.materiFile.isNotEmpty;
         final hasTugas = meeting.number == 4 || meeting.tugasTitle.isNotEmpty;
         final hasKuis = meeting.number == 4 || meeting.kuisTitle.isNotEmpty;
-        final soalCount = sync.questionsForCourse(course.id).length;
+        final soalCount = sync
+            .questionsForMeeting(course.id, meeting.number)
+            .length;
         final materiFileLabel = meeting.materiFile.isNotEmpty
             ? meeting.materiFile
             : (meeting.number == 4 ? course.materiFile : 'Berkas materi');
         final materiLabel = meeting.materiTitle.isNotEmpty
             ? meeting.materiTitle
             : (meeting.number == 4
-                ? course.materiTitle
-                : 'Materi ${_title.split(' : ').last}');
+                  ? course.materiTitle
+                  : 'Materi ${_title.split(' : ').last}');
 
         final tugasLabel = meeting.tugasTitle.isNotEmpty
             ? meeting.tugasTitle
             : (meeting.number == 4
-                ? course.tugasTitle
-                : 'Tugas ${meeting.number} : ${_title.split(' : ').last}');
+                  ? course.tugasTitle
+                  : 'Tugas ${meeting.number} : ${_title.split(' : ').last}');
 
-        final tugasSub = _isCurrent
-            ? (meeting.tugasDeadline.isNotEmpty
-                ? meeting.tugasDeadline
-                : course.tugasDeadline)
-            : 'Sudah dinilai asisten';
+        final deadline = sync.taskDeadlineLabel(course, meeting);
+        final tugasSub = sub?.gradedScore != null
+            ? 'Nilai ${sub!.gradedScore} / 100'
+            : (parseTaskDeadline(deadline) != null
+                  ? deadline
+                  : 'Batas waktu belum ditentukan');
 
         final kuisLabel = meeting.kuisTitle.isNotEmpty
             ? meeting.kuisTitle
-            : (_isCurrent
-                ? course.preTest
-                : 'Pre-Test Modul ${meeting.number}');
+            : (meeting.number == 4
+                  ? course.preTest
+                  : 'Pre-Test Modul ${meeting.number}');
 
         final kuisSub = attempt != null
             ? '$soalCount soal • Nilai ${attempt.score} / 100'
-            : '$soalCount soal • 10 menit';
+            : '$soalCount soal • ${meeting.kuisMinutes} menit';
 
         return NeuSubPage(
           onLogoTap: nav.home,
@@ -100,12 +102,18 @@ class PraktikanDetailPertemuanPage extends StatelessWidget {
               child: LabColumn(
                 gap: 8,
                 children: [
-                  Text(_meta,
-                      style: labText(12, w: kMedium, c: LabColors.textGrey)),
+                  Text(
+                    _meta,
+                    style: labText(12, w: kMedium, c: LabColors.textGrey),
+                  ),
                   Text(_title, style: labText(22, w: kBold)),
-                  Text(_desc,
-                      style: labText(14, c: LabColors.textGrey)
-                          .copyWith(height: 1.4)),
+                  Text(
+                    _desc,
+                    style: labText(
+                      14,
+                      c: LabColors.textGrey,
+                    ).copyWith(height: 1.4),
+                  ),
                 ],
               ),
             ),
@@ -123,79 +131,113 @@ class PraktikanDetailPertemuanPage extends StatelessWidget {
               child: !hasMateri
                   ? const _EmptyCard('Belum ada materi untuk pertemuan ini.')
                   : _WhiteCard(
-                onTap: () =>
-                    nav.detailMateri(context, course: course, meeting: meeting),
-                children: [
-                  _ItemRow(
-                    icon: 'book_open_solid',
-                    iconColor: ItlgColors.secondary,
-                    title: materiLabel,
-                    lines: [
-                      Text(materiFileLabel,
-                          style: labText(12, c: LabColors.textGrey)),
-                    ],
-                    trailing: Text('Lihat',
-                        style: labText(13,
-                            w: kSemiBold, c: ItlgColors.primary)),
-                  ),
-                ],
-              ),
+                      onTap: () => nav.detailMateri(
+                        context,
+                        course: course,
+                        meeting: meeting,
+                      ),
+                      children: [
+                        _ItemRow(
+                          icon: 'book_open_solid',
+                          iconColor: ItlgColors.secondary,
+                          title: materiLabel,
+                          lines: [
+                            Text(
+                              materiFileLabel,
+                              style: labText(12, c: LabColors.textGrey),
+                            ),
+                          ],
+                          trailing: Text(
+                            'Lihat',
+                            style: labText(
+                              13,
+                              w: kSemiBold,
+                              c: ItlgColors.primary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
             ),
             _Section(
               title: 'Tugas',
               child: !hasTugas
                   ? const _EmptyCard('Belum ada tugas untuk pertemuan ini.')
                   : _WhiteCard(
-                children: [
-                  _ItemRow(
-                    icon: 'h_clipboard',
-                    iconColor: ItlgColors.primaryDark,
-                    title: tugasLabel,
-                    lines: [
-                      Text(tugasSub,
-                          style: labText(12, c: LabColors.textGrey)),
-                      taskSubmitted
-                          ? const PrakSoftChip.done('Sudah Dikumpulkan')
-                          : const PrakSoftChip.warn('Belum Dikumpulkan'),
-                    ],
-                  ),
-                  taskSubmitted
-                      ? _Button.outline('Lihat Pengumpulan',
-                          onTap: () => nav.editTugas(context,
-                              course: course, meeting: meeting))
-                      : _Button.primary('Kumpulkan Tugas',
-                          onTap: () => nav.editTugas(context,
-                              course: course, meeting: meeting)),
-                ],
-              ),
+                      children: [
+                        _ItemRow(
+                          icon: 'h_clipboard',
+                          iconColor: ItlgColors.primaryDark,
+                          title: tugasLabel,
+                          lines: [
+                            Text(
+                              tugasSub,
+                              style: labText(12, c: LabColors.textGrey),
+                            ),
+                            taskSubmitted
+                                ? const PrakSoftChip.done('Sudah Dikumpulkan')
+                                : const PrakSoftChip.warn('Belum Dikumpulkan'),
+                          ],
+                        ),
+                        taskSubmitted
+                            ? _Button.outline(
+                                'Lihat Pengumpulan',
+                                onTap: () => nav.editTugas(
+                                  context,
+                                  course: course,
+                                  meeting: meeting,
+                                ),
+                              )
+                            : _Button.primary(
+                                'Kumpulkan Tugas',
+                                onTap: () => nav.editTugas(
+                                  context,
+                                  course: course,
+                                  meeting: meeting,
+                                ),
+                              ),
+                      ],
+                    ),
             ),
             _Section(
               title: 'Kuis',
               child: !hasKuis
                   ? const _EmptyCard('Belum ada kuis untuk pertemuan ini.')
                   : _WhiteCard(
-                children: [
-                  _ItemRow(
-                    icon: 'question',
-                    iconColor: ItlgColors.primary,
-                    title: kuisLabel,
-                    lines: [
-                      Text(kuisSub,
-                          style: labText(12, c: LabColors.textGrey)),
-                      quizDone
-                          ? const PrakSoftChip.done('Sudah Dikerjakan')
-                          : const PrakSoftChip.warn('Belum Dikerjakan'),
-                    ],
-                  ),
-                  quizDone
-                      ? _Button.outline('Lihat Hasil Kuis',
-                          onTap: () => nav.hasilKuis(context,
-                              course: course, meeting: meeting))
-                      : _Button.primary('Kerjakan Kuis',
-                          onTap: () => nav.kuis(context,
-                              course: course, meeting: meeting)),
-                ],
-              ),
+                      children: [
+                        _ItemRow(
+                          icon: 'question',
+                          iconColor: ItlgColors.primary,
+                          title: kuisLabel,
+                          lines: [
+                            Text(
+                              kuisSub,
+                              style: labText(12, c: LabColors.textGrey),
+                            ),
+                            quizDone
+                                ? const PrakSoftChip.done('Sudah Dikerjakan')
+                                : const PrakSoftChip.warn('Belum Dikerjakan'),
+                          ],
+                        ),
+                        quizDone
+                            ? _Button.outline(
+                                'Lihat Hasil Kuis',
+                                onTap: () => nav.hasilKuis(
+                                  context,
+                                  course: course,
+                                  meeting: meeting,
+                                ),
+                              )
+                            : _Button.primary(
+                                'Kerjakan Kuis',
+                                onTap: () => nav.kuis(
+                                  context,
+                                  course: course,
+                                  meeting: meeting,
+                                ),
+                              ),
+                      ],
+                    ),
             ),
           ],
         );
@@ -222,8 +264,7 @@ class _Section extends StatelessWidget {
   }
 }
 
-/// Pilih meja langsung dari halaman pertemuan. Meja hanya bisa dipilih saat
-/// sesi pertemuan ini berlangsung dan praktikan sudah presensi.
+/// Pilih meja (hanya saat sesi berlangsung dan sudah presensi).
 class _MejaSection extends StatelessWidget {
   final PrakCourse course;
   final PrakMeeting meeting;
@@ -242,15 +283,16 @@ class _MejaSection extends StatelessWidget {
     final presensi = PresensiSyncService.instance;
     final session = presensi.activeSession;
     final userId = AuthController.instance.userIdentifier;
-    final isThisSession = session.isActive &&
+    final isThisSession =
+        session.isActive &&
         session.courseId == course.id &&
         session.meetingNumber == meeting.number;
     if (!isThisSession) {
       return const _EmptyCard(
-          'Pilih meja tersedia saat sesi pertemuan ini berlangsung.');
+        'Pilih meja tersedia saat sesi pertemuan ini berlangsung.',
+      );
     }
-    final rec =
-        presensi.recordFor(course.id, meeting.number, userId);
+    final rec = presensi.recordFor(course.id, meeting.number, userId);
     final present = rec != null && rec.status == PrakAttend.hadir;
     if (!present) {
       return _WhiteCard(
@@ -260,16 +302,20 @@ class _MejaSection extends StatelessWidget {
             iconColor: ItlgColors.primary,
             title: 'Belum presensi',
             lines: [
-              Text('Isi presensi dulu untuk memilih meja.',
-                  style: labText(12, c: LabColors.textGrey)),
+              Text(
+                'Isi presensi dulu untuk memilih meja.',
+                style: labText(12, c: LabColors.textGrey),
+              ),
             ],
           ),
           _Button.primary('Isi Presensi', onTap: onPresensi),
         ],
       );
     }
-    final desk = LabDeskSyncService.instance
-        .bookedDeskForUser(userId, labName: session.labName);
+    final desk = LabDeskSyncService.instance.bookedDeskForUser(
+      userId,
+      labName: session.labName,
+    );
     return _WhiteCard(
       children: [
         _ItemRow(
@@ -279,12 +325,13 @@ class _MejaSection extends StatelessWidget {
               ? 'Belum memilih meja'
               : 'Meja ${desk.toString().padLeft(2, '0')}',
           lines: [
-            Text(session.labName,
-                style: labText(12, c: LabColors.textGrey)),
+            Text(session.labName, style: labText(12, c: LabColors.textGrey)),
           ],
         ),
-        _Button.primary(desk == null ? 'Pilih Meja' : 'Ubah Meja',
-            onTap: onPilihMeja),
+        _Button.primary(
+          desk == null ? 'Pilih Meja' : 'Ubah Meja',
+          onTap: onPilihMeja,
+        ),
       ],
     );
   }
@@ -321,7 +368,10 @@ class _WhiteCard extends StatelessWidget {
     );
     if (onTap == null) return card;
     return GestureDetector(
-        behavior: HitTestBehavior.opaque, onTap: onTap, child: card);
+      behavior: HitTestBehavior.opaque,
+      onTap: onTap,
+      child: card,
+    );
   }
 }
 
@@ -344,8 +394,9 @@ class _ItemRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Row(
-      crossAxisAlignment:
-          trailing == null ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+      crossAxisAlignment: trailing == null
+          ? CrossAxisAlignment.start
+          : CrossAxisAlignment.center,
       children: [
         NeuIconTile(icon, color: iconColor),
         const SizedBox(width: 12),
@@ -394,8 +445,11 @@ class _Button extends StatelessWidget {
           label,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: labText(14,
-              w: kBold, c: primary ? Colors.white : ItlgColors.primary),
+          style: labText(
+            14,
+            w: kBold,
+            c: primary ? Colors.white : ItlgColors.primary,
+          ),
         ),
       ),
     );

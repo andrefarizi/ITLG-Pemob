@@ -7,6 +7,8 @@ import '../../laboran/laboran_store.dart';
 import '../../laboran/widgets/laboran_ui.dart';
 import '../../praktikan/widgets/praktikan_ui.dart';
 import '../aslab_nav.dart';
+import '../../gyro/agent/gyro_handoff.dart';
+import '../../gyro/widgets/gyro_fill_highlight.dart';
 
 /// Halaman Buat Pengumuman Asisten Lab.
 class AslabBuatPengumumanPage extends StatefulWidget {
@@ -63,7 +65,10 @@ class _AslabBuatPengumumanPageState extends State<AslabBuatPengumumanPage> {
 
   final TextEditingController _judul = TextEditingController();
   final TextEditingController _isi = TextEditingController();
-  int _kat = 1; // bawaan "Umum": ubah jadwal harus dipilih dengan sadar
+  int _kat = 1; // bawaan "Umum"
+
+  /// Field yang baru saja diisi Gyro (disorot sebentar).
+  final Set<String> _gyro = {};
   bool _sending = false;
   int _to = 0;
   int _jd = 0;
@@ -76,6 +81,29 @@ class _AslabBuatPengumumanPageState extends State<AslabBuatPengumumanPage> {
         '${s.courseName} • Kom C (${s.sessionShort} • ${s.dayShort} ${s.startTime}–${s.endTime})',
       'Semua praktikan Kom C (C1 & C2)',
     ];
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    final h = GyroHandoff.instance.take(GyroHandoff.aslabPengumuman);
+    if (h != null) {
+      final k = h['kat'];
+      if (k is int && k >= 0 && k < _kategori.length) {
+        _kat = k;
+        _gyro.add('kat');
+      }
+      final j = h['judul'];
+      if (j is String && j.isNotEmpty) {
+        _judul.text = j;
+        _gyro.add('judul');
+      }
+      final i = h['isi'];
+      if (i is String && i.isNotEmpty) {
+        _isi.text = i;
+        _gyro.add('isi');
+      }
+    }
   }
 
   @override
@@ -110,27 +138,33 @@ class _AslabBuatPengumumanPageState extends State<AslabBuatPengumumanPage> {
       labToast(context, 'Pilih praktikum yang jadwalnya diubah');
       return;
     }
-    final courseId = targetSched?.courseId;
-    final sched = _jadwalOptions[_jd];
+    final (_, start, end, label) = _jadwalOptions[_jd];
     setState(() => _sending = true);
     try {
-      await JadwalSyncService.instance.publishAnnouncementAndSchedule(
-        courseId: courseId,
-        scheduleId: targetSched?.id,
-        categoryIndex: _kat,
-        title: judul,
-        body: isi,
-        author: AuthController.instance.userName,
-        newDayIndex: _kat == 0 ? sched.$1 : null,
-        newStartTime: _kat == 0 ? sched.$2 : null,
-        newEndTime: _kat == 0 ? sched.$3 : null,
-        newScheduleLabel: _kat == 0 ? sched.$4 : null,
-        newRoom: _kat == 0 ? _ruang[_rg] : null,
-      );
+      if (_kat == 0) {
+        await JadwalSyncService.instance.requestScheduleChange(
+          scheduleId: targetSched!.id,
+          title: judul,
+          body: isi,
+          author: AuthController.instance.userName,
+          dateLabel: label.split(' • ').first,
+          startTime: start,
+          endTime: end,
+          room: _ruang[_rg],
+        );
+      } else {
+        await JadwalSyncService.instance.publishAnnouncement(
+          courseId: targetSched?.courseId,
+          important: _kat == 2,
+          title: judul,
+          body: isi,
+          author: AuthController.instance.userName,
+        );
+      }
     } on StateError catch (e) {
       if (mounted) {
         setState(() => _sending = false);
-        labToast(context, e.message);
+        labToast(context, e.message, error: true);
       }
       return;
     }
@@ -139,7 +173,7 @@ class _AslabBuatPengumumanPageState extends State<AslabBuatPengumumanPage> {
     labToast(
       context,
       _kat == 0
-          ? 'Jadwal diperbarui & pengumuman terkirim ke praktikan'
+          ? 'Permintaan dikirim ke laboran. Jadwal berubah setelah disetujui.'
           : 'Pengumuman terkirim ke praktikan',
     );
   }
@@ -158,7 +192,10 @@ class _AslabBuatPengumumanPageState extends State<AslabBuatPengumumanPage> {
               title: 'Buat Pengumuman',
             ),
             Text(
-              'Praktikan menerima notifikasi begitu pengumuman dikirim.',
+              _kat == 0
+                  ? 'Jadwal rutin berubah dan praktikan diberi tahu setelah '
+                        'laboran menyetujui ruangannya.'
+                  : 'Praktikan menerima notifikasi begitu pengumuman dikirim.',
               style: labText(12, c: ItlgColors.textMuted),
             ),
           ],
@@ -170,12 +207,15 @@ class _AslabBuatPengumumanPageState extends State<AslabBuatPengumumanPage> {
               child: LabSectionTitle(
                   icon: 'bullhorn_outline', text: 'Isi Pengumuman'),
             ),
-            PrakField(
-              label: 'Kategori',
-              child: PrakOptionChips(
-                options: _kategori,
-                index: _kat,
-                onChanged: (i) => setState(() => _kat = i),
+            GyroFillHighlight(
+              active: _gyro.contains('kat'),
+              child: PrakField(
+                label: 'Kategori',
+                child: PrakOptionChips(
+                  options: _kategori,
+                  index: _kat,
+                  onChanged: (i) => setState(() => _kat = i),
+                ),
               ),
             ),
             PrakField(
@@ -186,10 +226,16 @@ class _AslabBuatPengumumanPageState extends State<AslabBuatPengumumanPage> {
                     'Ditujukan Kepada', tujuanList, _to, (i) => _to = i),
               ),
             ),
-            PrakField(label: 'Judul', child: PrakInput(controller: _judul)),
-            PrakField(
-              label: 'Isi Pengumuman :',
-              child: PrakTextArea(controller: _isi, height: 96),
+            GyroFillHighlight(
+              active: _gyro.contains('judul'),
+              child: PrakField(label: 'Judul', child: PrakInput(controller: _judul)),
+            ),
+            GyroFillHighlight(
+              active: _gyro.contains('isi'),
+              child: PrakField(
+                label: 'Isi Pengumuman :',
+                child: PrakTextArea(controller: _isi, height: 96),
+              ),
             ),
             if (_kat == 0) ...[
               PrakField(
@@ -212,7 +258,7 @@ class _AslabBuatPengumumanPageState extends State<AslabBuatPengumumanPage> {
         ),
         LabPrimaryButton(
           icon: 'send',
-          label: 'Kirim Pengumuman',
+          label: _kat == 0 ? 'Ajukan ke Laboran' : 'Kirim Pengumuman',
           large: true,
           onTap: _kirim,
         ),

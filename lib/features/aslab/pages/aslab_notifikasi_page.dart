@@ -65,8 +65,7 @@ class _AslabNotifikasiPageState extends State<AslabNotifikasiPage> {
     if (n.title.toLowerCase().contains('arahan') ||
         n.title.toLowerCase().contains('tindak lanjut') ||
         n.body.toLowerCase().contains('arahan')) {
-      // Arahan yang dirujuk notifikasi ini (nama/NIM praktikan di isi pesan),
-      // bukan selalu arahan pertama.
+      // Arahan yang dirujuk notifikasi ini.
       final all = NilaiSyncService.instance.allFollowUps;
       AssistantFollowUpRecord? fu;
       for (final f in all) {

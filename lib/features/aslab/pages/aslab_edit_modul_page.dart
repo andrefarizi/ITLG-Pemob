@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/services/file_upload_service.dart';
 import '../../../core/services/praktikum_sync_service.dart';
 import '../../laboran/widgets/laboran_ui.dart';
+import '../../praktikan/praktikan_store.dart';
 import '../../praktikan/widgets/praktikan_ui.dart';
 import '../aslab_nav.dart';
 
@@ -25,7 +26,7 @@ class AslabEditModulPage extends StatefulWidget {
 class _AslabEditModulPageState extends State<AslabEditModulPage> {
   late final TextEditingController _nama;
   late final TextEditingController _desk;
-  late final List<(String, String)> _files;
+  late final List<PrakFile> _files;
 
   @override
   void initState() {
@@ -47,7 +48,9 @@ class _AslabEditModulPageState extends State<AslabEditModulPage> {
         ? m.materiFile
         : c.materiFile;
     _files = [
-      if (primaryFile.isNotEmpty) (primaryFile, 'Berkas modul saat ini'),
+      ...?m?.modulFiles,
+      if ((m?.modulFiles ?? const []).isEmpty && primaryFile.isNotEmpty)
+        PrakFile(primaryFile, 'Berkas modul saat ini'),
     ];
   }
 
@@ -68,7 +71,8 @@ class _AslabEditModulPageState extends State<AslabEditModulPage> {
           'Gagal mengunggah ${picked.name}. Periksa koneksi lalu coba lagi.');
       return;
     }
-    setState(() => _files.insert(0, (picked.name, picked.metaLabel)));
+    setState(() => _files.insert(
+        0, PrakFile(picked.name, picked.metaLabel, path: picked.remotePath)));
     labToast(context, '${picked.name} berhasil diunggah');
   }
 
@@ -97,7 +101,7 @@ class _AslabEditModulPageState extends State<AslabEditModulPage> {
         kind: 0,
         title: title,
         description: _desk.text.trim(),
-        fileName: _files.first.$1,
+        files: _files,
       );
     } on StateError catch (e) {
       if (mounted) {
@@ -193,8 +197,8 @@ class _AslabEditModulPageState extends State<AslabEditModulPage> {
                   children: [
                     for (final f in _files)
                       PrakFileItem(
-                        name: f.$1,
-                        meta: f.$2,
+                        name: f.name,
+                        meta: f.meta,
                         action: 'delete_filled',
                         onAction: () => setState(() => _files.remove(f)),
                       ),

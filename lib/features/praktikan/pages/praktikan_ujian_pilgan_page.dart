@@ -1,19 +1,16 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
 import '../../../core/services/exam_sync_service.dart';
+import '../../../core/services/nilai_sync_service.dart';
 import '../../../core/widgets/itlg_ui.dart';
 import '../../auth/auth_controller.dart';
 import '../../laboran/widgets/laboran_ui.dart';
+import '../widgets/praktikan_timed_attempt.dart';
 import '../praktikan_nav.dart';
 import '../praktikan_store.dart';
 import '../widgets/praktikan_ui.dart';
 
-/// Halaman Ujian (UTS / UAS) Tipe 1: Pilihan Ganda (ABC) untuk Praktikan.
-/// - Sebelum mulai: menampilkan informasi ujian, jadwal buka/tutup, & tombol Mulai.
-/// - Saat mengerjakan: soal pilgan A–D dengan timer countdown & navigasi soal.
-/// - Setelah selesai: menampilkan skor, stat benar/salah, dan pembahasan soal.
+/// Halaman ujian pilihan ganda (UTS/UAS) praktikan.
 class PraktikanUjianPilganPage extends StatefulWidget {
   final PraktikanNav nav;
   final PrakCourse course;
@@ -31,20 +28,11 @@ class PraktikanUjianPilganPage extends StatefulWidget {
       _PraktikanUjianPilganPageState();
 }
 
-class _PraktikanUjianPilganPageState extends State<PraktikanUjianPilganPage> {
+class _PraktikanUjianPilganPageState extends State<PraktikanUjianPilganPage>
+    with TimedAttempt {
   static const List<String> _letters = ['A', 'B', 'C', 'D'];
 
   final ExamSyncService _examSync = ExamSyncService.instance;
-  final Map<int, int> _answers = {};
-  final Map<int, int> _draft = {};
-
-  bool _started = false;
-  int _index = 0;
-  int _initialSeconds = 60 * 60;
-  int _secondsLeft = 60 * 60;
-  Timer? _timer;
-  bool _submitting = false;
-
   PraktikumExamRecord get _exam =>
       _examSync.examById(widget.exam.id) ?? widget.exam;
 
@@ -53,15 +41,57 @@ class _PraktikanUjianPilganPageState extends State<PraktikanUjianPilganPage> {
     super.initState();
     _examSync.addListener(_onChanged);
     _examSync.refreshFromBackend();
-    _initialSeconds = _exam.durationMinutes * 60;
-    _secondsLeft = _initialSeconds;
+    if (_examSync.submissionForStudent(
+          widget.exam.id,
+          AuthController.instance.userIdentifier,
+        ) ==
+        null) {
+      resumeAttempt();
+    }
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
     _examSync.removeListener(_onChanged);
     super.dispose();
+  }
+
+  @override
+  String get attemptRef => 'ujian:${widget.exam.id}';
+  @override
+  String get attemptLabel => _exam.kind.shortLabel;
+  @override
+  int get durationSeconds => _exam.durationMinutes * 60;
+  @override
+  DateTime? get closesAt => _exam.closeAt;
+
+  @override
+  Future<void> sendAttempt(int elapsedSeconds) async {
+    final auth = AuthController.instance;
+    await _examSync.submitPilganExam(
+      exam: _exam,
+      userIdentifier: auth.userIdentifier,
+      userName: auth.userName,
+      answers: answers,
+      durationSeconds: elapsedSeconds,
+      violationCount: violationCount,
+      autoSubmittedByViolation: autoSubmittedByViolation,
+    );
+  }
+
+  @override
+  void onAttemptSent({required bool auto}) {
+    if (lastSubmitReason == AttemptSubmitReason.violationLimit) return;
+    labToast(
+      context,
+      auto
+          ? 'Waktu habis! Jawaban $attemptLabel otomatis dikumpulkan.'
+          : '$attemptLabel berhasil dikumpulkan',
+    );
+  }
+
+  Future<void> _home() async {
+    if (await confirmLeave()) widget.nav.home();
   }
 
   void _onChanged() {
@@ -79,126 +109,28 @@ class _PraktikanUjianPilganPageState extends State<PraktikanUjianPilganPage> {
       );
       return;
     }
+    if (NilaiSyncService.instance.isCourseValidated(exam.courseId)) {
+      labToast(
+        context,
+        'Nilai praktikum ini sudah divalidasi dosen, ujian tidak bisa dikerjakan lagi.',
+      );
+      return;
+    }
     if (exam.questions.isEmpty) {
       labToast(context, 'Soal ujian belum tersedia. Hubungi asisten lab.');
       return;
     }
 
-    // Sisa waktu maksimal tidak melewati jam tutup ujian
-    final untilClose = exam.closeAt.difference(DateTime.now()).inSeconds;
-    final configured = exam.durationMinutes * 60;
-    final effective = untilClose > 0 && untilClose < configured
-        ? untilClose
-        : configured;
-
-    setState(() {
-      _started = true;
-      _index = 0;
-      _initialSeconds = effective.clamp(60, configured);
-      _secondsLeft = _initialSeconds;
-    });
-
-    _timer?.cancel();
-    _timer = Timer.periodic(const Duration(seconds: 1), (_) {
-      if (!mounted) return;
-      if (_secondsLeft > 1) {
-        setState(() => _secondsLeft--);
-      } else {
-        setState(() => _secondsLeft = 0);
-        _timer?.cancel();
-        _submitExam(autoSubmit: true);
-      }
-    });
-  }
-
-  int? get _selected => _draft[_index] ?? _answers[_index];
-
-  void _commit() {
-    final d = _draft.remove(_index);
-    if (d != null) _answers[_index] = d;
-  }
-
-  void _go(int index) {
-    setState(() {
-      _commit();
-      _index = index;
-    });
+    startAttempt();
   }
 
   void _prev() {
-    if (_index == 0) return;
-    _go(_index - 1);
+    if (index > 0) goToQuestion(index - 1);
   }
 
-  Future<void> _next() async {
-    final total = _exam.questions.length;
-    if (_index < total - 1) {
-      _go(_index + 1);
-      return;
-    }
-    if (_submitting) return;
-    setState(() => _commit());
-
-    final unanswered = <int>[
-      for (var n = 0; n < total; n++)
-        if (!_answers.containsKey(n)) n + 1,
-    ];
-    final msg = unanswered.isEmpty
-        ? 'Anda telah menjawab semua $total soal. Yakin ingin mengumpulkan ${_exam.kind.shortLabel} sekarang?'
-        : 'Anda telah menjawab ${_answers.length} dari $total soal. '
-            'Soal nomor ${unanswered.join(', ')} belum dijawab. '
-            'Yakin ingin mengumpulkan ${_exam.kind.shortLabel}?';
-
-    final ok = await labShowConfirmDialog(
-      context,
-      icon: 'triangle_alert',
-      title: 'Kumpulkan ${_exam.kind.shortLabel} Sekarang?',
-      message: msg,
-      cancelLabel: 'Periksa Kembali',
-      confirmLabel: 'Ya, Kumpulkan',
-    );
-    if (!ok || !mounted) return;
-    await _submitExam(autoSubmit: false);
-  }
-
-  Future<void> _submitExam({required bool autoSubmit}) async {
-    if (_submitting) return;
-    _timer?.cancel();
-    setState(() {
-      _commit();
-      _submitting = true;
-    });
-
-    final auth = AuthController.instance;
-    final elapsed = (_initialSeconds - _secondsLeft).clamp(1, _initialSeconds);
-
-    try {
-      await _examSync.submitPilganExam(
-        exam: _exam,
-        userIdentifier: auth.userIdentifier,
-        userName: auth.userName,
-        answers: _answers,
-        durationSeconds: elapsed,
-      );
-    } on StateError catch (e) {
-      if (mounted) {
-        setState(() => _submitting = false);
-        labToast(context, e.message);
-      }
-      return;
-    }
-
-    if (!mounted) return;
-    setState(() {
-      _submitting = false;
-      _started = false;
-    });
-    if (autoSubmit) {
-      labToast(context, 'Waktu habis! Jawaban ${_exam.kind.shortLabel} otomatis dikumpulkan.');
-    } else {
-      labToast(context, '${_exam.kind.shortLabel} berhasil dikumpulkan');
-    }
-  }
+  Future<void> _next() async => index < _exam.questions.length - 1
+      ? goToQuestion(index + 1)
+      : finishAttempt(_exam.questions.length);
 
   void _showPembahasanSheet(
     PraktikumExamRecord exam,
@@ -219,12 +151,11 @@ class _PraktikanUjianPilganPageState extends State<PraktikanUjianPilganPage> {
           for (var i = 0; i < total; i++)
             () {
               final q = questions[i];
-              final keyLetter = _letters[q.answer.clamp(0, 3)];
               final picked = sub.answers[i];
               final isOk = picked != null && picked == q.answer;
               final ansSub = picked == null
-                  ? 'Tidak dijawab • Kunci $keyLetter (${q.options[q.answer.clamp(0, 3)]})'
-                  : 'Jawaban ${_letters[picked.clamp(0, 3)]} • Kunci $keyLetter (${q.options[q.answer.clamp(0, 3)]})';
+                  ? 'Tidak dijawab • Kunci ${q.keyLabel}'
+                  : 'Jawaban ${_letters[picked.clamp(0, 3)]} • Kunci ${q.keyLabel}';
               return NeuListItem(
                 flat: true,
                 leading: Container(
@@ -263,7 +194,7 @@ class _PraktikanUjianPilganPageState extends State<PraktikanUjianPilganPage> {
     if (existing != null) {
       return _buildResultView(exam, existing);
     }
-    if (_started) {
+    if (attemptStarted && exam.questions.isNotEmpty) {
       return _buildQuizView(exam);
     }
     return _buildIntroView(exam);
@@ -278,8 +209,7 @@ class _PraktikanUjianPilganPageState extends State<PraktikanUjianPilganPage> {
       notice = PrakNotice.warn(
         icon: 'clock',
         text:
-            '${exam.kind.shortLabel} belum dibuka. Dapat diakses mulai ${ExamDateFormat.dateTime(exam.openAt)} '
-            '(${ExamDateFormat.durationBetween(now, exam.openAt)} lagi).',
+            'Dibuka ${ExamDateFormat.dateTime(exam.openAt)} (${ExamDateFormat.durationBetween(now, exam.openAt)} lagi).',
       );
     } else if (status == ExamWindowStatus.closed) {
       notice = PrakNotice.danger(
@@ -291,8 +221,7 @@ class _PraktikanUjianPilganPageState extends State<PraktikanUjianPilganPage> {
       notice = PrakNotice.info(
         icon: 'clock',
         text:
-            'Ujian sedang berlangsung. Sisa waktu akses sebelum ditutup: '
-            '${ExamDateFormat.durationBetween(now, exam.closeAt)}.',
+            'Ditutup dalam ${ExamDateFormat.durationBetween(now, exam.closeAt)}.',
       );
     }
 
@@ -313,11 +242,12 @@ class _PraktikanUjianPilganPageState extends State<PraktikanUjianPilganPage> {
               right: status == ExamWindowStatus.open
                   ? const LabChip.live('Berlangsung')
                   : (status == ExamWindowStatus.upcoming
-                      ? const LabChip.warn('Belum Dibuka')
-                      : const LabChip.idle('Ditutup')),
+                        ? const LabChip.warn('Belum Dibuka')
+                        : const LabChip.idle('Ditutup')),
             ),
             LabOverline(
-              overline: 'Praktikum ${widget.course.name} • ${widget.course.kelas}',
+              overline:
+                  'Praktikum ${widget.course.name} • ${widget.course.kelas}',
               title: exam.title,
             ),
             if (exam.description.isNotEmpty)
@@ -359,16 +289,17 @@ class _PraktikanUjianPilganPageState extends State<PraktikanUjianPilganPage> {
         const PrakNotice.info(
           icon: 'info',
           text:
-              'Pastikan koneksi stabil. Timer akan berjalan otomatis setelah tombol Mulai ditekan dan hanya dapat dikerjakan 1 kali.',
+              'Waktu terus berjalan setelah Mulai ditekan. Hanya bisa dikerjakan 1 kali.',
         ),
-        if (exam.isOpenNow)
+        AttemptGuardIntroNotice(maxViolations: maxViolations),
+        if (exam.isOpenNow && attemptLoaded)
           LabPrimaryButton(
             icon: 'arrow_right',
             label: 'Mulai Kerjakan ${exam.kind.shortLabel}',
             large: true,
             onTap: _startExam,
           )
-        else
+        else if (!exam.isOpenNow)
           PrakDisabledButton(
             exam.isUpcoming
                 ? '${exam.kind.shortLabel} Belum Dibuka'
@@ -381,107 +312,121 @@ class _PraktikanUjianPilganPageState extends State<PraktikanUjianPilganPage> {
   Widget _buildQuizView(PraktikumExamRecord exam) {
     final questions = exam.questions;
     final total = questions.length;
-    final i = _index.clamp(0, total - 1);
+    final i = index.clamp(0, total - 1);
     final q = questions[i];
-    final answered = _answers.length;
+    final answered = answers.length;
     final percent = ((i + 1) * 100 / total).round();
 
-    return NeuSubPage(
-      onLogoTap: widget.nav.home,
-      children: [
-        NeuCard(
-          children: [
-            PrakSpaceRow(
-              left: LabTag.red('${exam.kind.shortLabel} • Pilihan Ganda'),
-              right: PrakTimerPill(prakClock(_secondsLeft)),
-            ),
-            LabOverline(
-              overline: 'Praktikum ${widget.course.name}',
-              title: exam.title,
-            ),
-            NeuProgress(
-              label: 'Soal ${i + 1} dari $total',
-              value: '$percent%',
-              fraction: (i + 1) / total,
-              color: ItlgColors.primary,
-            ),
-          ],
-        ),
-        NeuCard(
-          children: [
-            Text(
-              'Soal ${i + 1}',
-              style: labText(12, w: kBold, c: ItlgColors.primary),
-            ),
-            Text(q.text, style: labText(14, c: Colors.black)),
-            LabColumn(
-              gap: 10,
-              children: [
-                for (var o = 0; o < q.options.length; o++)
-                  _ExamAnswerOption(
-                    letter: _letters[o],
-                    text: q.options[o],
-                    selected: _selected == o,
-                    onTap: () => setState(() => _draft[i] = o),
-                  ),
-              ],
-            ),
-          ],
-        ),
-        Row(
-          children: [
-            Expanded(
-              flex: 180,
-              child: NeuOutlineButton(
-                icon: 'arrow_left',
-                label: 'Sebelumnya',
-                large: true,
-                onTap: i == 0 ? null : _prev,
+    return attemptScope(
+      NeuSubPage(
+        onLogoTap: _home,
+        examGuard: true,
+        children: [
+          NeuCard(
+            children: [
+              PrakSpaceRow(
+                left: LabTag.red('${exam.kind.shortLabel} • Pilihan Ganda'),
+                right: PrakTimerPill(prakClock(secondsLeft)),
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              flex: 180,
-              child: PrakTrailingButton(
-                label: _submitting
-                    ? 'Mengirim…'
-                    : (i == total - 1 ? 'Selesai' : 'Selanjutnya'),
-                icon: 'arrow_right',
-                large: true,
-                onTap: _next,
+              LabOverline(
+                overline: 'Praktikum ${widget.course.name}',
+                title: exam.title,
               ),
-            ),
-          ],
-        ),
-        NeuCard(
-          children: [
-            PrakSpaceRow(
-              left: const LabSectionTitle(icon: 'grid', text: 'Navigasi Soal'),
-              right: PrakSideLink('$answered terjawab'),
-            ),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                for (var n = 0; n < total; n++)
-                  _ExamNumberDot(
-                    number: n + 1,
-                    current: n == i,
-                    answered: _answers.containsKey(n),
-                    onTap: () => _go(n),
+              NeuProgress(
+                label: 'Soal ${i + 1} dari $total',
+                value: '$percent%',
+                fraction: (i + 1) / total,
+                color: ItlgColors.primary,
+              ),
+              AttemptGuardBanner(
+                violationCount: violationCount,
+                maxViolations: maxViolations,
+              ),
+            ],
+          ),
+          NeuCard(
+            children: [
+              Text(
+                'Soal ${i + 1}',
+                style: labText(12, w: kBold, c: ItlgColors.primary),
+              ),
+              Text(q.text, style: labText(14, c: Colors.black)),
+              LabColumn(
+                gap: 10,
+                children: [
+                  for (var o = 0; o < q.options.length; o++)
+                    _ExamAnswerOption(
+                      letter: _letters[o],
+                      text: q.options[o],
+                      selected: answers[i] == o,
+                      onTap: () => pickAnswer(o),
+                    ),
+                ],
+              ),
+            ],
+          ),
+          Row(
+            children: [
+              Expanded(
+                flex: 180,
+                child: Opacity(
+                  opacity: i == 0 ? 0.4 : 1,
+                  child: NeuOutlineButton(
+                    icon: 'arrow_left',
+                    label: 'Sebelumnya',
+                    large: true,
+                    onTap: i == 0 ? null : _prev,
                   ),
-              ],
-            ),
-          ],
-        ),
-      ],
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                flex: 180,
+                child: PrakTrailingButton(
+                  label: submitting
+                      ? 'Mengirim…'
+                      : (timeUp || isViolationLocked || i == total - 1
+                            ? 'Selesai'
+                            : 'Selanjutnya'),
+                  icon: 'arrow_right',
+                  large: true,
+                  onTap: (timeUp || isViolationLocked)
+                      ? () => finishAttempt(total)
+                      : _next,
+                ),
+              ),
+            ],
+          ),
+          NeuCard(
+            children: [
+              PrakSpaceRow(
+                left: const LabSectionTitle(
+                  icon: 'grid',
+                  text: 'Navigasi Soal',
+                ),
+                right: PrakSideLink('$answered terjawab'),
+              ),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (var n = 0; n < total; n++)
+                    _ExamNumberDot(
+                      number: n + 1,
+                      current: n == i,
+                      answered: answers.containsKey(n),
+                      onTap: () => goToQuestion(n),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 
-  Widget _buildResultView(
-    PraktikumExamRecord exam,
-    ExamSubmissionRecord sub,
-  ) {
+  Widget _buildResultView(PraktikumExamRecord exam, ExamSubmissionRecord sub) {
     final questions = exam.questions;
     final score = sub.score ?? 0;
     final timeStr = prakClock(sub.durationSeconds);
@@ -529,7 +474,20 @@ class _PraktikanUjianPilganPageState extends State<PraktikanUjianPilganPage> {
             ],
           ),
         ),
-        if (questions.isNotEmpty)
+        if (sub.violationCount > 0 || sub.autoSubmittedByViolation)
+          AttemptViolationResultNotice(
+            attemptLabel: exam.kind.shortLabel,
+            violationCount: sub.violationCount,
+            autoSubmittedByViolation: sub.autoSubmittedByViolation,
+            maxViolations: maxViolations,
+          ),
+        if (!exam.isClosed)
+          PrakNotice.info(
+            icon: 'info',
+            text:
+                'Pembahasan dibuka setelah ${exam.kind.shortLabel} ditutup, ${ExamDateFormat.dateTime(exam.closeAt)}.',
+          )
+        else if (questions.isNotEmpty && questions.every((q) => q.hasKey))
           NeuCard(
             children: [
               PrakSpaceRow(
@@ -550,13 +508,12 @@ class _PraktikanUjianPilganPageState extends State<PraktikanUjianPilganPage> {
                       final q = questions[i];
                       final picked = sub.answers[i];
                       final isOk = picked != null && picked == q.answer;
-                      final keyStr =
-                          '${_letters[q.answer.clamp(0, 3)]} • ${q.options[q.answer.clamp(0, 3)]}';
+                      final keyStr = q.keyLabel;
                       final desc = picked == null
                           ? 'Tidak dijawab • Kunci: $keyStr'
                           : (isOk
-                              ? 'Jawaban anda: ${_letters[picked.clamp(0, 3)]} • ${q.options[picked.clamp(0, 3)]}'
-                              : 'Jawaban anda: ${_letters[picked.clamp(0, 3)]} • Kunci: $keyStr');
+                                ? 'Jawaban anda: ${_letters[picked.clamp(0, 3)]} • ${q.options[picked.clamp(0, 3)]}'
+                                : 'Jawaban anda: ${_letters[picked.clamp(0, 3)]} • Kunci: $keyStr');
                       return NeuListItem(
                         flat: true,
                         leading: PrakNumberTile('${i + 1}'),

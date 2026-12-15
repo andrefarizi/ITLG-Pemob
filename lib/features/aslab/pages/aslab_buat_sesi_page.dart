@@ -29,8 +29,7 @@ class AslabBuatSesiPage extends StatefulWidget {
     this.meetingNumber,
   });
 
-  /// Pertemuan berikutnya: setelah pertemuan terakhir yang sudah punya
-  /// catatan presensi atau status kehadiran.
+  /// Pertemuan berikutnya setelah pertemuan terakhir yang sudah berjalan.
   static int nextMeetingFor(String courseId) {
     final course = PraktikumSyncService.instance.courseById(courseId);
     final numbers = [for (final m in course.meetings) m.number]..sort();

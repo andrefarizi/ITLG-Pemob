@@ -1,6 +1,10 @@
 # 🧪 ITLG Mobile — Sistem  Manajemen Informasi Praktikum & Laboratorium
 
-Aplikasi mobile Flutter untuk manajemen praktikum laboratorium komputer dengan dukungan **4 Role Pengguna** yang terintegrasi dalam satu sistem.
+- Aplikasi mobile Flutter untuk mengelola praktikum laboratorium komputer.
+- Dipakai oleh **4 role**: Praktikan, Asisten Laboratorium, Laboran, dan Dosen Pengampu.
+- Mencakup jadwal, presensi, meja lab, tugas, kuis, UTS/UAS, nilai, dan laporan kerusakan.
+- Data semua role tersambung secara *real-time* lewat Supabase.
+- Dilengkapi asisten AI **Tanya Gyro** yang bisa diajak bicara atau mengetik.
 
 ---
 
@@ -20,16 +24,18 @@ Aplikasi mobile Flutter untuk manajemen praktikum laboratorium komputer dengan d
 
 | Kategori | Teknologi | Kegunaan di Proyek |
 |---|---|---|
-| **Mobile Framework & Bahasa** | **Flutter** & **Dart** (`SDK ^3.9.2`) | Membangun antarmuka dan logika aplikasi mobile lintas 4 role (Praktikan, Aslab, Laboran, Dosen) menggunakan *state management* bawaan (`ChangeNotifier` & `ListenableBuilder`). |
-| **Native Android Bridge** | **Kotlin**, **Gradle (JVM 17)** & **MethodChannel** | Integrasi fitur native perangkat Android seperti pemilih berkas/galeri (*Storage Access Framework*), penyimpanan file unduhan laporan, dan sinkronisasi jadwal ke kalender perangkat. |
-| **Backend & Database** | **Supabase** (`supabase_flutter ^2.18.3`) — **PostgreSQL** | Database relasional utama beserta *Row Level Security (RLS)* dan fungsi *RPC PL/pgSQL* (penguncian transaksi meja anti-ganda, verifikasi & reset kata sandi). |
-| **Autentikasi & Real-time** | **Supabase Auth** & **Supabase Realtime** | Manajemen login/logout sesi 4 role berbasis NIM/NIP serta sinkronisasi data dan notifikasi lintas role secara langsung (*real-time*). |
-| **Cloud File Storage** | **Supabase Storage** (`itlg-uploads`) | Penyimpanan berkas unggahan nyata untuk foto profil, pengumpulan tugas, lampiran izin, dan foto bukti laporan kerusakan. |
-| **Peta & Geofencing GPS** | **Google Maps Flutter** (`^2.9.0`) & **Geolocator** (`^13.0.2`) | Menampilkan peta lokasi laboratorium dan memvalidasi jarak koordinat GPS praktikan terhadap radius lab saat presensi. |
-| **QR Code & Kamera** | **QR Flutter** (`^4.1.0`) & **Mobile Scanner** (`^7.5.0`) | Menghasilkan dan memindai QR Code dinamis untuk presensi praktikan maupun *check-in* mengajar asisten (rotasi 60 detik). |
-| **Layanan Email** | **Mailer** (`^6.2.0`) | Pengiriman email SMTP untuk kode verifikasi OTP pada fitur lupa kata sandi. |
-| **Maskot 3D Interaktif** | **WebView Flutter** (`^4.10.0`) & **Three.js** | Merender tampilan dan animasi maskot 3D interaktif **Gyro** pada halaman **Tanya Gyro**. |
-| **Desain & Tipografi** | **Figma Design System** & **Font Montserrat** | Referensi antarmuka konsisten (warna, bayangan, komponen, ikon) serta font kustom **Montserrat** di seluruh halaman aplikasi. |
+| **Mobile Framework & Bahasa** | **Flutter** & **Dart** (`SDK ^3.9.2`) | • Antarmuka dan logika aplikasi untuk 4 role<br>• *State management* bawaan (`ChangeNotifier` & `ListenableBuilder`) |
+| **Native Android** | **Kotlin**, **Gradle (JVM 17)** & **MethodChannel** | • Pemilih berkas dan penyimpanan unduhan<br>• Sinkronisasi jadwal ke kalender HP<br>• Notifikasi di *status bar*<br>• Menjaga layar tetap menyala saat kuis/ujian |
+| **Backend & Database** | **Supabase** (`supabase_flutter ^2.18.3`) & **PostgreSQL** | • Database utama<br>• *Row Level Security* untuk membatasi akses per role<br>• *Trigger* dan fungsi RPC: kunci meja, kunci jawaban, penguncian nilai |
+| **Autentikasi & Real-time** | **Supabase Auth** & **Supabase Realtime** | • Login berbasis NIM/NIP<br>• Kode OTP lewat email untuk lupa kata sandi<br>• Sinkronisasi data dan notifikasi antar role |
+| **Penyimpanan Berkas** | **Supabase Storage** (`itlg-uploads`) | • Foto profil, tugas, project ujian, dan modul<br>• Surat izin, bukti sanggahan, dan foto kerusakan |
+| **Penyimpanan Lokal** | **Shared Preferences** (`^2.3.0`) | • Pilihan Ingat Saya<br>• Jawaban dan sisa waktu kuis/ujian yang sedang dikerjakan |
+| **Pemilih Berkas** | **File Picker** (`^13.4.1`) | • Memilih berkas di perangkat selain Android |
+| **Peta & GPS** | **Google Maps Flutter** (`^2.9.0`) & **Geolocator** (`^13.0.2`) | • Peta lokasi laboratorium<br>• Validasi jarak praktikan ke lab saat presensi |
+| **QR Code & Kamera** | **QR Flutter** (`^4.1.0`) & **Mobile Scanner** (`^7.5.0`) | • Membuat dan memindai QR<br>• Dipakai untuk presensi praktikan dan asisten |
+| **Maskot 3D** | **WebView Flutter** (`^4.10.0`) & **Three.js** | • Animasi maskot **Gyro** di halaman Tanya Gyro |
+| **Suara Gyro** | **Speech to Text** (`^7.0.0`), **Flutter TTS** (`^4.2.0`), **Record** (`^6.0.0`), **Audioplayers** (`^6.8.1`) & **ElevenLabs** (Supabase Edge Function) | • Mengenali ucapan pengguna<br>• Membacakan jawaban Gyro |
+| **Desain & Tipografi** | **Figma** & **Font Montserrat** | • Acuan warna, komponen, dan ikon<br>• Font di seluruh halaman |
 
 ---
 
@@ -39,13 +45,14 @@ Aplikasi mobile Flutter untuk manajemen praktikum laboratorium komputer dengan d
 
 | Fitur | Deskripsi |
 |---|---|
-| **Akses Jadwal, Pengumuman & Modul** | Pengguna dapat melihat jadwal praktikum mingguan (termasuk pembagian sesi kelas C1/C2 dan sinkronisasi ke kalender perangkat), membaca pengumuman asisten, serta melihat dan mengunduh materi atau modul pada setiap pertemuan. |
-| **Presensi Anti-Kecurangan (QR, GPS & Tanda Tangan)** | Pengguna dapat melakukan presensi kehadiran melalui pemindaian QR Code dinamis menggunakan kamera atau tombol hadir berbasis validasi lokasi GPS sesuai metode yang diaktifkan asisten dan radius lab sesi aktif, dilengkapi verifikasi tanda tangan digital. |
-| **Riwayat Absensi & Pengajuan Izin** | Pengguna dapat memantau rekap persentase dan detail kehadiran tiap praktikum serta mengajukan izin/sakit (dengan lampiran opsional) maupun laporan kendala QR (menyertakan keterangan, nomor meja, dan foto bukti opsional) untuk ditinjau asisten. |
-| **Pemilihan Meja Lab & Laporan Kerusakan (`LK-`)** | Pengguna dapat memilih meja/PC yang tersedia pada denah 6 baris susunan 3 \| 2 (30 meja per lab) dengan penguncian anti-ganda, berpindah meja, mengakhiri pemakaian (*check-out*), melihat kartu pintasan meja aktif di beranda, serta melaporkan kerusakan perangkat yang otomatis terhubung ke meja/PC aktif lengkap dengan foto bukti dan riwayat status penanganan Laboran. |
-| **Submission Tugas & Kuis** | Pengguna dapat mengumpulkan, mengganti, menghapus berkas, atau membatalkan pengumpulan tugas sebelum tenggat (berkas, tautan repositori, dan catatan untuk asisten), serta mengerjakan kuis satu kali (*idempotent*) dan melihat skor beserta rincian pembahasannya. |
-| **Transparansi Nilai, Sanggah Nilai & Penilaian Asisten** | Pengguna dapat memantau akumulasi dan rincian nilai beserta feedback asisten, mengajukan sanggahan nilai (alasan, nilai saat ini, usulan nilai, dan bukti lampiran) untuk direkomendasikan asisten dan diputuskan dosen, serta memberikan penilaian kinerja asisten. |
-| **Notifikasi, Profil, Keamanan Akun & Asisten AI (Tanya Gyro)** | Pengguna dapat menerima notifikasi pembaruan praktikum (dengan badge belum dibaca, pengelompokan waktu, dan tautan ke mata kuliah/pertemuan terkait), memperbarui nama/nomor HP serta foto profil (menampilkan inisial bila kosong), mengubah kata sandi, dan menggunakan asisten AI **Tanya Gyro**. |
+| **Jadwal, Pengumuman & Modul** | • Melihat jadwal mingguan per sesi (C1/C2)<br>• Menyinkronkan jadwal ke kalender HP<br>• Membaca pengumuman asisten<br>• Melihat dan mengunduh modul serta lampiran tugas |
+| **Presensi (QR, GPS & Tanda Tangan)** | • Presensi lewat QR dinamis (berganti tiap 5 menit) atau tombol hadir berbasis lokasi<br>• Metode dan batas waktu mengikuti sesi yang dibuka asisten<br>• Verifikasi dengan tanda tangan digital |
+| **Riwayat Absensi & Izin** | • Melihat persentase dan detail kehadiran<br>• Mengajukan izin atau sakit dengan lampiran<br>• Melaporkan kendala QR ke asisten |
+| **Meja Lab & Laporan Kerusakan** | • Memilih, pindah, dan mengakhiri pemakaian meja (30 meja per lab)<br>• Satu meja tidak bisa dipakai dua orang<br>• Melaporkan kerusakan dengan foto bukti<br>• Memantau status penanganan |
+| **Tugas** | • Mengumpulkan berkas, tautan, dan catatan<br>• Mengganti atau membatalkan sebelum tenggat |
+| **Kuis & UTS/UAS** | • Mengerjakan kuis dan ujian pilihan ganda satu kali dengan batas waktu<br>• Mengumpulkan project UTS/UAS berupa berkas atau tautan<br>• Keluar aplikasi 3x saat kuis atau ujian pilihan ganda, jawaban dikumpulkan otomatis<br>• Melihat skor dan pembahasan |
+| **Nilai, Sanggahan & Penilaian Asisten** | • Melihat nilai tugas, feedback, dan bobot penilaian<br>• Melihat nilai akhir setelah divalidasi dosen<br>• Mengajukan sanggahan nilai dengan bukti<br>• Menilai kinerja asisten |
+| **Notifikasi, Profil & Tanya Gyro** | • Menerima notifikasi praktikum<br>• Mengubah foto, nama, nomor HP, dan kata sandi<br>• Bertanya atau memberi perintah ke **Tanya Gyro** |
 
 ---
 
@@ -53,13 +60,15 @@ Aplikasi mobile Flutter untuk manajemen praktikum laboratorium komputer dengan d
 
 | Fitur | Deskripsi |
 |---|---|
-| **Manajemen Sesi & Presensi Praktikan** | Pengguna dapat membuka sesi presensi kelas dengan pengaturan metode aktif (QR Code dinamis & tombol hadir berbasis lokasi GPS), memantau daftar lengkap seluruh praktikan pada sesi aktif, melihat bukti presensi/tanda tangan, mengubah status kehadiran secara manual, serta otomatis melepaskan meja aktif saat sesi ditutup. |
-| **Persetujuan Izin Praktikan** | Pengguna dapat meninjau pengajuan izin/sakit maupun kendala QR mahasiswa beserta lampiran, memfilter daftar izin (*Menunggu*, *Disetujui*, *Ditolak*), serta menyetujui, menolak, atau mengubah keputusan dengan penghitungan ulang kehadiran dan pencatatan riwayat keputusan. |
-| **Manajemen Pertemuan, Modul, Tugas & Pengumuman** | Pengguna dapat menambah, mengubah, dan menghapus pertemuan, modul, tugas (dengan tenggat tanggal dan jam WIB), serta kuis, maupun membuat pengumuman termasuk pengajuan perubahan jadwal/peminjaman ruangan ke Laboran beserta pemantauan status persetujuan dan alasan penolakannya. |
-| **Evaluasi, Penilaian, Rekap Nilai & Rekomendasi Sanggahan** | Pengguna dapat memfilter evaluasi tugas per pertemuan (1–12) dan per sesi (Semua, C1, C2), memeriksa rincian jawaban kuis per mahasiswa, menginput skor dan feedback, mengajukan rekap nilai 4 tahap (*Draft → Diajukan → Revisi → Divalidasi*) ke Dosen lengkap dengan catatan revisi, serta memberikan rekomendasi setuju/tolak atas sanggahan nilai praktikan ke Dosen. |
-| **Presensi Mengajar, Jadwal Mengajar & Tukar Jadwal (`TJ-`)** | Pengguna dapat melakukan *check-in* mengajar lewat pindai QR dinamis (rotasi 60 detik) atau input kode harian dari Laboran, melihat jadwal mengajar mingguan, mengajukan/membatalkan/menyetujui tukar jadwal berkode `TJ-` dengan pembaruan jadwal otomatis kedua asisten, serta menandai tindak lanjut arahan Dosen. |
-| **Pelaporan Kendala Perangkat (`LK-`)** | Pengguna dapat membuat laporan kendala perangkat lab (PC/software wajib nomor meja/PC; proyektor/AC/jaringan wajib detail unit/posisi) beserta foto bukti, dan memantau riwayat status serta catatan penanganan dari Laboran. |
-| **Notifikasi, Profil, Keamanan Akun & Asisten AI (Tanya Gyro)** | Pengguna dapat menerima notifikasi aktivitas praktikum dengan badge belum dibaca, memperbarui profil dan foto profil, mengubah kata sandi, serta menggunakan asisten AI **Tanya Gyro**. |
+| **Sesi & Presensi Praktikan** | • Membuka sesi presensi dengan QR dinamis (berganti tiap 5 menit) dan/atau tombol lokasi<br>• Memantau daftar hadir serta bukti presensi<br>• Mengubah status kehadiran secara manual<br>• Meja otomatis dilepas saat sesi ditutup |
+| **Persetujuan Izin** | • Meninjau izin, sakit, dan kendala QR beserta lampiran<br>• Menyetujui, menolak, atau mengubah keputusan |
+| **Pertemuan, Modul, Tugas & Kuis** | • Menambah pertemuan<br>• Menambah, mengubah, dan menghapus modul dan tugas<br>• Membuat dan mengubah soal kuis per pertemuan |
+| **UTS & UAS** | • Membuat, mengubah, dan menghapus ujian pilihan ganda atau project<br>• Mengatur jadwal buka/tutup, durasi, dan aturan berkas<br>• Melihat hasil, jumlah pelanggaran, dan menilai project |
+| **Pengumuman & Perubahan Jadwal** | • Membuat pengumuman untuk praktikan<br>• Mengajukan perubahan jadwal beserta ruangannya ke Laboran<br>• Memantau status dan alasan penolakan |
+| **Penilaian & Rekap Nilai** | • Memeriksa tugas serta memberi skor dan feedback<br>• Melihat hasil kuis per mahasiswa<br>• Mengatur bobot tugas, kuis, UTS, UAS, dan presensi (total 100%)<br>• Mengajukan rekap nilai (*Draft → Diajukan → Revisi → Divalidasi*)<br>• Memberi rekomendasi sanggahan nilai ke Dosen |
+| **Presensi Mengajar & Tukar Jadwal** | • *Check-in* lewat QR atau kode dari Laboran<br>• Melihat jadwal mengajar dan menyinkronkannya ke kalender HP<br>• Mengajukan, menerima, atau membatalkan tukar jadwal<br>• Menandai tindak lanjut arahan Dosen |
+| **Laporan Kendala** | • Melaporkan kendala perangkat lab dengan foto<br>• Memantau status dan catatan Laboran |
+| **Notifikasi, Profil & Tanya Gyro** | • Menerima notifikasi aktivitas praktikum<br>• Mengubah foto, nama, nomor HP, dan kata sandi<br>• Bertanya atau memberi perintah ke **Tanya Gyro** |
 
 ---
 
@@ -67,12 +76,12 @@ Aplikasi mobile Flutter untuk manajemen praktikum laboratorium komputer dengan d
 
 | Fitur | Deskripsi |
 |---|---|
-| **Manajemen Presensi Mengajar Asisten** | Pengguna dapat membuat kode akses harian dan QR Code dinamis (berotasi setiap 60 detik) dengan masa berlaku untuk *check-in* asisten, serta memantau perubahan status kehadiran asisten secara real-time (*Belum Check-In → Hadir*) dan rekap kedisiplinannya. |
-| **Live Monitoring & Denah Meja 4 Laboratorium** | Pengguna dapat memantau kondisi **Lab Jaringan 1–4** secara real-time, asisten yang bertugas (*on-duty*), rasio kehadiran mahasiswa, serta denah 30 meja per lab (6 baris susunan 3 \| 2) per sesi lengkap dengan status meja (*Tersedia*, *Terisi*, *Rusak*), nama pemakai, jumlah keterisian dinamis, dan penanda laporan kerusakan. |
-| **Manajemen Tiket Kerusakan (`LK-`)** | Pengguna menerima laporan kerusakan berkode `LK-` dari Praktikan maupun Aslab, meninjau detail serta pratinjau/unduh foto bukti, memperbarui status tiket (*Baru → Ditangani → Selesai*) beserta catatan penanganan dan riwayat perubahan waktunya, serta mengirim notifikasi otomatis ke pelapor. |
-| **Approval Peminjaman Ruangan & Cek Bentrok** | Pengguna meninjau pengajuan peminjaman ruangan dari Aslab dengan pengecekan bentrok jadwal otomatis sebelum menyetujui, atau menolak dengan pilihan alasan dan catatan wajib yang tampil pada kartu status Aslab. |
-| **Manajemen Inventaris Perangkat & Software (4 Lab)** | Pengguna dapat mengelola inventaris pada 4 tab laboratorium (*Lab Jaringan 1–4*), menambah perangkat baru (nomor meja/kode PC, spesifikasi, kondisi), serta mengelola (CRUD) daftar software per lab (nama, versi, status instalasi, cakupan semua PC/PC tertentu) dengan persentase kelengkapan software terhitung dinamis. |
-| **Notifikasi, Profil, Keamanan Akun & Asisten AI (Tanya Gyro)** | Pengguna dapat menerima notifikasi tiket kerusakan, pengajuan ruangan, dan presensi asisten dengan badge belum dibaca, memperbarui profil dan foto profil, mengubah kata sandi, serta mengakses asisten AI **Tanya Gyro**. |
+| **Presensi Mengajar Asisten** | • Membuat kode akses (berlaku 3 jam) dan QR untuk *check-in* asisten<br>• Memantau kehadiran dan kedisiplinan asisten |
+| **Pemantauan 4 Laboratorium** | • Memantau **Lab Jaringan 1–4** secara *real-time*<br>• Melihat asisten yang bertugas dan jumlah mahasiswa hadir<br>• Melihat denah 30 meja per lab (*Tersedia*, *Terisi*, *Rusak*) |
+| **Tiket Kerusakan** | • Menerima laporan dari Praktikan dan Aslab<br>• Melihat detail dan foto bukti<br>• Memperbarui status (*Baru → Ditangani → Selesai*) beserta catatan<br>• Pelapor mendapat notifikasi otomatis |
+| **Persetujuan Ruangan & Jadwal** | • Meninjau perubahan jadwal dan ruangan dari Aslab<br>• Cek bentrok jadwal otomatis<br>• Menolak dengan alasan dan catatan<br>• Jadwal baru berlaku setelah disetujui |
+| **Inventaris Perangkat & Software** | • Mengelola perangkat di 4 laboratorium<br>• Menambah, menandai terpasang, dan menghapus software<br>• Melihat persentase kelengkapan software |
+| **Notifikasi, Profil & Tanya Gyro** | • Menerima notifikasi tiket, ruangan, dan presensi asisten<br>• Mengubah foto, nama, nomor HP, dan kata sandi<br>• Bertanya atau memberi perintah ke **Tanya Gyro** |
 
 ---
 
@@ -80,10 +89,9 @@ Aplikasi mobile Flutter untuk manajemen praktikum laboratorium komputer dengan d
 
 | Fitur | Deskripsi |
 |---|---|
-| **Dashboard Metrik & Monitoring Kelas** | Pengguna dapat memantau ringkasan statistik tingkat kehadiran mahasiswa, grafik rata-rata performa nilai seluruh kelas praktikum yang diampu, progres pertemuan, serta pemilih **Ganti Praktikum** pada halaman Validasi dan Rekap Nilai. |
-| **Validasi Rekap Nilai Akhir (4 Tahap) & Rincian Per Modul** | Pengguna dapat meninjau rekapitulasi nilai akhir lengkap dengan rincian per modul (Modul 1–12: tugas, kuis, kehadiran, nilai), memvalidasi nilai akhir (*Draft → Diajukan → Revisi → Divalidasi*), atau mengirimkan permintaan revisi wajib catatan perbaikan ke Aslab. |
-| **Keputusan Akhir Sanggahan Nilai** | Pengguna dapat meninjau sanggahan nilai mahasiswa beserta rekomendasi dan catatan Aslab, lalu menetapkan keputusan akhir (menyetujui untuk mengubah nilai resmi sekaligus mencatat log perubahan nilai, atau menolak dengan alasan wajib) disertai notifikasi otomatis ke Praktikan dan Aslab. |
-| **Generate & Riwayat Unduhan Laporan** | Pengguna dapat memilih praktikum, periode, dan cakupan laporan (Kehadiran, Nilai Akhir, dan Rekap Kedisiplinan Asisten) untuk mengunduh berkas berformat **XLSX** atau **PDF**, dengan seluruh riwayat unduhan tercatat (laporan terbaru hari ini tampil paling atas) dan dapat diunduh ulang. |
-| **Peringatan Dini & Arahan ke Asisten** | Pengguna dapat memantau daftar mahasiswa berisiko (kehadiran < 75% atau rata-rata nilai < 70) lengkap dengan pencarian nama/NIM serta filter mata kuliah dan sesi, melihat detail riwayat kehadiran, serta mengirim arahan berkategori ke Aslab dan memantau status tindak lanjutnya (*Menunggu → Sudah Ditindaklanjuti*). |
-| **Notifikasi, Profil, Keamanan Akun & Asisten AI (Tanya Gyro)** | Pengguna dapat menerima notifikasi validasi nilai, sanggahan, tindak lanjut arahan, dan peringatan dini dengan badge belum dibaca, memperbarui profil dan foto profil, mengubah kata sandi, serta mengakses asisten AI **Tanya Gyro**. |
-
+| **Dashboard Kelas** | • Melihat tingkat kehadiran dan rata-rata nilai<br>• Melihat grafik kehadiran dan nilai tiap praktikum |
+| **Validasi Nilai Akhir** | • Melihat rekap nilai sesuai bobot<br>• Melihat rincian tugas, kuis, presensi, UTS, dan UAS per mahasiswa<br>• Memvalidasi nilai atau meminta revisi dengan catatan<br>• Nilai dan bobot terkunci setelah divalidasi |
+| **Keputusan Sanggahan Nilai** | • Meninjau sanggahan dan rekomendasi Aslab<br>• Menyetujui atau menolak dengan alasan<br>• Praktikan dan Aslab mendapat notifikasi |
+| **Laporan** | • Memilih praktikum, periode, dan isi laporan<br>• Mengunduh dalam format **XLSX** atau **PDF**<br>• Mengunduh ulang dari riwayat |
+| **Peringatan Dini & Arahan** | • Melihat mahasiswa berisiko (kehadiran < 75% atau nilai < 70)<br>• Mencari dan memfilter per mata kuliah atau sesi<br>• Mengirim arahan ke Aslab dan memantau tindak lanjutnya |
+| **Notifikasi, Profil & Tanya Gyro** | • Menerima notifikasi validasi, sanggahan, dan peringatan<br>• Mengubah foto, nama, nomor HP, dan kata sandi<br>• Bertanya atau memberi perintah ke **Tanya Gyro** |

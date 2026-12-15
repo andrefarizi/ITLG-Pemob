@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/services/file_download_service.dart';
+import '../../../core/services/exam_sync_service.dart';
 import '../../../core/services/nilai_sync_service.dart';
 import '../../../core/services/praktikum_sync_service.dart';
 import '../../../core/services/presensi_sync_service.dart';
 import '../../../core/widgets/itlg_ui.dart';
 import '../../auth/auth_controller.dart';
 import '../../laboran/widgets/laboran_ui.dart';
+import '../../praktikan/widgets/list_filter.dart';
 import '../../praktikan/widgets/praktikan_ui.dart';
 import '../dosen_store.dart';
 import '../widgets/dosen_ui.dart';
@@ -36,6 +38,54 @@ class _DosenRekapNilaiPageState extends State<DosenRekapNilaiPage> {
   /// 0 Semua, 1 Lulus, 2 Tidak Lulus.
   int _tab = 0;
 
+  /// Nilai huruf yang dipilih (kosong = semua), sesuai label di kolom Akhir.
+  Set<String> _hurufSel = {};
+
+  /// Urutan sesuai kolom tabel (lihat [_sorts]).
+  int _sort = 0;
+
+  static const List<String> _sorts = [
+    'Urutan Default',
+    'Nilai Akhir Tertinggi',
+    'Nilai Akhir Terendah',
+    'Tugas Tertinggi',
+    'Presensi Tertinggi',
+    'Nama A–Z',
+  ];
+
+  bool get _filterActive => _tab != 0 || _hurufSel.isNotEmpty || _sort != 0;
+
+  Future<void> _openFilter(
+    List<String> statusLabels,
+    List<String> hurufOptions,
+  ) async {
+    final v = await showListFilterSheet(
+      context,
+      title: 'Filter Rekap Nilai',
+      sections: [
+        FilterSection('Status', statusLabels),
+        FilterSection('Nilai Huruf', hurufOptions, multi: true),
+        const FilterSection('Urutkan', _sorts),
+      ],
+      current: [
+        {_tab},
+        {
+          for (var i = 0; i < hurufOptions.length; i++)
+            if (_hurufSel.contains(hurufOptions[i])) i,
+        },
+        {_sort},
+      ],
+    );
+    if (v == null || !mounted) return;
+    setState(() {
+      _tab = v[0].first;
+      _hurufSel = {for (final i in v[1]) hurufOptions[i]};
+      _sort = v[2].first;
+    });
+  }
+
+  static int _num(String v) => int.tryParse(v.replaceAll(RegExp(r'[^0-9]'), '')) ?? -1;
+
   Future<void> _pickCourse() async {
     final courses = PraktikumSyncService.instance.courses;
     final idx = courses.indexWhere((c) => c.id == _activeCourseId);
@@ -46,7 +96,10 @@ class _DosenRekapNilaiPageState extends State<DosenRekapNilaiPage> {
       selected: idx < 0 ? 0 : idx,
     );
     if (picked != null && picked < courses.length && mounted) {
-      setState(() => _activeCourseId = courses[picked].id);
+      setState(() {
+        _activeCourseId = courses[picked].id;
+        _hurufSel = {};
+      });
       NilaiSyncService.instance.selectCourse(courses[picked].id);
     }
   }
@@ -70,12 +123,15 @@ class _DosenRekapNilaiPageState extends State<DosenRekapNilaiPage> {
       fileName: fname,
       source: 'Rekap Nilai Akhir • $courseName',
       spreadsheetRows: [
-        ['NIM', 'Nama Praktikan', 'Tugas', 'Presensi', 'Nilai Akhir', 'Huruf', 'Status'],
+        ['NIM', 'Nama Praktikan', 'Tugas', 'Kuis', 'UTS', 'UAS', 'Presensi', 'Nilai Akhir', 'Huruf', 'Status'],
         for (final g in grades)
           [
             g.nim,
             g.name,
             g.tugas,
+            g.kuis,
+            g.uts,
+            g.uas,
             g.presensi,
             g.akhir,
             g.huruf,
@@ -101,159 +157,54 @@ class _DosenRekapNilaiPageState extends State<DosenRekapNilaiPage> {
     );
   }
 
-  void _showStudentDetail(
-    DosenGrade g,
-    String courseName,
-    String kelas,
-    List<DosenGrade> allGrades,
-  ) {
-    final rows = NilaiSyncService.instance.moduleBreakdownForStudent(
-      courseId: _activeCourseId,
-      nim: g.nim,
-      fallbackBase: int.tryParse(g.tugas),
-    );
-    ({String label, int score})? lowest;
-    for (final r in rows) {
-      if (r.finalScore != null &&
-          (lowest == null || r.finalScore! < lowest.score)) {
-        lowest = (label: r.label, score: r.finalScore!);
-      }
-    }
-    final hasAppeal = NilaiSyncService.instance
-            .pendingAppealForStudent(_activeCourseId, g.nim) !=
-        null;
-    final infoText = lowest != null
-        ? '${lowest.label} paling rendah (${lowest.score}).${hasAppeal ? ' Nilai tugas sedang dalam sanggahan.' : ' Nilai sudah disinkronkan dari penilaian asisten.'}'
-        : 'Rincian nilai per modul tersinkron otomatis.';
-
-    labShowCustomSheet<void>(
-      context,
-      title: 'Rincian Nilai • ${g.name}',
-      subtitle: '${g.nim} • $kelas • Nilai Akhir ${g.akhir} (${g.huruf})',
-      child: LabColumn(
-        gap: 14,
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            decoration: BoxDecoration(color: PrakNeu.recessed, borderRadius: BorderRadius.circular(14)),
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                        flex: 3,
-                        child: Text('Modul',
-                            style: labText(11,
-                                w: kBold, c: ItlgColors.textSubtle))),
-                    Expanded(
-                        flex: 2,
-                        child: Text('Tugas',
-                            textAlign: TextAlign.center,
-                            style: labText(11,
-                                w: kBold, c: ItlgColors.textSubtle))),
-                    Expanded(
-                        flex: 2,
-                        child: Text('Kuis',
-                            textAlign: TextAlign.center,
-                            style: labText(11,
-                                w: kBold, c: ItlgColors.textSubtle))),
-                    Expanded(
-                        flex: 2,
-                        child: Text('Hadir',
-                            textAlign: TextAlign.center,
-                            style: labText(11,
-                                w: kBold, c: ItlgColors.textSubtle))),
-                    Expanded(
-                        flex: 2,
-                        child: Text('Nilai',
-                            textAlign: TextAlign.right,
-                            style: labText(11,
-                                w: kBold, c: ItlgColors.textSubtle))),
-                  ],
-                ),
-                const Divider(height: 18, color: Color(0xFFE7E9EC)),
-                for (var i = 0; i < rows.length; i++) ...[
-                  if (i > 0)
-                    const Divider(height: 16, color: Color(0xFFECEEF1)),
-                  Row(
-                    children: [
-                      Expanded(
-                          flex: 3,
-                          child: Text(rows[i].label,
-                              style: labText(12, w: kSemiBold))),
-                      Expanded(
-                          flex: 2,
-                          child: Text(
-                              rows[i].tugasScore != null
-                                  ? '${rows[i].tugasScore}'
-                                  : '—',
-                              textAlign: TextAlign.center,
-                              style: labText(
-                                12,
-                                w: (rows[i].tugasScore ?? 100) < 75
-                                    ? kBold
-                                    : kMedium,
-                                c: (rows[i].tugasScore ?? 100) < 75
-                                    ? ItlgColors.primary
-                                    : ItlgColors.text,
-                              ))),
-                      Expanded(
-                          flex: 2,
-                          child: Text(
-                              rows[i].kuisScore != null
-                                  ? '${rows[i].kuisScore}'
-                                  : '—',
-                              textAlign: TextAlign.center,
-                              style: labText(12))),
-                      Expanded(
-                          flex: 2,
-                          child: Text(rows[i].hadir ? '✓' : 'Izin',
-                              textAlign: TextAlign.center,
-                              style: labText(12,
-                                  w: kSemiBold, c: ItlgColors.text))),
-                      Expanded(
-                          flex: 2,
-                          child: Text(
-                              rows[i].finalScore != null
-                                  ? '${rows[i].finalScore}'
-                                  : '—',
-                              textAlign: TextAlign.right,
-                              style: labText(12,
-                                  w: kBold, c: ItlgColors.primary))),
-                    ],
-                  ),
-                ],
-              ],
-            ),
-          ),
-          DosenInfoBox(icon: 'info', text: infoText),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final nilaiSync = NilaiSyncService.instance;
     final praktikumSync = PraktikumSyncService.instance;
     final presensiSync = PresensiSyncService.instance;
     return ListenableBuilder(
-      listenable: Listenable.merge([nilaiSync, praktikumSync, presensiSync]),
+      listenable: Listenable.merge([
+        nilaiSync,
+        praktikumSync,
+        presensiSync,
+        ExamSyncService.instance,
+      ]),
       builder: (context, _) {
         final course = praktikumSync.courseById(_activeCourseId);
-        final all = nilaiSync.liveDosenGrades(
-          widget.store.grades,
-          courseId: _activeCourseId,
-        );
+        final all = nilaiSync.liveDosenGrades(_activeCourseId);
         final lulus = all.where((g) => g.lulus).length;
         final q = _query.trim().toLowerCase();
         final shown = all.where((g) {
           if (_tab == 1 && !g.lulus) return false;
           if (_tab == 2 && g.lulus) return false;
+          if (_hurufSel.isNotEmpty && !_hurufSel.contains(g.huruf)) {
+            return false;
+          }
           return q.isEmpty ||
               g.name.toLowerCase().contains(q) ||
               g.nim.contains(q);
         }).toList();
+        int desc(String a, String b) => _num(b).compareTo(_num(a));
+        switch (_sort) {
+          case 1:
+            shown.sort((a, b) => desc(a.akhir, b.akhir));
+          case 2:
+            shown.sort((a, b) => -desc(a.akhir, b.akhir));
+          case 3:
+            shown.sort((a, b) => desc(a.tugas, b.tugas));
+          case 4:
+            shown.sort((a, b) => desc(a.presensi, b.presensi));
+          case 5:
+            shown.sort(
+              (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+            );
+        }
+        final statusLabels = [
+          'Semua (${all.length})',
+          'Lulus ($lulus)',
+          'Tidak Lulus (${all.length - lulus})',
+        ];
+        final hurufOptions = {for (final g in all) g.huruf}.toList()..sort();
 
         return LabSubPage(
           onLogoTap: widget.onLogoTap,
@@ -286,27 +237,11 @@ class _DosenRekapNilaiPageState extends State<DosenRekapNilaiPage> {
               hint: 'Cari nama atau NIM praktikan...',
               controller: _search,
               onChanged: (v) => setState(() => _query = v),
-              filterActive: _tab != 0,
-              onFilter: () async {
-                final i = await dosenShowPicker(
-                  context,
-                  title: 'Filter Status Kelulusan',
-                  options: [
-                    'Semua (${all.length})',
-                    'Lulus ($lulus)',
-                    'Tidak Lulus (${all.length - lulus})',
-                  ],
-                  selected: _tab,
-                );
-                if (i != null && mounted) setState(() => _tab = i);
-              },
+              filterActive: _filterActive,
+              onFilter: () => _openFilter(statusLabels, hurufOptions),
             ),
             NeuTabs(
-              labels: [
-                'Semua (${all.length})',
-                'Lulus ($lulus)',
-                'Tidak Lulus (${all.length - lulus})',
-              ],
+              labels: statusLabels,
               index: _tab,
               onChanged: (i) => setState(() => _tab = i),
             ),
@@ -325,6 +260,11 @@ class _DosenRekapNilaiPageState extends State<DosenRekapNilaiPage> {
                     ),
                   ],
                 ),
+                LabMeta(
+                  icon: 'chart_bar',
+                  text: 'Bobot: ${nilaiSync.weightsFor(_activeCourseId).summaryLabel}',
+                  maxLines: 2,
+                ),
                 if (shown.isEmpty)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 16),
@@ -337,8 +277,12 @@ class _DosenRekapNilaiPageState extends State<DosenRekapNilaiPage> {
                 else
                   DosenGradeTable(
                     grades: shown,
-                    onTapGrade: (g) => _showStudentDetail(
-                        g, course.name, course.kelas, all),
+                    onTapGrade: (g) => dosenShowGradeDetail(
+                      context,
+                      grade: g,
+                      courseId: _activeCourseId,
+                      kelas: course.kelas,
+                    ),
                   ),
               ],
             ),

@@ -64,7 +64,7 @@ class LabShadows {
     BoxShadow(offset: Offset(0, -4), blurRadius: 9.5, color: Color(0x40A3B1C6)),
   ];
 
-  /// Bayangan timbul lembut untuk subcard putih di dalam kartu utama (Light Neumorphism).
+  /// Bayangan timbul lembut untuk subcard putih.
   static const List<BoxShadow> subRaised = [
     BoxShadow(offset: Offset(-2.5, -2.5), blurRadius: 5.5, color: Colors.white),
     BoxShadow(offset: Offset(2.5, 3), blurRadius: 6.5, color: Color(0x13000000)),
@@ -141,13 +141,13 @@ Future<T?> labPush<T>(BuildContext context, Widget page) {
   );
 }
 
-/// Tanya Gyro: naik dari bawah, 350 ms ease-out.
-Future<void> labOpenGyro(BuildContext context) {
+/// Buka Tanya Gyro; [listen] = langsung mendengarkan.
+Future<void> labOpenGyro(BuildContext context, {bool listen = false}) {
   return Navigator.of(context).push<void>(
     PageRouteBuilder<void>(
       transitionDuration: const Duration(milliseconds: 350),
       reverseTransitionDuration: const Duration(milliseconds: 300),
-      pageBuilder: (_, __, ___) => const GyroPage(),
+      pageBuilder: (_, __, ___) => GyroPage(startListening: listen),
       transitionsBuilder: (_, anim, __, child) => SlideTransition(
         position: Tween<Offset>(begin: const Offset(0, 1), end: Offset.zero)
             .animate(CurvedAnimation(parent: anim, curve: Curves.easeOut)),
@@ -301,7 +301,10 @@ class LabTopBar extends StatelessWidget {
   /// Ketuk logo ITLG (kembali ke Beranda).
   final VoidCallback? onLogoTap;
 
-  const LabTopBar({super.key, this.onLogoTap});
+  /// Mode pengamanan soal (Kuis/UTS/UAS non-project): nonaktifkan Tanya Gyro.
+  final bool examGuard;
+
+  const LabTopBar({super.key, this.onLogoTap, this.examGuard = false});
 
   @override
   Widget build(BuildContext context) {
@@ -344,34 +347,75 @@ class LabTopBar extends StatelessWidget {
             ),
           ),
           const Spacer(),
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onTap: () => labOpenGyro(context),
-            child: Container(
-              width: 146,
-              height: 38.12,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(24),
-                border: Border.all(color: LabColors.nestedBorder, width: 1),
+          if (examGuard)
+            GestureDetector(
+              key: const Key('topbar_exam_guard_pill'),
+              behavior: HitTestBehavior.opaque,
+              onTap: () => labToast(
+                context,
+                'Tanya Gyro dinonaktifkan selama pengerjaan soal.',
               ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Image.asset(
-                    'assets/gyro/gyro_avatar.png',
-                    width: 34,
-                    height: 34,
-                    fit: BoxFit.contain,
-                    filterQuality: FilterQuality.medium,
+              child: Container(
+                height: 38.12,
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(
+                  color: LabColors.tagRedBg,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(
+                    color: ItlgColors.primary.withValues(alpha: 0.25),
+                    width: 1,
                   ),
-                  const SizedBox(width: 5),
-                  Text('Tanya Gyro',
-                      style: labText(14.18, w: kBold, c: LabColors.gyroText)),
-                ],
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const LabIcon(
+                      'shield_check_outline',
+                      size: 16,
+                      color: ItlgColors.primary,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      'Mode Ujian',
+                      style: labText(12.5, w: kBold, c: ItlgColors.primary),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => labOpenGyro(context),
+              onLongPress: () => labOpenGyro(context, listen: true),
+              child: Container(
+                constraints: const BoxConstraints(minWidth: 146),
+                height: 38.12,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(24),
+                  border: Border.all(color: LabColors.nestedBorder, width: 1),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Image.asset(
+                      'assets/gyro/gyro_avatar.png',
+                      width: 34,
+                      height: 34,
+                      fit: BoxFit.contain,
+                      filterQuality: FilterQuality.medium,
+                    ),
+                    const SizedBox(width: 5),
+                    Text('Tanya Gyro',
+                        style: labText(14.18, w: kBold, c: LabColors.gyroText)),
+                  ],
+                ),
               ),
             ),
-          ),
         ],
       ),
     );
@@ -399,12 +443,16 @@ class LabSubPage extends StatelessWidget {
   /// Aksi tombol Kembali (default: tutup halaman ini).
   final VoidCallback? onBack;
 
+  /// Nonaktifkan tombol Tanya Gyro saat pengerjaan soal berlangsung.
+  final bool examGuard;
+
   const LabSubPage({
     super.key,
     required this.children,
     this.onLogoTap,
     this.gap = kLabSectionGap,
     this.onBack,
+    this.examGuard = false,
   });
 
   @override
@@ -432,7 +480,7 @@ class LabSubPage extends StatelessWidget {
               left: 0,
               right: 0,
               top: 0,
-              child: LabTopBar(onLogoTap: onLogoTap),
+              child: LabTopBar(onLogoTap: onLogoTap, examGuard: examGuard),
             ),
             Positioned(
               left: 16,
@@ -1003,12 +1051,14 @@ class LabMeta extends StatelessWidget {
   final String icon;
   final String text;
   final Color color;
+  final int maxLines;
 
   const LabMeta({
     super.key,
     required this.icon,
     required this.text,
     this.color = ItlgColors.textSubtle,
+    this.maxLines = 1,
   });
 
   @override
@@ -1027,7 +1077,7 @@ class LabMeta extends StatelessWidget {
           TextSpan(text: text),
         ],
       ),
-      maxLines: 1,
+      maxLines: maxLines,
       overflow: TextOverflow.ellipsis,
       style: labText(11, w: kMedium, c: color),
     );
@@ -1183,7 +1233,7 @@ class LabInsetBox extends StatelessWidget {
   }
 }
 
-/// Baris daftar. Set [flat] = true bila berada di dalam kartu utama (subcard putih lembut).
+/// Baris daftar; [flat] = true bila di dalam kartu utama.
 class LabListItem extends StatelessWidget {
   final Widget leading;
   final String title;
@@ -1606,8 +1656,7 @@ class LabInitialAvatar extends StatelessWidget {
   }
 }
 
-/// Menampilkan foto/ilustrasi avatar secara bersih; bila sumber berupa
-/// tangkapan layar vertikal penuh, otomatis memfokuskan area karakter tanpa teks mikro.
+/// Foto avatar yang dipotong ke area karakter bila berupa tangkapan layar.
 class _CleanAvatarPhoto extends StatefulWidget {
   final ImageProvider provider;
   final double size;
@@ -2065,84 +2114,90 @@ Future<void> labShowResultDialog(
     barrierLabel: title,
     barrierColor: const Color(0x660A0B0C),
     transitionDuration: const Duration(milliseconds: 220),
-    pageBuilder: (_, __, ___) => const SizedBox.shrink(),
-    transitionBuilder: (dialogCtx, anim, _, __) => FadeTransition(
-      opacity: CurvedAnimation(parent: anim, curve: Curves.easeOut),
-      child: Center(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 370),
-            child: Material(
-              color: Colors.transparent,
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(16, 22, 17, 22),
-                decoration: BoxDecoration(
-                  color: ItlgColors.surfaceDark,
-                  borderRadius: BorderRadius.circular(24),
-                  boxShadow: ItlgShadows.outline,
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    SizedBox(
+    pageBuilder: (dialogCtx, _, __) => Center(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 370),
+          child: Material(
+            color: Colors.transparent,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(16, 22, 17, 22),
+              decoration: BoxDecoration(
+                color: ItlgColors.surfaceDark,
+                borderRadius: BorderRadius.circular(24),
+                boxShadow: ItlgShadows.outline,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  SizedBox(
+                    width: 79.5,
+                    height: 79.5,
+                    child: InnerShadowBox(
                       width: 79.5,
                       height: 79.5,
-                      child: InnerShadowBox(
-                        width: 79.5,
-                        height: 79.5,
-                        radius: 19.875,
-                        color: ItlgColors.field,
-                        shadows: ItlgShadows.innerLarge,
-                        child: Center(
-                          child: LabIcon(icon,
-                              size: 44, color: ItlgColors.primary),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      title,
-                      textAlign: TextAlign.center,
-                      style: labText(22, w: kBold, c: ItlgColors.text),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      message,
-                      textAlign: TextAlign.center,
-                      style: labText(14, c: ItlgColors.textMuted),
-                    ),
-                    const SizedBox(height: 13),
-                    GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () {
-                        Navigator.of(dialogCtx).pop();
-                        onPressed?.call();
-                      },
-                      child: Container(
-                        width: double.infinity,
-                        height: 50,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
+                      radius: 19.875,
+                      color: ItlgColors.field,
+                      shadows: ItlgShadows.innerLarge,
+                      child: Center(
+                        child: LabIcon(
+                          icon,
+                          size: 44,
                           color: ItlgColors.primary,
-                          borderRadius: BorderRadius.circular(12),
-                          boxShadow: ItlgShadows.outline,
-                        ),
-                        child: Text(
-                          button,
-                          style: labText(16,
-                              w: kBold, c: ItlgColors.surfaceWhite),
                         ),
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    title,
+                    textAlign: TextAlign.center,
+                    style: labText(22, w: kBold, c: ItlgColors.text),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    message,
+                    textAlign: TextAlign.center,
+                    style: labText(14, c: ItlgColors.textMuted),
+                  ),
+                  const SizedBox(height: 13),
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () {
+                      Navigator.of(dialogCtx).pop();
+                      onPressed?.call();
+                    },
+                    child: Container(
+                      width: double.infinity,
+                      height: 50,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: ItlgColors.primary,
+                        borderRadius: BorderRadius.circular(12),
+                        boxShadow: ItlgShadows.outline,
+                      ),
+                      child: Text(
+                        button,
+                        style: labText(
+                          16,
+                          w: kBold,
+                          c: ItlgColors.surfaceWhite,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
         ),
       ),
+    ),
+    transitionBuilder: (_, anim, __, child) => FadeTransition(
+      opacity: CurvedAnimation(parent: anim, curve: Curves.easeOut),
+      child: child,
     ),
   );
 }

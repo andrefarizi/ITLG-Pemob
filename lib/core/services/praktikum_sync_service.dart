@@ -3,9 +3,41 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../features/aslab/aslab_store.dart';
 import '../../features/praktikan/praktikan_store.dart';
+import 'answer_keys.dart';
 import 'notification_sync_service.dart';
-import 'file_upload_service.dart';
 import 'supabase_service.dart';
+
+/// Ubah label "Batas 10:30 WIB, 12 Okt 2026" menjadi waktu (WIB = UTC+7).
+DateTime? parseTaskDeadline(String label) {
+  const bulan = {
+    'jan': 1,
+    'feb': 2,
+    'mar': 3,
+    'apr': 4,
+    'mei': 5,
+    'jun': 6,
+    'jul': 7,
+    'agu': 8,
+    'agt': 8,
+    'sep': 9,
+    'okt': 10,
+    'nov': 11,
+    'des': 12,
+  };
+  final m = RegExp(
+    r'(\d{1,2})[:.](\d{2}).*?(\d{1,2})\s+([A-Za-z]{3})[A-Za-z]*\s+(\d{4})',
+  ).firstMatch(label);
+  if (m == null) return null;
+  final month = bulan[m.group(4)!.toLowerCase()];
+  if (month == null) return null;
+  return DateTime.utc(
+    int.parse(m.group(5)!),
+    month,
+    int.parse(m.group(3)!),
+    int.parse(m.group(1)!),
+    int.parse(m.group(2)!),
+  ).subtract(const Duration(hours: 7));
+}
 
 /// Data pengumpulan tugas praktikan yang tersinkron ke Supabase & Aslab.
 class TugasSubmissionRecord {
@@ -39,6 +71,9 @@ class TugasSubmissionRecord {
 
   bool get isSubmitted => status == 'submitted' || status == 'graded';
 
+  /// Nilai dari asisten; null bila belum dinilai.
+  int? get gradedScore => status == 'graded' ? score : null;
+
   factory TugasSubmissionRecord.fromJson(Map<String, dynamic> json) {
     final rawFiles = (json['files_json'] as List?) ?? const [];
     final files = <PrakFile>[];
@@ -46,7 +81,6 @@ class TugasSubmissionRecord {
       if (f is Map) {
         final name = (f['name'] ?? 'Berkas Tugas').toString();
         final path = f['path']?.toString();
-        FileUploadService.instance.registerRemote(name, path);
         files.add(
           PrakFile(
             name,
@@ -88,6 +122,8 @@ class KuisAttemptRecord {
   final int correctCount;
   final int wrongCount;
   final int durationSeconds;
+  final int violationCount;
+  final bool autoSubmittedByViolation;
   final DateTime submittedAt;
 
   const KuisAttemptRecord({
@@ -100,6 +136,8 @@ class KuisAttemptRecord {
     required this.correctCount,
     required this.wrongCount,
     required this.durationSeconds,
+    this.violationCount = 0,
+    this.autoSubmittedByViolation = false,
     required this.submittedAt,
   });
 
@@ -123,6 +161,9 @@ class KuisAttemptRecord {
       correctCount: (json['correct_count'] as num?)?.toInt() ?? 0,
       wrongCount: (json['wrong_count'] as num?)?.toInt() ?? 0,
       durationSeconds: (json['duration_seconds'] as num?)?.toInt() ?? 0,
+      violationCount: (json['violation_count'] as num?)?.toInt() ?? 0,
+      autoSubmittedByViolation:
+          (json['auto_submitted_by_violation'] as bool?) ?? false,
       submittedAt: json['submitted_at'] != null
           ? (DateTime.tryParse(json['submitted_at'].toString()) ??
                 DateTime.now())
@@ -188,7 +229,9 @@ class PraktikumSyncService extends ChangeNotifier {
   final Map<String, KuisAttemptRecord> _quizAttempts = {};
   final Map<String, List<int>> _ratingsByCourse = {};
   final Map<String, AsistenRatingRecord> _ratingRecords = {};
-  final Map<String, List<PrakQuestion>> _customQuestionsByCourse = {};
+
+  /// Soal kuis buatan Aslab, per pertemuan (kunci dari [_quizKey]).
+  final Map<String, List<PrakQuestion>> _customQuestions = {};
 
   RealtimeChannel? _channel;
   bool _initialized = false;
@@ -210,30 +253,130 @@ class PraktikumSyncService extends ChangeNotifier {
   /// Daftar nilai efektif praktikan per mata kuliah.
   List<PrakGrade> effectiveGradesForCourse(
     PrakCourse course,
-    String userIdentifier,
-  ) {
+    String userIdentifier, {
+    DateTime? now,
+  }) {
+    final meetings = [...course.meetings]
+      ..sort((a, b) => b.number.compareTo(a.number));
+    final result = <PrakGrade>[];
+    for (final m in meetings) {
+      final sub = submissionFor(course.id, m.number, userIdentifier);
+      final graded = sub?.gradedScore;
+      if (graded == null && taskTitleFor(course, m).isEmpty) continue;
+      final feedback = sub?.feedback?.trim() ?? '';
+      result.add(
+        PrakGrade(
+          modul: m.number,
+          title: m.module.split(' • ').last,
+          date: m.date.split(' • ').first,
+          score: graded == null ? null : '$graded',
+          submitted: sub != null && sub.isSubmitted,
+          missed:
+              graded == null &&
+              countedTaskScore(course, m, userIdentifier, now: now) == 0,
+          note: feedback.isEmpty ? 'Asisten tidak menulis catatan.' : feedback,
+          components: [
+            if (graded != null) ('Tugas ${m.number}', '$graded', '100'),
+          ],
+        ),
+      );
+    }
+    return result;
+  }
+
+  /// Judul tugas pertemuan; kosong bila tidak ada tugas.
+  String taskTitleFor(PrakCourse course, PrakMeeting m) =>
+      m.tugasTitle.isNotEmpty
+      ? m.tugasTitle
+      : (m.number == 4 ? course.tugasTitle : '');
+
+  String taskDeadlineLabel(PrakCourse course, PrakMeeting m) =>
+      m.tugasDeadline.isNotEmpty
+      ? m.tugasDeadline
+      : (m.number == 4 ? course.tugasDeadline : '');
+
+  /// Nilai tugas satu pertemuan yang ikut direkap: nilai dari asisten, 0 bila
+  /// lewat batas tanpa dikumpulkan, atau null bila belum bisa dihitung.
+  int? countedTaskScore(
+    PrakCourse course,
+    PrakMeeting m,
+    String userIdentifier, {
+    DateTime? now,
+  }) {
+    final sub = submissionFor(course.id, m.number, userIdentifier);
+    final graded = sub?.gradedScore;
+    if (graded != null) return graded;
+    if (sub != null && sub.isSubmitted) return null;
+    if (taskTitleFor(course, m).isEmpty) return null;
+    final due = parseTaskDeadline(taskDeadlineLabel(course, m));
+    return due != null && due.isBefore(now ?? DateTime.now()) ? 0 : null;
+  }
+
+  /// Nilai kuis satu pertemuan yang ikut direkap: skor pengerjaan, 0 bila tidak
+  /// dikerjakan sampai hari pertemuannya lewat, atau null bila belum dihitung.
+  int? countedQuizScore(
+    PrakCourse course,
+    PrakMeeting m,
+    String userIdentifier, {
+    DateTime? now,
+  }) {
+    final attempt = quizAttemptFor(course.id, m.number, userIdentifier);
+    if (attempt != null) return attempt.score;
+    if (m.number != 4 && m.kuisTitle.isEmpty) return null;
+    if (questionsForMeeting(course.id, m.number).isEmpty) return null;
+    return meetingDayPassed(m, now: now) ? 0 : null;
+  }
+
+  /// Hari pertemuan sudah lewat (setelah pukul 23:59 hari itu).
+  bool meetingDayPassed(PrakMeeting m, {DateTime? now}) {
+    final day = RegExp(
+      r'\d{1,2} [A-Za-z]{3} \d{4}',
+    ).firstMatch(m.date)?.group(0);
+    if (day == null) return false;
+    final end = parseTaskDeadline('23:59 WIB, $day');
+    return end != null && end.isBefore(now ?? DateTime.now());
+  }
+
+  /// Seluruh nilai tugas yang ikut direkap ke nilai akhir.
+  List<int> countedTaskScores(
+    String courseId,
+    String userIdentifier, {
+    DateTime? now,
+  }) {
+    final course = courseById(courseId);
+    final meetings = {for (final m in course.meetings) m.number};
     return [
-      for (final g in course.grades)
-        () {
-          final sub = submissionFor(course.id, g.modul, userIdentifier);
-          if (sub != null && sub.status == 'graded' && sub.score != null) {
-            return PrakGrade(
-              modul: g.modul,
-              title: g.title,
-              date: g.date,
-              score: '${sub.score}',
-              note: (sub.feedback != null && sub.feedback!.isNotEmpty)
-                  ? sub.feedback
-                  : (g.note ?? 'Penilaian telah diperbarui oleh asisten.'),
-              components: g.components,
-            );
-          }
-          return g;
-        }(),
+      for (final m in course.meetings)
+        ?countedTaskScore(course, m, userIdentifier, now: now),
+      // Tugas yang sudah dinilai di luar daftar pertemuan tetap ikut direkap.
+      for (final sub in _submissions.values)
+        if (sub.courseId == courseId &&
+            sub.userIdentifier == userIdentifier &&
+            !meetings.contains(sub.meetingNumber))
+          ?sub.gradedScore,
     ];
   }
 
-  /// Nilai rata-rata efektif (termasuk nilai baru dari Aslab jika ada).
+  /// Seluruh nilai kuis yang ikut direkap ke nilai akhir.
+  List<int> countedQuizScores(
+    String courseId,
+    String userIdentifier, {
+    DateTime? now,
+  }) {
+    final course = courseById(courseId);
+    final meetings = {for (final m in course.meetings) m.number};
+    return [
+      for (final m in course.meetings)
+        ?countedQuizScore(course, m, userIdentifier, now: now),
+      for (final q in _quizAttempts.values)
+        if (q.courseId == courseId &&
+            q.userIdentifier == userIdentifier &&
+            !meetings.contains(q.meetingNumber))
+          q.score,
+    ];
+  }
+
+  /// Nilai rata-rata tugas yang sudah dinilai; '-' bila belum ada.
   String effectiveAverageForCourse(PrakCourse course, String userIdentifier) {
     final grades = effectiveGradesForCourse(course, userIdentifier);
     final nums = <double>[];
@@ -243,7 +386,7 @@ class PraktikumSyncService extends ChangeNotifier {
         if (v != null) nums.add(v);
       }
     }
-    if (nums.isEmpty) return course.nilaiRata;
+    if (nums.isEmpty) return '-';
     final avg = nums.reduce((a, b) => a + b) / nums.length;
     return avg.toStringAsFixed(1).replaceAll('.', ',');
   }
@@ -289,7 +432,7 @@ class PraktikumSyncService extends ChangeNotifier {
                       AslabItem(
                         2,
                         m.kuisTitle,
-                        '${questionsForCourse(c.id).length} soal • 10 menit • ${_quizAttempts.values.where((q) => q.courseId == c.id && q.meetingNumber == m.number).length} mengerjakan',
+                        '${questionsForMeeting(c.id, m.number).length} soal • ${m.kuisMinutes} menit • ${_quizAttempts.values.where((q) => q.courseId == c.id && q.meetingNumber == m.number).length} mengerjakan',
                       ),
                   ],
                 ),
@@ -494,7 +637,6 @@ class PraktikumSyncService extends ChangeNotifier {
       .length;
 
   int pendingItemsCount(String courseId, int meetingNumber, String userId) {
-    if (meetingNumber < 4) return 0;
     final m = meetingFor(courseId, meetingNumber);
     final hasTugas =
         meetingNumber == 4 || (m != null && m.tugasTitle.isNotEmpty);
@@ -507,9 +649,15 @@ class PraktikumSyncService extends ChangeNotifier {
     return pending;
   }
 
-  /// Soal kuis spesifik untuk masing-masing dari 4 praktikum.
-  List<PrakQuestion> questionsForCourse(String courseId) {
-    final custom = _customQuestionsByCourse[courseId];
+  String _quizKey(String courseId, int meetingNumber) =>
+      '$courseId:$meetingNumber';
+
+  /// Soal kuis satu pertemuan: buatan Aslab untuk pertemuan itu, lalu soal umum
+  /// praktikum (pertemuan 0), lalu soal bawaan.
+  List<PrakQuestion> questionsForMeeting(String courseId, int meetingNumber) {
+    final custom =
+        _customQuestions[_quizKey(courseId, meetingNumber)] ??
+        _customQuestions[_quizKey(courseId, 0)];
     if (custom != null && custom.isNotEmpty) {
       return custom;
     }
@@ -838,54 +986,6 @@ class PraktikumSyncService extends ChangeNotifier {
               note: 'Tercatat 07:58 WIB melalui pindai QR',
             ),
           ],
-          nilaiRata: '88,3',
-          akumulasi: '265 / 300',
-          grades: const [
-            PrakGrade(
-              modul: 4,
-              title: 'Flutter State Management',
-              date: 'Sen, 28 September 2026',
-            ),
-            PrakGrade(
-              modul: 3,
-              title: 'Layout & Navigasi',
-              date: 'Sen, 21 September 2026',
-              score: '88',
-              note:
-                  'Struktur widget sudah rapi dan navigasi berjalan baik. Perbaiki penamaan route dan tambahkan validasi form pada halaman login.',
-              components: [
-                ('Kebenaran Program', '38', '40'),
-                ('Tampilan & Navigasi', '35', '40'),
-                ('Laporan Praktikum', '15', '20'),
-              ],
-            ),
-            PrakGrade(
-              modul: 2,
-              title: 'Widget Dasar Flutter',
-              date: 'Sen, 14 September 2026',
-              score: '92',
-              note:
-                  'Laporan lengkap dan kode berjalan tanpa error. Pertahankan!',
-              components: [
-                ('Kebenaran Program', '38', '40'),
-                ('Tampilan & Navigasi', '36', '40'),
-                ('Laporan Praktikum', '18', '20'),
-              ],
-            ),
-            PrakGrade(
-              modul: 1,
-              title: 'Pengenalan Flutter',
-              date: 'Sen, 07 September 2026',
-              score: '85',
-              note:
-                  'Instalasi dan proyek pertama berhasil. Lengkapi tangkapan layar pada laporan.',
-              components: [
-                ('Kebenaran Program', '35', '40'),
-                ('Tampilan & Navigasi', '34', '40'),
-                ('Laporan Praktikum', '16', '20'),
-              ],
-            ),
-          ],
         ),
         PrakCourse(
           id: 'desain',
@@ -948,54 +1048,6 @@ class PraktikumSyncService extends ChangeNotifier {
               status: PrakAttend.hadir,
               noteIcon: 'qrcode',
               note: 'Tercatat 08:01 WIB melalui pindai QR',
-            ),
-          ],
-          nilaiRata: '84,5',
-          akumulasi: '253,5 / 300',
-          grades: const [
-            PrakGrade(
-              modul: 4,
-              title: 'Figma Management',
-              date: 'Sel, 29 September 2026',
-            ),
-            PrakGrade(
-              modul: 3,
-              title: 'Prototyping Dasar',
-              date: 'Sel, 22 September 2026',
-              score: '85',
-              note:
-                  'Alur prototipe sudah jelas. Rapikan penamaan frame dan konsistensi komponen.',
-              components: [
-                ('Kebenaran Prototipe', '34', '40'),
-                ('Tampilan & Navigasi', '35', '40'),
-                ('Laporan Praktikum', '16', '20'),
-              ],
-            ),
-            PrakGrade(
-              modul: 2,
-              title: 'Wireframing',
-              date: 'Sel, 15 September 2026',
-              score: '82',
-              note:
-                  'Wireframe lengkap, namun hierarki konten di halaman utama perlu diperjelas.',
-              components: [
-                ('Kebenaran Prototipe', '33', '40'),
-                ('Tampilan & Navigasi', '33', '40'),
-                ('Laporan Praktikum', '16', '20'),
-              ],
-            ),
-            PrakGrade(
-              modul: 1,
-              title: 'Pengenalan Figma',
-              date: 'Sel, 08 September 2026',
-              score: '86,5',
-              note:
-                  'Eksplorasi tools sudah baik. Lengkapi dokumentasi pada laporan.',
-              components: [
-                ('Kebenaran Prototipe', '35', '40'),
-                ('Tampilan & Navigasi', '34,5', '40'),
-                ('Laporan Praktikum', '17', '20'),
-              ],
             ),
           ],
         ),
@@ -1062,52 +1114,6 @@ class PraktikumSyncService extends ChangeNotifier {
               note: 'Tercatat 10:00 WIB melalui pindai QR',
             ),
           ],
-          nilaiRata: '87,0',
-          akumulasi: '261 / 300',
-          grades: const [
-            PrakGrade(
-              modul: 4,
-              title: 'VLAN & Inter-VLAN Routing',
-              date: 'Rab, 30 September 2026',
-            ),
-            PrakGrade(
-              modul: 3,
-              title: 'Subnetting & VLSM',
-              date: 'Rab, 23 September 2026',
-              score: '88',
-              note:
-                  'Perhitungan blok VLSM tepat dan pengujian ping antar subnet berhasil.',
-              components: [
-                ('Kebenaran Topologi', '36', '40'),
-                ('Konfigurasi & Pengujian', '35', '40'),
-                ('Laporan Praktikum', '17', '20'),
-              ],
-            ),
-            PrakGrade(
-              modul: 2,
-              title: 'Topologi & Analisis Trafik',
-              date: 'Rab, 16 September 2026',
-              score: '86',
-              note: 'Analisis paket Wireshark sudah jelas.',
-              components: [
-                ('Kebenaran Topologi', '35', '40'),
-                ('Konfigurasi & Pengujian', '34', '40'),
-                ('Laporan Praktikum', '17', '20'),
-              ],
-            ),
-            PrakGrade(
-              modul: 1,
-              title: 'Pengenalan Desain Jaringan',
-              date: 'Rab, 09 September 2026',
-              score: '87',
-              note: 'Simulasi LAN dasar berjalan baik.',
-              components: [
-                ('Kebenaran Topologi', '35', '40'),
-                ('Konfigurasi & Pengujian', '35', '40'),
-                ('Laporan Praktikum', '17', '20'),
-              ],
-            ),
-          ],
         ),
         PrakCourse(
           id: 'ml',
@@ -1172,51 +1178,6 @@ class PraktikumSyncService extends ChangeNotifier {
               note: 'Tercatat 13:00 WIB melalui pindai QR',
             ),
           ],
-          nilaiRata: '90,0',
-          akumulasi: '270 / 300',
-          grades: const [
-            PrakGrade(
-              modul: 4,
-              title: 'Klasifikasi Supervised Learning',
-              date: 'Kam, 01 Oktober 2026',
-            ),
-            PrakGrade(
-              modul: 3,
-              title: 'Regresi Linear & Logistik',
-              date: 'Kam, 24 September 2026',
-              score: '91',
-              note: 'Evaluasi MSE dan visualisasi kurva regresi sangat rapi.',
-              components: [
-                ('Pemodelan & Kode', '37', '40'),
-                ('Analisis Evaluasi', '36', '40'),
-                ('Laporan Praktikum', '18', '20'),
-              ],
-            ),
-            PrakGrade(
-              modul: 2,
-              title: 'Preprocessing & EDA',
-              date: 'Kam, 17 September 2026',
-              score: '89',
-              note: 'Penanganan missing values dan normalisasi sudah tepat.',
-              components: [
-                ('Pemodelan & Kode', '36', '40'),
-                ('Analisis Evaluasi', '36', '40'),
-                ('Laporan Praktikum', '17', '20'),
-              ],
-            ),
-            PrakGrade(
-              modul: 1,
-              title: 'Pengenalan Python & NumPy',
-              date: 'Kam, 10 September 2026',
-              score: '90',
-              note: 'Eksplorasi Pandas dan Matplotlib berjalan sangat baik.',
-              components: [
-                ('Pemodelan & Kode', '36', '40'),
-                ('Analisis Evaluasi', '36', '40'),
-                ('Laporan Praktikum', '18', '20'),
-              ],
-            ),
-          ],
         ),
       ]);
   }
@@ -1278,6 +1239,16 @@ class PraktikumSyncService extends ChangeNotifier {
                   tugasTitle: (m['tugas_title'] ?? '').toString(),
                   tugasDeadline: (m['tugas_deadline'] ?? '').toString(),
                   kuisTitle: (m['kuis_title'] ?? '').toString(),
+                  kuisMinutes: (m['kuis_durasi'] as num?)?.toInt() ?? 10,
+                  lampiran: {
+                    if (m['lampiran_json'] is Map)
+                      for (final e in (m['lampiran_json'] as Map).entries)
+                        if (e.value is List)
+                          e.key.toString(): [
+                            for (final f in e.value as List)
+                              if (f is Map) PrakFile.fromJson(f),
+                          ],
+                  },
                 ),
               );
         }
@@ -1340,9 +1311,6 @@ class PraktikumSyncService extends ChangeNotifier {
               izin: izin,
               alpa: fallback?.alpa ?? 0,
               meetings: meetings,
-              nilaiRata: fallback?.nilaiRata ?? '88,0',
-              akumulasi: fallback?.akumulasi ?? '264 / 300',
-              grades: fallback?.grades ?? const [],
             ),
           );
         }
@@ -1353,7 +1321,7 @@ class PraktikumSyncService extends ChangeNotifier {
                 (c.id == 'desain' && c.jadwalDaftar.startsWith('Sen')),
           );
           if (needsKomCMigration) {
-            // Migrasi otomatis data lama (Kelas C / Desain Senin) ke Kom C (C1 & C2) beda hari
+            // Migrasi data lama ke Kom C (C1 & C2).
             _seedDefaults();
             try {
               final nowIso = DateTime.now().toUtc().toIso8601String();
@@ -1415,35 +1383,7 @@ class PraktikumSyncService extends ChangeNotifier {
             rec;
       }
 
-      // Ambil soal kuis buatan Aslab (tabel opsional; abaikan bila belum ada)
-      try {
-        final qRows = await client
-            .from('quiz_questions')
-            .select()
-            .order('position', ascending: true);
-        final byCourse = <String, List<PrakQuestion>>{};
-        for (final r in qRows) {
-          final m = Map<String, dynamic>.from(r);
-          final opts =
-              (m['options'] as List?)?.map((e) => e.toString()).toList() ??
-              const <String>[];
-          if (opts.length < 2) continue;
-          byCourse
-              .putIfAbsent(m['course_id'].toString(), () => [])
-              .add(
-                PrakQuestion(
-                  (m['question'] ?? '').toString(),
-                  opts,
-                  (m['answer_index'] as num?)?.toInt() ?? 0,
-                ),
-              );
-        }
-        for (final e in byCourse.entries) {
-          _customQuestionsByCourse[e.key] = e.value;
-        }
-      } catch (e) {
-        debugPrint('[PraktikumSync] quiz_questions belum tersedia: $e');
-      }
+      await _loadQuizQuestions(client);
 
       // Ambil penilaian asisten dari praktikan
       final ratingRows = await client.from('asisten_ratings').select();
@@ -1462,6 +1402,44 @@ class PraktikumSyncService extends ChangeNotifier {
       debugPrint(
         '[PraktikumSync] Menggunakan 4 praktikum lokal (Supabase belum dijalankan / offline): $e',
       );
+    }
+  }
+
+  /// Ambil soal kuis dan kuncinya (tabel opsional; abaikan bila belum ada).
+  Future<void> _loadQuizQuestions(SupabaseClient client) async {
+    try {
+      final keys = await AnswerKeys.load(client);
+      final qRows = await client
+          .from('quiz_questions')
+          .select()
+          .order('position', ascending: true);
+      final byMeeting = <String, List<PrakQuestion>>{};
+      for (final r in qRows) {
+        final m = Map<String, dynamic>.from(r);
+        final opts =
+            (m['options'] as List?)?.map((e) => e.toString()).toList() ??
+            const <String>[];
+        if (opts.length < 2) continue;
+        final courseId = m['course_id'].toString();
+        final meeting = (m['meeting_number'] as num?)?.toInt() ?? 0;
+        final position = (m['position'] as num?)?.toInt() ?? 0;
+        byMeeting
+            .putIfAbsent(_quizKey(courseId, meeting), () => [])
+            .add(
+              PrakQuestion(
+                (m['question'] ?? '').toString(),
+                opts,
+                (m['answer_index'] as num?)?.toInt() ??
+                    keys.quiz(courseId, meeting, position) ??
+                    -1,
+              ),
+            );
+      }
+      _customQuestions
+        ..clear()
+        ..addAll(byMeeting);
+    } catch (e) {
+      debugPrint('[PraktikumSync] quiz_questions belum tersedia: $e');
     }
   }
 
@@ -1621,6 +1599,8 @@ class PraktikumSyncService extends ChangeNotifier {
     required String userName,
     required Map<int, int> answers,
     required int durationSeconds,
+    int violationCount = 0,
+    bool autoSubmittedByViolation = false,
   }) async {
     // Idempotent: jika praktikan sudah pernah mengirim kuis untuk modul ini
     final key = _subKey(courseId, meetingNumber, userIdentifier);
@@ -1629,7 +1609,7 @@ class PraktikumSyncService extends ChangeNotifier {
       return existing;
     }
 
-    final questions = questionsForCourse(courseId);
+    final questions = questionsForMeeting(courseId, meetingNumber);
     var correct = 0;
     for (var i = 0; i < questions.length; i++) {
       if (answers[i] == questions[i].answer) correct++;
@@ -1640,7 +1620,7 @@ class PraktikumSyncService extends ChangeNotifier {
         : ((correct * 100) / questions.length).round();
     final now = DateTime.now();
 
-    final rec = KuisAttemptRecord(
+    var rec = KuisAttemptRecord(
       courseId: courseId,
       meetingNumber: meetingNumber,
       userIdentifier: userIdentifier,
@@ -1650,58 +1630,113 @@ class PraktikumSyncService extends ChangeNotifier {
       correctCount: correct,
       wrongCount: wrong,
       durationSeconds: durationSeconds,
+      violationCount: violationCount,
+      autoSubmittedByViolation: autoSubmittedByViolation,
       submittedAt: now,
     );
-    const KuisAttemptRecord? previous = null;
-    _quizAttempts[_subKey(courseId, meetingNumber, userIdentifier)] = rec;
-    notifyListeners();
 
     final cName = courseById(courseId).name;
 
     final client = SupabaseService.instance.client;
     if (client != null) {
+      final basePayload = <String, dynamic>{
+        'course_id': courseId,
+        'meeting_number': meetingNumber,
+        'user_identifier': userIdentifier,
+        'user_name': userName,
+        'answers_json': {
+          for (final e in answers.entries) e.key.toString(): e.value,
+        },
+        'score': score,
+        'correct_count': correct,
+        'wrong_count': wrong,
+        'duration_seconds': durationSeconds,
+        'submitted_at': now.toUtc().toIso8601String(),
+      };
+      final extendedPayload = <String, dynamic>{
+        ...basePayload,
+        'violation_count': violationCount,
+        'auto_submitted_by_violation': autoSubmittedByViolation,
+      };
+      bool isMissingCol(Object err) {
+        final s = err.toString().toLowerCase();
+        return s.contains('42703') ||
+            s.contains('pgrst204') ||
+            (s.contains('column') && s.contains('does not exist')) ||
+            s.contains('could not find the');
+      }
+
       try {
-        await client.from('kuis_attempts').upsert({
-          'course_id': courseId,
-          'meeting_number': meetingNumber,
-          'user_identifier': userIdentifier,
-          'user_name': userName,
-          'answers_json': {
-            for (final e in answers.entries) e.key.toString(): e.value,
-          },
-          'score': score,
-          'correct_count': correct,
-          'wrong_count': wrong,
-          'duration_seconds': durationSeconds,
-          'submitted_at': now.toUtc().toIso8601String(),
-        }, onConflict: 'course_id,meeting_number,user_identifier');
+        // Nilai yang dipakai adalah hasil hitungan server.
+        final saved = await client
+            .from('kuis_attempts')
+            .upsert(
+              extendedPayload,
+              onConflict: 'course_id,meeting_number,user_identifier',
+            )
+            .select()
+            .single();
+        rec = KuisAttemptRecord.fromJson(saved);
         _backendAvailable = true;
       } catch (e) {
-        debugPrint('[PraktikumSync] submitKuisAttempt error: $e');
-        if (previous == null) {
-          _quizAttempts.remove(
-            _subKey(courseId, meetingNumber, userIdentifier),
-          );
+        if (isMissingCol(e)) {
+          try {
+            final saved = await client
+                .from('kuis_attempts')
+                .upsert(
+                  basePayload,
+                  onConflict: 'course_id,meeting_number,user_identifier',
+                )
+                .select()
+                .single();
+            final parsed = KuisAttemptRecord.fromJson(saved);
+            rec = KuisAttemptRecord(
+              courseId: parsed.courseId,
+              meetingNumber: parsed.meetingNumber,
+              userIdentifier: parsed.userIdentifier,
+              userName: parsed.userName,
+              answers: parsed.answers,
+              score: parsed.score,
+              correctCount: parsed.correctCount,
+              wrongCount: parsed.wrongCount,
+              durationSeconds: parsed.durationSeconds,
+              violationCount: violationCount,
+              autoSubmittedByViolation: autoSubmittedByViolation,
+              submittedAt: parsed.submittedAt,
+            );
+            _backendAvailable = true;
+          } catch (e2) {
+            debugPrint('[PraktikumSync] submitKuisAttempt fallback error: $e2');
+            throw StateError(
+              'Jawaban kuis gagal dikirim. Periksa koneksi lalu coba lagi.',
+            );
+          }
         } else {
-          _quizAttempts[_subKey(courseId, meetingNumber, userIdentifier)] =
-              previous;
+          debugPrint('[PraktikumSync] submitKuisAttempt error: $e');
+          throw StateError(
+            'Jawaban kuis gagal dikirim. Periksa koneksi lalu coba lagi.',
+          );
         }
-        notifyListeners();
-        throw StateError(
-          'Jawaban kuis gagal dikirim. Periksa koneksi lalu coba lagi.',
-        );
       }
+      // Kunci untuk pembahasan baru dibuka setelah jawaban tersimpan.
+      await _loadQuizQuestions(client);
     }
+    _quizAttempts[key] = rec;
+    notifyListeners();
 
     NotificationSyncService.instance.push(
       role: 'aslab',
-      icon: 'question',
-      title: 'Kuis Diselesaikan • $userName',
-      body:
-          '$cName Modul $meetingNumber • Skor $score ($correct/${questions.length} benar)',
+      icon: autoSubmittedByViolation ? 'triangle_alert' : 'question',
+      title: autoSubmittedByViolation
+          ? 'Peringatan Kuis • $userName'
+          : 'Kuis Diselesaikan • $userName',
+      body: autoSubmittedByViolation
+          ? '$cName Modul $meetingNumber • Keluar aplikasi ${violationCount}x, kuis dikumpulkan otomatis (Skor ${rec.score})'
+          : '$cName Modul $meetingNumber • Skor ${rec.score} (${rec.correctCount}/${questions.length} benar)',
       courseId: courseId,
       meetingNumber: meetingNumber,
       targetKey: 'hasilKuis',
+      important: autoSubmittedByViolation,
     );
     return rec;
   }
@@ -1775,15 +1810,11 @@ class PraktikumSyncService extends ChangeNotifier {
     return rec;
   }
 
-  /// Simpan soal kuis kustom yang dibuat Aslab agar langsung muncul di sisi
-  /// Simpan soal kuis buatan Aslab ke `public.quiz_questions` (per praktikum,
-  /// urutan = `position`) agar terlihat di perangkat praktikan mana pun.
-  /// Bila tabel belum dibuat di Supabase, soal tetap dipakai di perangkat ini
-  /// dan galat dilaporkan.
+  /// Simpan soal kuis satu pertemuan ke `quiz_questions`; melempar [StateError] bila gagal.
   Future<void> saveQuizQuestionsFromAslab({
     required String courseId,
     required List<PrakQuestion> questions,
-    int meetingNumber = 0,
+    required int meetingNumber,
   }) async {
     if (questions.isEmpty) return;
     final client = SupabaseService.instance.client;
@@ -1801,25 +1832,25 @@ class PraktikumSyncService extends ChangeNotifier {
               'answer_index': questions[i].answer,
               'updated_at': now,
             },
-        ], onConflict: 'course_id,position');
-        // Soal lama yang melebihi jumlah soal baru dihapus.
+        ], onConflict: 'course_id,meeting_number,position');
+        // Soal lama pertemuan ini yang melebihi jumlah soal baru dihapus.
         await client
             .from('quiz_questions')
             .delete()
             .eq('course_id', courseId)
+            .eq('meeting_number', meetingNumber)
             .gte('position', questions.length);
         _backendAvailable = true;
       } catch (e) {
         debugPrint('[PraktikumSync] saveQuizQuestionsFromAslab error: $e');
-        _customQuestionsByCourse[courseId] = List<PrakQuestion>.from(questions);
-        notifyListeners();
         throw StateError(
-          'Judul kuis tersimpan, tetapi soal gagal disimpan ke server '
-          '(tabel quiz_questions belum tersedia atau koneksi terputus).',
+          'Judul kuis tersimpan, tetapi soal gagal disimpan ke server. '
+          'Periksa koneksi lalu coba lagi.',
         );
       }
     }
-    _customQuestionsByCourse[courseId] = List<PrakQuestion>.from(questions);
+    _customQuestions[_quizKey(courseId, meetingNumber)] =
+        List<PrakQuestion>.from(questions);
     notifyListeners();
   }
 
@@ -1831,9 +1862,17 @@ class PraktikumSyncService extends ChangeNotifier {
     required int kind, // 0 modul, 1 tugas, 2 kuis
     required String title,
     required String description,
-    String? fileName,
+
+    /// Berkas lengkap untuk jenis ini; menggantikan daftar sebelumnya.
+    List<PrakFile> files = const [],
     String? deadline,
+    int? quizMinutes,
   }) async {
+    final fileName = files.isEmpty ? null : files.first.name;
+    final lampiran = {
+      ...?meetingFor(courseId, meetingNumber)?.lampiran,
+      if (kind < 2) const ['modul', 'tugas'][kind]: files,
+    };
     // Simpan perubahan ke database
     final client = SupabaseService.instance.client;
     if (client != null) {
@@ -1845,6 +1884,7 @@ class PraktikumSyncService extends ChangeNotifier {
           'meeting_number': meetingNumber,
           'date_label': dateLabel,
           'updated_at': nowIso,
+          if (kind < 2) 'lampiran_json': _lampiranJson(lampiran),
         };
         // Pertemuan baru: jangan biarkan default tabel
         final isNew = !_courses.any(
@@ -1878,6 +1918,7 @@ class PraktikumSyncService extends ChangeNotifier {
           }
         } else {
           payload['kuis_title'] = title;
+          if (quizMinutes != null) payload['kuis_durasi'] = quizMinutes;
           if (description.isNotEmpty) payload['description'] = description;
         }
         if (isNew) {
@@ -1932,26 +1973,18 @@ class PraktikumSyncService extends ChangeNotifier {
       final mIdx = c.meetings.indexWhere((m) => m.number == meetingNumber);
       if (mIdx != -1) {
         final old = c.meetings[mIdx];
-        c.meetings[mIdx] = PrakMeeting(
-          number: old.number,
-          module: kind == 0 && title.isNotEmpty
-              ? 'Modul $meetingNumber • $title'
-              : old.module,
-          date: old.date,
-          status: old.status,
-          noteIcon: old.noteIcon,
-          note: old.note,
-          izinFile: old.izinFile,
-          description: description.isNotEmpty ? description : old.description,
-          materiTitle: kind == 0 && title.isNotEmpty ? title : old.materiTitle,
-          materiFile: kind == 0 && fileName != null && fileName.isNotEmpty
-              ? fileName
-              : old.materiFile,
-          tugasTitle: kind == 1 && title.isNotEmpty ? title : old.tugasTitle,
+        c.meetings[mIdx] = old.copyWith(
+          module: kind == 0 ? 'Modul $meetingNumber • $title' : null,
+          description: description.isNotEmpty ? description : null,
+          materiTitle: kind == 0 ? title : null,
+          materiFile: kind == 0 ? fileName : null,
+          tugasTitle: kind == 1 ? title : null,
           tugasDeadline: kind == 1 && deadline != null && deadline.isNotEmpty
               ? deadline
-              : old.tugasDeadline,
-          kuisTitle: kind == 2 && title.isNotEmpty ? title : old.kuisTitle,
+              : null,
+          kuisTitle: kind == 2 ? title : null,
+          kuisMinutes: quizMinutes,
+          lampiran: lampiran,
         );
       } else {
         c.meetings.insert(
@@ -1964,10 +1997,12 @@ class PraktikumSyncService extends ChangeNotifier {
             status: PrakAttend.upcoming,
             description: description,
             materiTitle: kind == 0 ? title : '',
-            materiFile: fileName ?? '',
+            materiFile: kind == 0 ? fileName ?? '' : '',
             tugasTitle: kind == 1 ? title : '',
             tugasDeadline: deadline ?? '',
             kuisTitle: kind == 2 ? title : '',
+            kuisMinutes: quizMinutes ?? 10,
+            lampiran: lampiran,
           ),
         );
       }
@@ -2001,9 +2036,6 @@ class PraktikumSyncService extends ChangeNotifier {
           izin: c.izin,
           alpa: c.alpa,
           meetings: c.meetings,
-          nilaiRata: c.nilaiRata,
-          akumulasi: c.akumulasi,
-          grades: c.grades,
         );
       }
 
@@ -2025,6 +2057,13 @@ class PraktikumSyncService extends ChangeNotifier {
       );
     }
   }
+
+  static Map<String, dynamic> _lampiranJson(
+    Map<String, List<PrakFile>> lampiran,
+  ) => {
+    for (final e in lampiran.entries)
+      e.key: [for (final f in e.value) f.toJson()],
+  };
 
   /// Membuat pertemuan baru dari sisi Aslab.
   Future<void> createMeetingFromAslab({
@@ -2093,11 +2132,14 @@ class PraktikumSyncService extends ChangeNotifier {
     required int meetingNumber,
     required int kind, // 0 modul, 1 tugas, 2 kuis
   }) async {
+    final lampiran = {...?meetingFor(courseId, meetingNumber)?.lampiran}
+      ..remove(const ['modul', 'tugas', 'kuis'][kind]);
     final client = SupabaseService.instance.client;
     if (client != null) {
       try {
         final patch = <String, dynamic>{
           'updated_at': DateTime.now().toUtc().toIso8601String(),
+          'lampiran_json': _lampiranJson(lampiran),
         };
         if (kind == 0) {
           patch['module_title'] = 'Modul $meetingNumber';
@@ -2128,21 +2170,14 @@ class PraktikumSyncService extends ChangeNotifier {
       final c = _courses[idx];
       final mIdx = c.meetings.indexWhere((m) => m.number == meetingNumber);
       if (mIdx != -1) {
-        final old = c.meetings[mIdx];
-        c.meetings[mIdx] = PrakMeeting(
-          number: old.number,
-          module: kind == 0 ? 'Modul $meetingNumber' : old.module,
-          date: old.date,
-          status: old.status,
-          noteIcon: old.noteIcon,
-          note: old.note,
-          izinFile: old.izinFile,
-          description: old.description,
-          materiTitle: kind == 0 ? '' : old.materiTitle,
-          materiFile: kind == 0 ? '' : old.materiFile,
-          tugasTitle: kind == 1 ? '' : old.tugasTitle,
-          tugasDeadline: kind == 1 ? '' : old.tugasDeadline,
-          kuisTitle: kind == 2 ? '' : old.kuisTitle,
+        c.meetings[mIdx] = c.meetings[mIdx].copyWith(
+          module: kind == 0 ? 'Modul $meetingNumber' : null,
+          materiTitle: kind == 0 ? '' : null,
+          materiFile: kind == 0 ? '' : null,
+          tugasTitle: kind == 1 ? '' : null,
+          tugasDeadline: kind == 1 ? '' : null,
+          kuisTitle: kind == 2 ? '' : null,
+          lampiran: lampiran,
         );
       }
       notifyListeners();

@@ -1,8 +1,14 @@
 import '../../core/services/exam_sync_service.dart';
+import '../../core/services/jadwal_sync_service.dart';
+import '../../core/services/lab_desk_sync_service.dart';
+import '../../core/services/nilai_sync_service.dart';
 import '../../core/services/notification_sync_service.dart';
+import '../../core/services/praktikum_sync_service.dart';
 import '../../core/services/presensi_sync_service.dart';
+import '../../core/services/shift_sync_service.dart';
 
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/utils/constants.dart';
 import '../shared/profil_data.dart';
@@ -32,6 +38,91 @@ class AuthController extends ChangeNotifier {
   String? get rememberedIdentifier => _rememberedIdentifier;
   UserRole? get rememberedRole => _rememberedRole;
 
+  static const String _kRemember = 'auth.remember_me';
+  static const String _kIdentifier = 'auth.remembered_identifier';
+  static const String _kRole = 'auth.remembered_role';
+
+  /// Muat NIM/NIP & peran "Ingat Saya" (kata sandi tidak disimpan).
+  Future<void> loadRemembered() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final id = prefs.getString(_kIdentifier);
+      final roleName = prefs.getString(_kRole);
+      _rememberMe = (prefs.getBool(_kRemember) ?? false) && id != null;
+      _rememberedIdentifier = _rememberMe ? id : null;
+      _rememberedRole = _rememberMe
+          ? UserRole.values.where((r) => r.name == roleName).firstOrNull
+          : null;
+    } catch (e) {
+      debugPrint('[Auth] Gagal membaca Ingat Saya: $e');
+    }
+  }
+
+  Future<void> _saveRemembered() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (_rememberMe && _rememberedIdentifier != null) {
+        await prefs.setBool(_kRemember, true);
+        await prefs.setString(_kIdentifier, _rememberedIdentifier!);
+        await prefs.setString(_kRole, (_rememberedRole ?? _currentRole).name);
+      } else {
+        await prefs.remove(_kRemember);
+        await prefs.remove(_kIdentifier);
+        await prefs.remove(_kRole);
+      }
+    } catch (e) {
+      debugPrint('[Auth] Gagal menyimpan Ingat Saya: $e');
+    }
+  }
+
+  /// Masuk otomatis bila "Ingat Saya" aktif dan sesi Supabase masih berlaku.
+  Future<bool> tryRestoreSession() async {
+    await loadRemembered();
+    final id = _rememberedIdentifier;
+    final role = _rememberedRole;
+    if (!_rememberMe || id == null || role == null) return false;
+    final profile = await AuthService.instance.restoreSession(
+      identifier: id,
+      role: role,
+    );
+    if (profile == null) {
+      debugPrint('[Auth] Ingat Saya: sesi tidak bisa dipulihkan');
+      return false;
+    }
+    await _loadServerData();
+    _applyLogin(profile);
+    return true;
+  }
+
+  /// Muat ulang semua data begitu sesi aktif. Data hanya terbaca setelah login,
+  /// jadi pemuatan saat aplikasi dibuka bisa kosong dan menyisakan data contoh.
+  /// Ditunggu paling lama 5 detik; sisanya lanjut di latar belakang.
+  Future<void> _loadServerData() async {
+    try {
+      await Future.wait([
+        PraktikumSyncService.instance.refreshFromBackend(),
+        PresensiSyncService.instance.refreshFromBackend(),
+        JadwalSyncService.instance.refreshFromBackend(),
+        NilaiSyncService.instance.refreshFromBackend(),
+        LabDeskSyncService.instance.refreshFromBackend(),
+        ShiftSyncService.instance.refreshFromBackend(),
+        ExamSyncService.instance.refreshFromBackend(),
+      ]).timeout(const Duration(seconds: 5));
+    } catch (e) {
+      debugPrint('[Auth] Data server belum lengkap saat masuk: $e');
+    }
+  }
+
+  void _applyLogin(UserProfile profile) {
+    _isLoggedIn = true;
+    _currentProfile = profile;
+    _currentRole = profile.role;
+    _userIdentifier = profile.identifier;
+    _userName = profile.fullName;
+    notifyListeners();
+    NotificationSyncService.instance.onUserLogin();
+  }
+
   void setRole(UserRole role) {
     _currentRole = role;
     _currentProfile = AuthService.instance.defaultProfile(role);
@@ -54,11 +145,6 @@ class AuthController extends ChangeNotifier {
     );
 
     if (result.success && result.profile != null) {
-      _isLoggedIn = true;
-      _currentProfile = result.profile;
-      _currentRole = result.profile!.role;
-      _userIdentifier = result.profile!.identifier;
-      _userName = result.profile!.fullName;
       _rememberMe = rememberMe;
       if (rememberMe) {
         _rememberedIdentifier = identifier.trim();
@@ -67,9 +153,9 @@ class AuthController extends ChangeNotifier {
         _rememberedIdentifier = null;
         _rememberedRole = null;
       }
-      notifyListeners();
-      NotificationSyncService.instance.onUserLogin();
-      ExamSyncService.instance.refreshFromBackend();
+      await _saveRemembered();
+      await _loadServerData();
+      _applyLogin(result.profile!);
     }
 
     return result;
@@ -135,8 +221,10 @@ class AuthController extends ChangeNotifier {
     setRole(role);
   }
 
-  Future<void> logout() async {
-    await AuthService.instance.logout();
+  /// Keluar; [endSession] false hanya mereset status aplikasi tanpa menutup sesi Supabase.
+  Future<void> logout({bool endSession = true}) async {
+    debugPrint('[Auth] keluar (akhiri sesi: $endSession)');
+    if (endSession) await AuthService.instance.logout();
     _isLoggedIn = false;
     _currentProfile = null;
     ProfilData.resetAll();

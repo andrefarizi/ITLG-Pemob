@@ -5,6 +5,7 @@ import '../laboran/widgets/laboran_ui.dart';
 import '../shared/ubah_kata_sandi_page.dart';
 import 'aslab_store.dart';
 import 'pages/aslab_ajukan_tukar_shift_page.dart';
+import 'pages/aslab_bobot_nilai_page.dart';
 import 'pages/aslab_buat_pengumuman_page.dart';
 import 'pages/aslab_buat_sesi_page.dart';
 import 'pages/aslab_buat_ujian_page.dart';
@@ -233,6 +234,15 @@ class AslabNav {
 
   // Penilaian
 
+  Future<void> bobotNilai(
+    BuildContext c, {
+    String courseId = 'pemob',
+  }) => _open(
+    c,
+    AslabBobotNilaiPage(nav: this, initialCourseId: courseId),
+    false,
+  );
+
   Future<void> evaluasiTugas(
     BuildContext c, {
     String courseId = 'pemob',
@@ -322,8 +332,7 @@ class AslabNav {
 
   // Notifikasi
 
-  /// Buka tujuan notifikasi. Bila notifikasi membawa praktikum & pertemuan,
-  /// buka halaman itu (bukan selalu Pemrograman Mobile Pertemuan 4).
+  /// Buka tujuan notifikasi (praktikum & pertemuan yang dirujuk bila ada).
   void openNotif(
     BuildContext c,
     AslabNotifTarget target, {

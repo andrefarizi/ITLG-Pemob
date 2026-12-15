@@ -2,7 +2,8 @@ import '../../core/services/praktikum_sync_service.dart';
 
 /// Data & status tampilan peran Praktikan (tersinkron ke PraktikumSyncService).
 
-enum PrakAttend { upcoming, hadir, izin, pending, alpa }
+/// [belum] = pertemuan sudah lewat tetapi presensi praktikan ini tidak tercatat.
+enum PrakAttend { upcoming, belum, hadir, izin, pending, alpa }
 
 class PrakMeeting {
   final int number;
@@ -25,6 +26,12 @@ class PrakMeeting {
   final String tugasDeadline;
   final String kuisTitle;
 
+  /// Waktu pengerjaan kuis.
+  final int kuisMinutes;
+
+  /// Berkas dari asisten, per jenis: 'modul' dan 'tugas'.
+  final Map<String, List<PrakFile>> lampiran;
+
   PrakMeeting({
     required this.number,
     required this.module,
@@ -39,7 +46,40 @@ class PrakMeeting {
     this.tugasTitle = '',
     this.tugasDeadline = '',
     this.kuisTitle = '',
+    this.kuisMinutes = 10,
+    this.lampiran = const {},
   });
+
+  List<PrakFile> get modulFiles => lampiran['modul'] ?? const [];
+  List<PrakFile> get tugasFiles => lampiran['tugas'] ?? const [];
+
+  PrakMeeting copyWith({
+    String? module,
+    String? description,
+    String? materiTitle,
+    String? materiFile,
+    String? tugasTitle,
+    String? tugasDeadline,
+    String? kuisTitle,
+    int? kuisMinutes,
+    Map<String, List<PrakFile>>? lampiran,
+  }) => PrakMeeting(
+    number: number,
+    module: module ?? this.module,
+    date: date,
+    status: status,
+    noteIcon: noteIcon,
+    note: note,
+    izinFile: izinFile,
+    description: description ?? this.description,
+    materiTitle: materiTitle ?? this.materiTitle,
+    materiFile: materiFile ?? this.materiFile,
+    tugasTitle: tugasTitle ?? this.tugasTitle,
+    tugasDeadline: tugasDeadline ?? this.tugasDeadline,
+    kuisTitle: kuisTitle ?? this.kuisTitle,
+    kuisMinutes: kuisMinutes ?? this.kuisMinutes,
+    lampiran: lampiran ?? this.lampiran,
+  );
 }
 
 class PrakGrade {
@@ -47,8 +87,14 @@ class PrakGrade {
   final String title;
   final String date;
 
-  /// null = menunggu penilaian.
+  /// null = belum dinilai (lihat [submitted]).
   final String? score;
+
+  /// Tugas modul ini sudah dikumpulkan praktikan.
+  final bool submitted;
+
+  /// Lewat batas tanpa dikumpulkan; dihitung 0 di nilai akhir.
+  final bool missed;
   final String? note;
 
   /// Komponen nilai untuk halaman Sanggah: (nama, nilai, maksimum).
@@ -59,6 +105,8 @@ class PrakGrade {
     required this.title,
     required this.date,
     this.score,
+    this.submitted = true,
+    this.missed = false,
     this.note,
     this.components = const [],
   });
@@ -96,11 +144,6 @@ class PrakCourse {
   final int alpa;
   final List<PrakMeeting> meetings;
 
-  // Nilai.
-  final String nilaiRata;
-  final String akumulasi;
-  final List<PrakGrade> grades;
-
   PrakCourse({
     this.id = '',
     required this.name,
@@ -124,9 +167,6 @@ class PrakCourse {
     required this.izin,
     required this.alpa,
     required this.meetings,
-    required this.nilaiRata,
-    required this.akumulasi,
-    required this.grades,
   });
 }
 
@@ -190,8 +230,17 @@ class PrakAnnouncement {
 class PrakQuestion {
   final String text;
   final List<String> options;
+
+  /// Indeks jawaban benar; -1 bila kuncinya belum dibuka server.
   final int answer;
   const PrakQuestion(this.text, this.options, this.answer);
+
+  bool get hasKey => answer >= 0 && answer < options.length;
+
+  /// Contoh: "B • Stateless Widget".
+  String get keyLabel => hasKey
+      ? '${String.fromCharCode(65 + answer)} • ${options[answer]}'
+      : 'belum tersedia';
 }
 
 class PrakFile {
@@ -201,6 +250,18 @@ class PrakFile {
   /// Path berkas pada penyimpanan Supabase Storage.
   final String? path;
   const PrakFile(this.name, this.meta, {this.path});
+
+  factory PrakFile.fromJson(Map<dynamic, dynamic> json) => PrakFile(
+    (json['name'] ?? 'Berkas').toString(),
+    (json['meta'] ?? '').toString(),
+    path: json['path']?.toString(),
+  );
+
+  Map<String, String> toJson() => {
+    'name': name,
+    'meta': meta,
+    if (path != null && path!.isNotEmpty) 'path': path!,
+  };
 }
 
 /// Status meja di denah Pilih Meja.
@@ -290,55 +351,7 @@ class PraktikanStore {
         noteIcon: 'qrcode',
         note: 'Tercatat 07:58 WIB melalui pindai QR',
       ),
-    ],
-    nilaiRata: '88,3',
-    akumulasi: '265 / 300',
-    grades: const [
-      PrakGrade(
-        modul: 4,
-        title: 'Flutter State Management',
-        date: 'Sen, 28 September 2026',
-      ),
-      PrakGrade(
-        modul: 3,
-        title: 'Layout & Navigasi',
-        date: 'Sen, 21 September 2026',
-        score: '88',
-        note: 'Struktur widget sudah rapi dan navigasi berjalan baik. '
-            'Perbaiki penamaan route dan tambahkan validasi form pada '
-            'halaman login.',
-        components: [
-          ('Kebenaran Program', '38', '40'),
-          ('Tampilan & Navigasi', '35', '40'),
-          ('Laporan Praktikum', '15', '20'),
-        ],
-      ),
-      PrakGrade(
-        modul: 2,
-        title: 'Widget Dasar Flutter',
-        date: 'Sen, 14 September 2026',
-        score: '92',
-        note: 'Laporan lengkap dan kode berjalan tanpa error. Pertahankan!',
-        components: [
-          ('Kebenaran Program', '38', '40'),
-          ('Tampilan & Navigasi', '36', '40'),
-          ('Laporan Praktikum', '18', '20'),
-        ],
-      ),
-      PrakGrade(
-        modul: 1,
-        title: 'Pengenalan Flutter',
-        date: 'Sen, 07 September 2026',
-        score: '85',
-        note: 'Instalasi dan proyek pertama berhasil. Lengkapi tangkapan '
-            'layar pada laporan.',
-        components: [
-          ('Kebenaran Program', '35', '40'),
-          ('Tampilan & Navigasi', '34', '40'),
-          ('Laporan Praktikum', '16', '20'),
-        ],
-      ),
-    ],
+    ],
   );
 
   late final PrakCourse desain = PrakCourse(
@@ -399,55 +412,7 @@ class PraktikanStore {
         noteIcon: 'qrcode',
         note: 'Tercatat 13:01 WIB melalui pindai QR',
       ),
-    ],
-    nilaiRata: '84,5',
-    akumulasi: '253,5 / 300',
-    grades: const [
-      PrakGrade(
-        modul: 4,
-        title: 'Figma Management',
-        date: 'Sen, 28 September 2026',
-      ),
-      PrakGrade(
-        modul: 3,
-        title: 'Prototyping Dasar',
-        date: 'Sen, 21 September 2026',
-        score: '85',
-        note: 'Alur prototipe sudah jelas. Rapikan penamaan frame dan '
-            'konsistensi komponen.',
-        components: [
-          ('Kebenaran Prototipe', '34', '40'),
-          ('Tampilan & Navigasi', '35', '40'),
-          ('Laporan Praktikum', '16', '20'),
-        ],
-      ),
-      PrakGrade(
-        modul: 2,
-        title: 'Wireframing',
-        date: 'Sen, 14 September 2026',
-        score: '82',
-        note: 'Wireframe lengkap, namun hierarki konten di halaman utama '
-            'perlu diperjelas.',
-        components: [
-          ('Kebenaran Prototipe', '33', '40'),
-          ('Tampilan & Navigasi', '33', '40'),
-          ('Laporan Praktikum', '16', '20'),
-        ],
-      ),
-      PrakGrade(
-        modul: 1,
-        title: 'Pengenalan Figma',
-        date: 'Sen, 07 September 2026',
-        score: '86,5',
-        note: 'Eksplorasi tools sudah baik. Lengkapi dokumentasi pada '
-            'laporan.',
-        components: [
-          ('Kebenaran Prototipe', '35', '40'),
-          ('Tampilan & Navigasi', '34,5', '40'),
-          ('Laporan Praktikum', '17', '20'),
-        ],
-      ),
-    ],
+    ],
   );
 
   List<PrakCourse> get courses => PraktikumSyncService.instance.courses;
@@ -461,7 +426,8 @@ class PraktikanStore {
       category: 1,
       time: '2 jam lalu',
       title: 'Praktikum pengganti Pertemuan 3',
-      body: 'Praktikum Basis Data Kelas B dipindahkan karena bertepatan '
+      body:
+          'Praktikum Basis Data Kelas B dipindahkan karena bertepatan '
           'dengan libur nasional.',
       scheduleBox: true,
       author: 'Sinta Marpaung • Asisten Lab',
@@ -472,7 +438,8 @@ class PraktikanStore {
       category: 2,
       time: 'Kemarin, 16:20',
       title: 'Modul 5 sudah dapat diunduh',
-      body: 'Materi Navigasi & Routing tersedia di halaman Detail Praktikum. '
+      body:
+          'Materi Navigasi & Routing tersedia di halaman Detail Praktikum. '
           'Pelajari sebelum pertemuan.',
       author: 'Andi Pratama • Asisten Lab',
     ),
@@ -493,7 +460,8 @@ class PraktikanStore {
     PrakNotif(
       icon: 'clock',
       title: 'Deadline Tugas 4 besok',
-      body: 'Praktikum Desain Interaksi • kumpulkan sebelum Senin 29 Sep, '
+      body:
+          'Praktikum Desain Interaksi • kumpulkan sebelum Senin 29 Sep, '
           '10:30 WIB',
       time: '5 menit lalu',
       today: true,
@@ -557,25 +525,25 @@ class PraktikanStore {
   final List<PrakQuestion> questions = const [
     PrakQuestion(
       'Fitur Flutter yang menampilkan perubahan kode tanpa menghilangkan '
-          'state aplikasi adalah...',
+      'state aplikasi adalah...',
       ['Hot Restart', 'Flutter Doctor', 'Hot Reload', 'Build Runner'],
       2,
     ),
     PrakQuestion(
       'Method yang dipanggil untuk memberi tahu framework bahwa nilai state '
-          'berubah adalah...',
+      'berubah adalah...',
       ['setState()', 'initState()', 'dispose()', 'build()'],
       0,
     ),
     PrakQuestion(
       'Widget manakah yang digunakan untuk membangun ulang tampilan ketika '
-          'nilai state berubah?',
+      'nilai state berubah?',
       ['StatelessWidget', 'StatefulWidget', 'InheritedWidget', 'Container'],
       1,
     ),
     PrakQuestion(
       'Package state management yang direkomendasikan tim Flutter untuk '
-          'berbagi state antar-widget adalah...',
+      'berbagi state antar-widget adalah...',
       ['GetX', 'Provider', 'Redux', 'MobX'],
       1,
     ),
@@ -586,30 +554,31 @@ class PraktikanStore {
     ),
     PrakQuestion(
       'Kelas pada Provider yang memberi tahu listener ketika data berubah '
-          'adalah...',
+      'adalah...',
       ['ChangeNotifier', 'StreamBuilder', 'FutureBuilder', 'BuildContext'],
       0,
     ),
     PrakQuestion(
       'Method ChangeNotifier untuk memperbarui widget yang mendengarkan '
-          'adalah...',
+      'adalah...',
       ['refresh()', 'notifyListeners()', 'setState()', 'update()'],
       1,
     ),
     PrakQuestion(
       'Widget yang membaca nilai Provider dan membangun ulang hanya '
-          'bagiannya sendiri adalah...',
+      'bagiannya sendiri adalah...',
       ['Builder', 'Consumer', 'Container', 'Scaffold'],
       1,
     ),
-    PrakQuestion(
-      'State yang hanya dipakai oleh satu widget disebut...',
-      ['App state', 'Global state', 'Ephemeral state', 'Shared state'],
-      2,
-    ),
+    PrakQuestion('State yang hanya dipakai oleh satu widget disebut...', [
+      'App state',
+      'Global state',
+      'Ephemeral state',
+      'Shared state',
+    ], 2),
     PrakQuestion(
       'Method untuk membersihkan controller saat widget dihapus dari tree '
-          'adalah...',
+      'adalah...',
       ['dispose()', 'reassemble()', 'initState()', 'build()'],
       0,
     ),
@@ -651,9 +620,17 @@ class PraktikanStore {
 
   final List<PrakReport> reports = [
     const PrakReport(
-        'wifi', 'Koneksi jaringan putus', 'Lab Jaringan 2 • 27 Sep', 1),
+      'wifi',
+      'Koneksi jaringan putus',
+      'Lab Jaringan 2 • 27 Sep',
+      1,
+    ),
     const PrakReport(
-        'projector', 'Proyektor buram', 'Lab Jaringan 1 • 24 Sep', 2),
+      'projector',
+      'Proyektor buram',
+      'Lab Jaringan 1 • 24 Sep',
+      2,
+    ),
   ];
 
   // Profil

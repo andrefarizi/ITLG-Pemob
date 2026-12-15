@@ -113,8 +113,8 @@ class _SanggahanNilaiReviewPageState extends State<SanggahanNilaiReviewPage> {
       icon: 'circle_check',
       title: widget.isDosen ? 'Nilai Diperbarui' : 'Rekomendasi Terkirim',
       message: widget.isDosen
-          ? 'Nilai akhir ${a.userName} berubah menjadi ${a.proposedScore} (${NilaiSyncService.letterForScore(a.proposedScore)}). Asisten dan praktikan menerima notifikasi.'
-          : 'Rekomendasi persetujuan nilai ${a.userName} ($comp → ${a.proposedScore}) dikirim ke Dosen Pengampu untuk keputusan akhir.',
+          ? 'Nilai ${a.userName} menjadi ${a.proposedScore} (${NilaiSyncService.letterForScore(a.proposedScore)}).'
+          : 'Rekomendasi $comp → ${a.proposedScore} dikirim ke dosen.',
       button: 'Selesai',
     );
   }
@@ -238,6 +238,7 @@ class _AppealCard extends StatelessWidget {
               name: appeal.attachmentName!,
               source: 'Bukti lampiran sanggahan • Siap diunduh',
               searchFolders: [
+                'sanggah/${appeal.courseId}/m${appeal.modul}/${appeal.userIdentifier}',
                 'sanggah/${appeal.courseId}/m${appeal.modul}',
               ],
             ),

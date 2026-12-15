@@ -31,9 +31,7 @@ class _AslabShiftJagaPageState extends State<AslabShiftJagaPage> {
     'Agustus', 'September', 'Oktober', 'November', 'Desember',
   ];
 
-  /// Senin minggu berjalan (hari Minggu → minggu berikutnya). Shift bersifat
-  /// mingguan (`day_index`), jadi tanggal dihitung dari minggu ini, bukan
-  /// label tetap "Sen, 28 Sep" dari data.
+  /// Senin minggu berjalan (Minggu → minggu berikutnya).
   static DateTime get _weekMonday {
     final now = DateTime.now().toUtc().add(const Duration(hours: 7));
     final today = DateTime(now.year, now.month, now.day);
@@ -136,7 +134,8 @@ class _AslabShiftJagaPageState extends State<AslabShiftJagaPage> {
         // Shift milik Aslab yang login pada HARI INI saja.
         final me = AuthController.instance.userName;
         final myShiftToday = _shiftSync.allShifts
-            .where((s) => s.asistenName == me && s.dayIndex == _todayIndex)
+            .where((s) => s.asistenName == me &&
+                s.dayIndex == ShiftSyncService.todayIndex)
             .firstOrNull;
         final checkedIn = myShiftToday != null &&
             (myShiftToday.attendanceStatus.toLowerCase() == 'hadir' ||
@@ -275,7 +274,7 @@ class _AslabShiftJagaPageState extends State<AslabShiftJagaPage> {
                       ],
                     ),
                   ),
-                  if (featuredSwap.isPending)
+                  if (featuredSwap.isPending && featuredSwap.isIncoming)
                     LabButtonPair(
                       left: NeuOutlineButton(
                         icon: 'cross',

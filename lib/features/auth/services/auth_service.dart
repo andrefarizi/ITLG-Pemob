@@ -130,8 +130,7 @@ class AuthService {
 
   static final RegExp _safeIdentifierPattern = RegExp(r'^[\w.@+-]+$');
 
-  /// Proses masuk (login) dengan dukungan Supabase + PostgreSQL
-  /// Aturan akun resmi ITLG: email kampus berdomain @students.usu.ac.id.
+  /// Pola email kampus resmi (@students.usu.ac.id).
   static final RegExp studentsUsuEmail = RegExp(
     r'^[\w.+-]+@students\.usu\.ac\.id$',
     caseSensitive: false,
@@ -154,7 +153,7 @@ class AuthService {
 
     final client = SupabaseService.instance.client;
 
-    // Bila login memakai email, wajib email @students.usu.ac.id (tanpa membocorkan format).
+    // Login dengan email wajib @students.usu.ac.id.
     if (trimmedId.contains('@') && !isStudentsUsuEmail(trimmedId)) {
       return const AuthResult.failure(invalidLoginMessage);
     }
@@ -189,7 +188,7 @@ class AuthService {
           return const AuthResult.failure(invalidLoginMessage);
         }
 
-        // 2. Validasi kesesuaian peran yang dipilih di UI (tanpa membocorkan peran asli)
+        // 2. Validasi peran yang dipilih (tanpa membocorkan peran asli).
         if (profile.role != selectedRole) {
           return const AuthResult.failure(invalidLoginMessage);
         }
@@ -274,7 +273,58 @@ class AuthService {
     return AuthResult.success(matchedUser.profile);
   }
 
-  /// Proses keluar (logout)
+  /// Pulihkan login "Ingat Saya" dari sesi Supabase yang tersimpan.
+  Future<UserProfile?> restoreSession({
+    required String identifier,
+    required UserRole role,
+  }) async {
+    final trimmedId = identifier.trim();
+    if (trimmedId.isEmpty || !_safeIdentifierPattern.hasMatch(trimmedId)) {
+      return null;
+    }
+    final client = SupabaseService.instance.client;
+    if (client == null) return null;
+    try {
+      var session = client.auth.currentSession;
+      if (session == null) return null;
+      if (session.isExpired) {
+        session = (await client.auth.refreshSession()).session;
+        if (session == null) return null;
+      }
+      final sessionEmail = session.user.email?.toLowerCase();
+      if (sessionEmail == null) return null;
+
+      final normalizedInput = trimmedId.toLowerCase();
+      final response = await client
+          .from('profiles')
+          .select()
+          .or('identifier.eq.$trimmedId,email.eq.$normalizedInput')
+          .maybeSingle();
+      if (response == null) return null;
+
+      var profile = UserProfile.fromJson(response);
+      final storedEmail = profile.email.toLowerCase();
+      // Sesi harus milik akun yang sama (email baru, lama, atau resmi).
+      final owned = {
+        storedEmail,
+        if (_legacyAuthEmails[storedEmail] case final legacy?) legacy,
+        if (_canonicalEmails[storedEmail] case final canonical?) canonical,
+      };
+      if (!owned.contains(sessionEmail) || profile.role != role) return null;
+
+      final canonicalEmail = _canonicalEmails[storedEmail];
+      if (canonicalEmail != null) {
+        profile = profile.copyWith(email: canonicalEmail);
+      }
+      if (!isStudentsUsuEmail(profile.email)) return null;
+      debugPrint('[AuthService] Sesi dipulihkan: ${profile.fullName}');
+      return profile;
+    } catch (e) {
+      debugPrint('[AuthService] Gagal memulihkan sesi: $e');
+      return null;
+    }
+  }
+
   Future<void> logout() async {
     final client = SupabaseService.instance.client;
     if (client != null) {
@@ -463,8 +513,7 @@ class AuthService {
       }
       try {
         await client.auth.updateUser(UserAttributes(password: newPassword));
-        // Jika dibuka dari halaman Login (belum masuk ke aplikasi), tutup sesi recovery
-        // agar pengguna masuk kembali secara normal memakai kata sandi baru.
+        // Dibuka dari halaman Login: tutup sesi recovery agar masuk ulang dengan sandi baru.
         if (!AuthController.instance.isLoggedIn) {
           await client.auth.signOut();
         }

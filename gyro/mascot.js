@@ -44,6 +44,10 @@ function makeMaterials() {
     glow: new THREE.MeshBasicMaterial({ color: P.yellow, transparent: true, opacity: 0.5, name: 'M_Glow', depthWrite: false }),
     fx: new THREE.MeshBasicMaterial({ color: P.yellow, name: 'M_FX' }),
     dot: phys(0xffffff, { name: 'M_ThoughtDot', roughness: 0.4, clearcoat: 0.4 }),
+    // ekspresi (alis, mata ^ ^, mata O) — hitam pekat seperti garis wajah di desain
+    line: new THREE.MeshBasicMaterial({ color: 0x15161b, name: 'M_FaceLine' }),
+    question: phys(0x3a8ef5, { name: 'M_Question', roughness: 0.4, clearcoat: 0.5 }),
+    anger: phys(0xe2453d, { name: 'M_Anger', roughness: 0.4, clearcoat: 0.5 }),
   };
 }
 
@@ -72,6 +76,17 @@ export const REST = {
   Dot2: { scl: [TINY, TINY, TINY] },
   Dot3: { scl: [TINY, TINY, TINY] },
   WaveLines: { scl: [TINY, TINY, TINY] },
+  // ekspresi & hiasan (tersembunyi bila tidak dipakai klip)
+  BrowR: { scl: [TINY, TINY, TINY], rot: [0, 0, 0] },
+  BrowL: { scl: [TINY, TINY, TINY], rot: [0, 0, 0] },
+  HappyR: { scl: [TINY, TINY, TINY] },
+  HappyL: { scl: [TINY, TINY, TINY] },
+  RingR: { scl: [TINY, TINY, TINY] },
+  RingL: { scl: [TINY, TINY, TINY] },
+  Question: { scl: [TINY, TINY, TINY], rot: [0, 0, 0] },
+  Anger: { scl: [TINY, TINY, TINY], rot: [0, 0, 0] },
+  LinesA: { scl: [TINY, TINY, TINY] },
+  LinesB: { scl: [TINY, TINY, TINY] },
 };
 
 // =====================================================================
@@ -152,20 +167,36 @@ const psiOf = (f) => { const a = ((f % 360) + 360) % 360; return a > 180 ? 360 -
 
 // ---- badan sweater (lathe) ----
 const TORSO_Z = 0.72;
-const torsoCurve = new THREE.SplineCurve([
-  // trapesium: sempit di bahu, melebar ke bawah, sudut bawah membulat (seperti desain)
-  new THREE.Vector2(0.0, -0.13),
-  new THREE.Vector2(0.68, -0.13),
-  new THREE.Vector2(0.77, -0.08),
-  new THREE.Vector2(0.8, 0.02),
-  new THREE.Vector2(0.765, 0.22),
-  new THREE.Vector2(0.705, 0.42),
-  new THREE.Vector2(0.62, 0.59),
-  new THREE.Vector2(0.48, 0.72),
-  new THREE.Vector2(0.32, 0.81),
-  new THREE.Vector2(0.0, 0.85),
-]);
-const torsoPts = torsoCurve.getPoints(56).map((p) => new THREE.Vector2(Math.max(0, p.x) * (0.86 + 0.14 * Math.min(1, Math.max(0, (p.y - 0.6) / 0.25))), p.y));
+// Sweater kotak (seperti desain): sisi hampir lurus melebar sedikit ke bawah,
+// keliman bawah RATA dengan sudut kecil, bahu membulat. Garis lurus + sudut
+// dibulatkan (bukan spline penuh) supaya tidak menggembung seperti tong.
+const TORSO_HEM_Y = -0.1;
+function roundedPolyline(pts, radius, seg = 6) {
+  const out = [pts[0]];
+  for (let i = 1; i < pts.length - 1; i++) {
+    const p = pts[i], a = pts[i - 1], b = pts[i + 1];
+    const r = Array.isArray(radius) ? radius[i] : radius;
+    const da = p.distanceTo(a), db = p.distanceTo(b);
+    const ra = Math.min(r, da / 2), rb = Math.min(r, db / 2);
+    const p0 = p.clone().lerp(a, ra / da), p1 = p.clone().lerp(b, rb / db);
+    for (let s = 0; s <= seg; s++) {
+      const t = s / seg, u = 1 - t;
+      // kurva kuadratik p0 → p → p1
+      out.push(new THREE.Vector2(u * u * p0.x + 2 * u * t * p.x + t * t * p1.x, u * u * p0.y + 2 * u * t * p.y + t * t * p1.y));
+    }
+  }
+  out.push(pts[pts.length - 1]);
+  return out;
+}
+const torsoPts = roundedPolyline([
+  new THREE.Vector2(0.0, TORSO_HEM_Y + 0.02),
+  new THREE.Vector2(0.64, TORSO_HEM_Y), // keliman merah, tepi membulat lembut
+  new THREE.Vector2(0.765, 0.0), // sedikit mengembang ke bawah (perut tidak terlalu lebar)
+  new THREE.Vector2(0.665, 0.5), // sisi naik menyempit ke bahu
+  new THREE.Vector2(0.53, 0.74), // bahu membulat
+  new THREE.Vector2(0.3, 0.84),
+  new THREE.Vector2(0.0, 0.86),
+], [0, 0.12, 0.14, 0.22, 0.16, 0.1, 0], 10);
 function torsoRadiusAt(y) {
   let best = 0;
   for (let i = 0; i < torsoPts.length - 1; i++) {
@@ -202,6 +233,22 @@ function subdivide(geo, times) {
     g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(out, 3));
   }
+  return g;
+}
+// sepatu bot: satu bola yang dibentuk — sol rata, ujung depan lebar & rendah, tumit membulat
+function bootGeometry() {
+  const g = new THREE.SphereGeometry(1, 48, 32);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    let x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const front = Math.max(0, z); // 0 di belakang → 1 di ujung depan
+    x *= 1 + 0.1 * front; // ujung depan lebih lebar
+    y = Math.max(y, -0.6); // sol rata
+    y *= 1 - 0.25 * front * Math.max(0, y); // ujung depan lebih rendah
+    // lebar & pipih seperti roti (desain): lebar ≈ 2× tinggi
+    p.setXYZ(i, x * 0.39, y * 0.31, z * 0.52);
+  }
+  g.computeVertexNormals();
   return g;
 }
 // lengan baju: profil lathe dihaluskan spline, banyak segmen → tidak bergaris
@@ -271,17 +318,28 @@ export function buildMascot() {
   const root = group('Root', mascot);
 
   // ---------------- PINGGUL + KAKI ----------------
-  const hips = group('Hips', root, [0, 1.06, 0]);
-  const pantsProfile = [
-    new THREE.Vector2(0, -0.3), new THREE.Vector2(0.46, -0.3), new THREE.Vector2(0.56, -0.22),
-    new THREE.Vector2(0.56, -0.1), new THREE.Vector2(0.56, 0.05), new THREE.Vector2(0, 0.05),
-  ];
-  mesh('PantsTop', new THREE.LatheGeometry(pantsProfile, 40), M.pants, hips, [0, 0, 0], [0, 0, 0], [1, 1, 0.78]);
+  // kaki lebih panjang (celana lurus sedikit melebar ke bawah, ada celah di tengah)
+  // dan sepatu bot besar membulat → pinggul dinaikkan agar telapak tetap di lantai.
+  // Sesuai desain: kaki PENDEK & LEBAR, sedikit mengangkang (celah V terbalik di tengah),
+  // sepatu bot sangat lebar & pipih yang hampir bersentuhan. Tinggi kaki di bawah
+  // keliman ≈ tinggi sepatu.
+  const LEG_SPLAY = 10; // derajat, kaki melebar ke luar
+  const LEG_LEN = 0.66; // dari pangkal paha ke tengah sepatu
+  const hips = group('Hips', root, [0, 0.99, 0]);
+  const pantsProfile = roundedPolyline([
+    new THREE.Vector2(0, -0.24), new THREE.Vector2(0.62, -0.24), new THREE.Vector2(0.68, 0.04), new THREE.Vector2(0, 0.04),
+  ], [0, 0.14, 0.04, 0], 6);
+  mesh('PantsTop', new THREE.LatheGeometry(pantsProfile, 48), M.pants, hips, [0, 0, 0], [0, 0, 0], [1, 1, 0.78]);
+  const legProfile = roundedPolyline([
+    new THREE.Vector2(0, 0.04), new THREE.Vector2(0.29, 0.04), new THREE.Vector2(0.34, -LEG_LEN), new THREE.Vector2(0, -LEG_LEN),
+  ], [0, 0.12, 0.03, 0], 6);
   for (const side of ['R', 'L']) {
     const sx = side === 'R' ? -1 : 1;
-    const leg = group('Leg' + side, hips, [0.285 * sx, -0.1, 0]);
-    mesh('PantsLeg' + side, new THREE.CapsuleGeometry(0.31, 0.24, 10, 24), M.pants, leg, [0, -0.33, 0]);
-    mesh('Shoe' + side, new THREE.SphereGeometry(1, 32, 20), M.shoe, leg, [0.02 * sx, -0.73, 0.1], [0, 0, 0], [0.36, 0.23, 0.45]);
+    const leg = group('Leg' + side, hips, [0.31 * sx, -0.14, 0]);
+    mesh('PantsLeg' + side, new THREE.LatheGeometry(legProfile.slice().reverse(), 40), M.pants, leg, [0, 0, 0], [0, 0, LEG_SPLAY * sx], [1, 1, 0.95]);
+    // sepatu bot lebar & pipih di ujung kaki yang mengangkang
+    const a = LEG_SPLAY * sx * D2R;
+    mesh('Shoe' + side, bootGeometry(), M.shoe, leg, [Math.sin(a) * LEG_LEN + 0.02 * sx, -Math.cos(a) * LEG_LEN - 0.01, 0.1]);
   }
 
   // ---------------- BADAN (SWEATER) ----------------
@@ -295,24 +353,31 @@ export function buildMascot() {
   // ---------------- LENGAN (lengan baju tebal, manset gelap) ----------------
   for (const side of ['R', 'L']) {
     const sx = side === 'R' ? -1 : 1;
-    const sh = group('Shoulder' + side, torso, [0.46 * sx, 0.6, 0]);
-    // lengan baju atas: satu permukaan mulus (bahu membulat → siku)
-    mesh('UpperSleeve' + side, sleeveGeometry([[0, 0.2], [0.11, 0.185], [0.185, 0.13], [0.222, 0.04], [0.222, -0.12], [0.212, -0.3], [0.17, -0.4], [0, -0.43]]), M.sweater, sh);
+    const sh = group('Shoulder' + side, torso, [0.6 * sx, 0.58, 0]);
+    // lengan baju TEBAL dan rata (tabung), bahu membulat → siku
+    mesh('UpperSleeve' + side, sleeveGeometry([[0, 0.22], [0.13, 0.2], [0.215, 0.13], [0.245, 0.03], [0.245, -0.2], [0.24, -0.34], [0.19, -0.43], [0, -0.46]]), M.sweater, sh);
     const el = group('Elbow' + side, sh, [0, -0.36, 0]);
-    // lengan baju bawah: siku membulat → melebar sedikit ke manset
-    mesh('LowerSleeve' + side, sleeveGeometry([[0, 0.17], [0.12, 0.15], [0.19, 0.08], [0.205, -0.02], [0.215, -0.2], [0, -0.2]]), M.sweater, el);
-    mesh('Cuff' + side, new THREE.CylinderGeometry(0.212, 0.212, 0.13, 48), M.trim, el, [0, -0.25, 0]);
-    mesh('CuffEdge' + side, new THREE.TorusGeometry(0.195, 0.03, 12, 48), M.trim, el, [0, -0.315, 0], [90, 0, 0]);
-    const hand = group('Hand' + side, el, [0, -0.44, 0]);
-    mesh('Palm' + side, new THREE.SphereGeometry(0.215, 28, 20), M.hand, hand, [0, -0.02, 0], [0, 0, 0], [1, 1.02, 0.95]);
-    mesh('Thumb' + side, new THREE.SphereGeometry(0.08, 18, 12), M.hand, hand, [-0.07 * sx, 0.04, 0.16]);
+    // lengan baju bawah: tetap tebal sampai manset
+    mesh('LowerSleeve' + side, sleeveGeometry([[0, 0.18], [0.14, 0.16], [0.225, 0.08], [0.245, -0.02], [0.25, -0.17], [0, -0.17]]), M.sweater, el);
+    // manset: pita gelap lebar & rata (tepi sedikit dibulatkan)
+    const cuffProfile = roundedPolyline([
+      new THREE.Vector2(0, -0.12), new THREE.Vector2(0.255, -0.12), new THREE.Vector2(0.262, 0.06), new THREE.Vector2(0, 0.06),
+    ], [0, 0.035, 0.02, 0], 4);
+    mesh('Cuff' + side, new THREE.LatheGeometry(cuffProfile, 48), M.trim, el, [0, -0.25, 0]);
+    // tangan bola putih besar menyembul dari manset
+    const hand = group('Hand' + side, el, [0, -0.5, 0]);
+    mesh('Palm' + side, new THREE.SphereGeometry(0.25, 32, 24), M.hand, hand, [0, -0.02, 0], [0, 0, 0], [1, 1.0, 0.96]);
+    mesh('Thumb' + side, new THREE.SphereGeometry(0.09, 18, 12), M.hand, hand, [-0.08 * sx, 0.05, 0.18]);
   }
 
   // ---------------- KEPALA ----------------
   // Head (animasi) → HeadLook (tatapan runtime) → HeadCenter (statis)
-  const head = group('Head', torso, [0, 0.72, 0]);
+  // kepala duduk DI ATAS kerah (V-neck terlihat penuh) dan sedikit mendongak,
+  // supaya tidak terlihat membungkuk
+  const head = group('Head', torso, [0, 0.8, 0]);
   const headLook = group('HeadLook', head);
   const hc = group('HeadCenter', headLook, [0, 0.88, 0]);
+  hc.rotation.x = -4 * D2R;
   mesh('Face', panelGeometry(0, 360, () => 0, () => 180, 1, 96, 64), M.face, hc);
 
   // Helm: dua pelat TEBAL seperti bantalan (gelap = kanan maskot, terang = kiri maskot)
@@ -376,7 +441,7 @@ export function buildMascot() {
   const eyes = group('Eyes', hc);
   const eyesLook = group('EyesLook', eyes);
   const eyeGeo = new THREE.SphereGeometry(1, 40, 28);
-  eyeGeo.scale(0.18, 0.215, 0.08);
+  eyeGeo.scale(0.185, 0.235, 0.08);
   for (const side of ['R', 'L']) {
     const sx = side === 'R' ? -1 : 1;
     const p = frontPoint(0.42 * sx, -0.24);
@@ -390,10 +455,10 @@ export function buildMascot() {
   }
 
   // Headphone merah besar
-  const puck = new THREE.LatheGeometry(roundedPuckProfile(0.37, 0.15, 0.1, 12), 56);
+  const puck = new THREE.LatheGeometry(roundedPuckProfile(0.42, 0.17, 0.11, 12), 56);
   for (const side of ['R', 'L']) {
     const sx = side === 'R' ? -1 : 1;
-    const hp = group('Headphone' + side, hc, [1.09 * sx, -0.2, -0.02]);
+    const hp = group('Headphone' + side, hc, [1.11 * sx, -0.18, 0.0]);
     mesh('Cup' + side, puck, M.phone, hp, [0.07 * sx, 0, 0], [0, 0, 90]);
   }
 
@@ -402,9 +467,9 @@ export function buildMascot() {
   const mount = group('AntennaMount', hc, aPos.toArray());
   mount.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0.55, 1, -0.05).normalize());
   const antBase = group('AntennaBase', mount);
-  mesh('AntennaCone', new THREE.CylinderGeometry(0.04, 0.15, 0.3, 24), M.antenna, antBase, [0, 0.12, 0]);
-  const tip = group('AntennaTip', antBase, [0, 0.36, 0]);
-  mesh('AntennaBall', new THREE.SphereGeometry(0.14, 28, 18), M.antennaTip, tip);
+  mesh('AntennaCone', new THREE.CylinderGeometry(0.05, 0.17, 0.34, 28), M.antenna, antBase, [0, 0.14, 0]);
+  const tip = group('AntennaTip', antBase, [0, 0.4, 0]);
+  mesh('AntennaBall', new THREE.SphereGeometry(0.155, 32, 20), M.antennaTip, tip);
   const glow = group('Glow', tip);
   mesh('GlowBall', new THREE.SphereGeometry(0.22, 24, 16), M.glow, glow).castShadow = false;
   const sparks = group('Sparks', tip);
@@ -430,6 +495,54 @@ export function buildMascot() {
     wl.add(holder);
     mesh('WaveLine' + i, new THREE.CapsuleGeometry(0.032, len, 4, 8), M.fx, holder, [0, dist, 0]).castShadow = false;
   });
+
+  // ---------------- EKSPRESI (sesuai lembar ekspresi desain) ----------------
+  // Satu "bingkai wajah" per mata, sejajar permukaan kepala (tidak ikut kedip/tatapan):
+  // alis (sedih/malu/marah), mata senang "^ ^", mata kaget "O O".
+  const arc = (r, tube, start, len) => new THREE.TorusGeometry(r, tube, 12, 40, len).rotateZ(start);
+  for (const side of ['R', 'L']) {
+    const sx = side === 'R' ? -1 : 1;
+    const p = frontPoint(0.42 * sx, -0.24);
+    const nrm = headNormal(p);
+    const fr = group('FaceFrame' + side, hc);
+    fr.position.copy(p).addScaledVector(nrm, 0.012);
+    fr.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), nrm);
+    const brow = group('Brow' + side, fr, [0, 0.32, 0.01]);
+    mesh('BrowBar' + side, new THREE.CapsuleGeometry(0.03, 0.17, 6, 12).rotateZ(Math.PI / 2), M.line, brow).castShadow = false;
+    const happy = group('Happy' + side, fr, [0, -0.02, 0.012]);
+    mesh('HappyArc' + side, arc(0.14, 0.032, 0, Math.PI), M.line, happy, [0, 0, 0], [0, 0, 0], [1, 1.05, 1]).castShadow = false;
+    const ring = group('Ring' + side, fr, [0, 0, 0.012]);
+    mesh('RingArc' + side, new THREE.TorusGeometry(0.155, 0.03, 12, 48), M.line, ring, [0, 0, 0], [0, 0, 0], [1, 1.18, 1]).castShadow = false;
+  }
+
+  // Tanda tanya biru (bingung) di kanan atas kepala
+  const qm = group('Question', hc, [1.32, 1.12, 0.2]);
+  const qCurve = new THREE.CurvePath();
+  qCurve.add(new THREE.EllipseCurve(0, 0.1, 0.13, 0.13, Math.PI * 0.95, -Math.PI * 0.35, true));
+  const qPts = qCurve.getPoints(30).map((v) => new THREE.Vector3(v.x, v.y, 0));
+  qPts.push(new THREE.Vector3(0.0, -0.08, 0), new THREE.Vector3(0.0, -0.13, 0));
+  mesh('QuestionHook', new THREE.TubeGeometry(new THREE.CatmullRomCurve3(qPts), 48, 0.045, 12), M.question, qm).castShadow = false;
+  mesh('QuestionDot', new THREE.SphereGeometry(0.055, 16, 12), M.question, qm, [0, -0.27, 0]).castShadow = false;
+
+  // Tanda marah merah (empat sudut melengkung) di kanan atas kepala
+  const am = group('Anger', hc, [1.28, 0.95, 0.3]);
+  for (let i = 0; i < 4; i++) {
+    const holder = new THREE.Group();
+    holder.rotation.z = i * Math.PI / 2;
+    am.add(holder);
+    mesh('AngerArc' + i, arc(0.075, 0.026, Math.PI, Math.PI / 2), M.anger, holder, [0.11, 0.11, 0]).castShadow = false;
+  }
+
+  // Garis "!" kuning di samping kepala (A = kiri layar, B = kanan layar)
+  for (const [name, x, flip] of [['LinesA', -1.32, 1], ['LinesB', 1.32, -1]]) {
+    const g = group(name, hc, [x, 0.62, 0.3]);
+    [[30, 0.34, 0.15], [62, 0.37, 0.18], [96, 0.34, 0.13]].forEach(([deg, dist, len], i) => {
+      const holder = new THREE.Group();
+      holder.rotation.z = flip * deg * D2R;
+      g.add(holder);
+      mesh(name + 'Line' + i, new THREE.CapsuleGeometry(0.036, len, 4, 8), M.fx, holder, [0, dist, 0]).castShadow = false;
+    });
+  }
 
   applyRest(nodes);
   return { root: mascot, nodes, materials: M };
@@ -477,6 +590,33 @@ const late = (keys, d) => keys.map(([t, v], i) => [i === 0 || i === keys.length 
 // cerminkan kunci rotasi lengan/kaki kanan → kiri
 const mir = (keys) => keys.map(([t, v]) => [t, [v[0], -v[1], -v[2]]]);
 const RS = [0, 0, -18], RE = [-6, 0, 0]; // pose istirahat bahu & siku kanan
+
+// Tampilkan simpul (skala) dari a sampai b dengan muncul "pop" singkat.
+const showS = (dur, a, b, s = 1, f = 0.12) => [k(0, S(TINY)), k(Math.max(0.001, a), S(TINY)), k(a + f * 0.7, S(s * 1.15)), k(a + f, S(s)),
+  k(Math.max(a + f + 0.01, b - f), S(s)), k(Math.min(dur, b), S(TINY)), k(dur, S(TINY))].filter((x, i, arr) => i === 0 || x[0] > arr[i - 1][0]);
+// Sembunyikan mata biasa selama a..b (diganti mata ^ ^ atau O O).
+const hideEye = (dur, a, b) => [k(0, S(1)), k(Math.max(0.001, a), S(1)), k(a + 0.06, S(TINY)), k(b - 0.06, S(TINY)), k(b, S(1)), k(dur, S(1))];
+// Alis: tampil + sudut (derajat; positif = ujung dalam naik untuk alis kanan maskot).
+const browKeys = (dur, a, b, deg) => ({
+  'BrowR.scl': showS(dur, a, b), 'BrowL.scl': showS(dur, a, b),
+  'BrowR.rot': [k(0, [0, 0, deg]), k(dur, [0, 0, deg])], 'BrowL.rot': [k(0, [0, 0, -deg]), k(dur, [0, 0, -deg])],
+});
+const happyEyes = (dur, a, b) => ({
+  'EyeL.scl': hideEye(dur, a, b), 'EyeR.scl': hideEye(dur, a, b),
+  'HappyL.scl': showS(dur, a, b, 1, 0.08), 'HappyR.scl': showS(dur, a, b, 1, 0.08),
+});
+const ringEyes = (dur, a, b) => ({
+  'EyeL.scl': hideEye(dur, a, b), 'EyeR.scl': hideEye(dur, a, b),
+  'RingL.scl': showS(dur, a, b, 1, 0.08), 'RingR.scl': showS(dur, a, b, 1, 0.08),
+});
+// garis "!" yang berdenyut
+const linesPulse = (dur, a, b, period = 0.32) => {
+  const out = [k(0, S(TINY)), k(Math.max(0.001, a), S(TINY))];
+  let t = a + 0.1, big = true;
+  while (t < b - 0.1) { out.push(k(t, S(big ? 1.12 : 0.82))); big = !big; t += period / 2; }
+  out.push(k(b, S(TINY)), k(dur, S(TINY)));
+  return out;
+};
 
 export function makeClipDefs() {
   const wE = P.waveElbow, wA = add(wE, [0, 0, 24]), wB = add(wE, [0, 0, 2]);
@@ -723,7 +863,146 @@ export function makeClipDefs() {
         'EyeR.scl': [k(0, S(1)), k(0.1, [1.1, 0.14, 1]), k(1.15, [1.1, 0.14, 1]), k(1.32, [1.04, 1.06, 1]), k(1.55, S(1)), k(1.7, S(1))],
       },
     },
+
+    // ---------- SALUTE: "Hai!" tangan di samping kepala + garis "!" (pose poster utama) ----------
+    Salute: {
+      dur: 2.6, loop: false,
+      keys: {
+        'Root.pos': hop([0.12, 0.38, 0.08]),
+        'Root.scl': [k(0, S(1)), k(0.1, [1.04, 0.94, 1.04]), k(0.26, [0.98, 1.03, 0.98]), k(0.45, S(1)), k(2.2, S(1)), k(2.6, S(1))],
+        'Torso.rot': [k(0, [0, 0, 0]), k(0.4, [-2, -6, -3]), k(2.1, [-2, -5, -3]), k(2.6, [0, 0, 0])],
+        'Head.rot': [k(0, [0, 0, 0]), k(0.4, [-4, 6, -12]), k(1.3, [-4, 4, -10]), k(2.0, [-4, 6, -12]), k(2.6, [0, 0, 0])],
+        'ShoulderR.rot': [k(0, RS), k(0.36, P.waveShoulder), k(2.1, P.waveShoulder), k(2.6, RS)],
+        'ElbowR.rot': [k(0, RE), k(0.36, add(P.waveElbow, [0, 0, 8])), k(2.1, add(P.waveElbow, [0, 0, 8])), k(2.6, RE)],
+        'HandR.rot': [k(0, [0, 0, 0]), k(0.36, [0, -20, 8]), k(2.1, [0, -20, 8]), k(2.6, [0, 0, 0])],
+        'ShoulderL.rot': [k(0, [0, 0, 18]), k(0.4, [2, 0, 22]), k(2.1, [2, 0, 22]), k(2.6, [0, 0, 18])],
+        'LinesA.scl': linesPulse(2.6, 0.4, 2.1),
+        'AntennaBase.rot': [k(0, [0, 0, 0]), k(0.2, [0, 0, -10]), k(0.45, [0, 0, 8]), k(0.7, [0, 0, -4]), k(1.0, [0, 0, 0]), k(2.6, [0, 0, 0])],
+        'EyeL.scl': blinks(2.6, 1.6), 'EyeR.scl': blinks(2.6, 1.6),
+      },
+    },
+
+    // ---------- SHY: malu — alis turun sedih, tangan bertaut di depan perut, menunduk ----------
+    Shy: {
+      dur: 3.0, loop: false,
+      keys: {
+        'Root.rot': [k(0, [0, 0, 0]), k(0.6, [0, 0, 2]), k(1.3, [0, 0, -2]), k(2.0, [0, 0, 2]), k(2.6, [0, 0, 0]), k(3.0, [0, 0, 0])],
+        'Root.scl': [k(0, S(1)), k(0.3, [1.02, 0.97, 1.02]), k(2.6, [1.02, 0.97, 1.02]), k(3.0, S(1))],
+        'Torso.rot': [k(0, [0, 0, 0]), k(0.4, [6, 0, 0]), k(2.6, [6, 0, 0]), k(3.0, [0, 0, 0])],
+        'Head.rot': [k(0, [0, 0, 0]), k(0.4, [12, -4, 8]), k(1.4, [12, 4, -6]), k(2.4, [12, -4, 8]), k(3.0, [0, 0, 0])],
+        'Eyes.rot': [k(0, [0, 0, 0]), k(0.4, [8, 0, 0]), k(2.6, [8, 0, 0]), k(3.0, [0, 0, 0])],
+        'ShoulderR.rot': [k(0, RS), k(0.35, [-22, 18, 4]), k(2.6, [-22, 18, 4]), k(3.0, RS)],
+        'ElbowR.rot': [k(0, RE), k(0.35, [-34, 0, 0]), k(2.6, [-34, 0, 0]), k(3.0, RE)],
+        'LegR.rot': [k(0, [0, 0, 0]), k(0.4, [0, 0, 4]), k(2.6, [0, 0, 4]), k(3.0, [0, 0, 0])],
+        ...browKeys(3.0, 0.15, 2.8, 16),
+        'AntennaBase.rot': [k(0, [0, 0, 0]), k(0.5, [0, 0, 8]), k(1.4, [0, 0, -6]), k(2.4, [0, 0, 6]), k(3.0, [0, 0, 0])],
+      },
+    },
+
+    // ---------- HAPPYJUMP: lompat senang — satu kaki naik, tangan ke atas, mata ^ ^ ----------
+    HappyJump: {
+      dur: 1.8, loop: false,
+      keys: {
+        'Root.pos': hop([0.24, 0.78, 0.55], [0.96, 1.22, 0.12]),
+        'Root.scl': [k(0, S(1)), k(0.18, [1.08, 0.86, 1.08]), k(0.3, [0.95, 1.08, 0.95]), k(0.7, [0.98, 1.03, 0.98]), k(0.84, [1.07, 0.9, 1.07]), k(1.0, [0.98, 1.03, 0.98]), k(1.28, [1.04, 0.95, 1.04]), k(1.45, S(1)), k(1.8, S(1))],
+        'Root.rot': [k(0, [0, 0, 0]), k(0.5, [0, 0, -5]), k(0.8, [0, 0, 0]), k(1.8, [0, 0, 0])],
+        'Torso.rot': [k(0, [0, 0, 0]), k(0.18, [8, 0, 0]), k(0.45, [-6, 0, -4]), k(0.8, [4, 0, 0]), k(1.3, [0, 0, 0]), k(1.8, [0, 0, 0])],
+        'Head.rot': [k(0, [0, 0, 0]), k(0.2, [6, 0, 0]), k(0.48, [-10, 0, -10]), k(0.84, [6, 0, 2]), k(1.2, [-3, 0, -4]), k(1.6, [0, 0, 0]), k(1.8, [0, 0, 0])],
+        'ShoulderR.rot': [k(0, RS), k(0.18, [10, 0, -30]), k(0.42, [20, 0, -138]), k(0.78, [20, 0, -126]), k(1.0, [10, 0, -60]), k(1.4, RS), k(1.8, RS)],
+        'ElbowR.rot': [k(0, RE), k(0.42, [-10, 0, -20]), k(0.78, [-12, 0, -14]), k(1.4, RE), k(1.8, RE)],
+        'LegR.rot': [k(0, [0, 0, 0]), k(0.3, [0, 0, 0]), k(0.48, [-48, 0, -8]), k(0.74, [-40, 0, -6]), k(0.9, [0, 0, 0]), k(1.8, [0, 0, 0])],
+        'LegL.rot': [k(0, [0, 0, 0]), k(0.3, [0, 0, 0]), k(0.5, [14, 0, 6]), k(0.8, [8, 0, 4]), k(0.92, [0, 0, 0]), k(1.8, [0, 0, 0])],
+        ...happyEyes(1.8, 0.2, 1.5),
+        'LinesB.scl': linesPulse(1.8, 0.35, 1.4, 0.26),
+        'AntennaBase.rot': [k(0, [0, 0, 0]), k(0.2, [0, 0, -10]), k(0.45, [0, 0, 16]), k(0.7, [0, 0, -12]), k(0.95, [0, 0, 10]), k(1.2, [0, 0, -6]), k(1.5, [0, 0, 2]), k(1.8, [0, 0, 0])],
+      },
+    },
+
+    // ---------- CONFUSED: bingung — tanda "?" biru, tangan di dagu, kepala miring, alis sedih ----------
+    Confused: {
+      dur: 3.4, loop: false,
+      keys: {
+        'Root.rot': [k(0, [0, 0, 0]), k(0.5, [0, 0, -1.5]), k(2.9, [0, 0, -1.5]), k(3.4, [0, 0, 0])],
+        'Torso.rot': [k(0, [0, 0, 0]), k(0.45, [2, 4, -4]), k(2.9, [2, 4, -4]), k(3.4, [0, 0, 0])],
+        'Head.rot': [k(0, [0, 0, 0]), k(0.45, [-4, 8, 18]), k(1.5, [-4, 6, 20]), k(1.9, [-3, -4, -10]), k(2.8, [-3, -5, -12]), k(3.4, [0, 0, 0])],
+        'Eyes.rot': [k(0, [0, 0, 0]), k(0.4, [-10, 8, 0]), k(1.5, [-10, 8, 0]), k(1.9, [-10, -8, 0]), k(2.9, [-10, -8, 0]), k(3.4, [0, 0, 0])],
+        'ShoulderL.rot': [k(0, [0, 0, 18]), k(0.4, P.thinkShoulderL), k(2.9, P.thinkShoulderL), k(3.4, [0, 0, 18])],
+        'ElbowL.rot': [k(0, RE), k(0.4, P.thinkElbowL), k(2.9, P.thinkElbowL), k(3.4, RE)],
+        'HandL.rot': [k(0, [0, 0, 0]), k(0.6, [10, 0, 0]), k(0.8, [0, 0, 0]), k(1.0, [10, 0, 0]), k(1.2, [0, 0, 0]), k(3.4, [0, 0, 0])],
+        'ShoulderR.rot': [k(0, RS), k(0.5, [6, 0, -24]), k(2.9, [6, 0, -24]), k(3.4, RS)],
+        ...browKeys(3.4, 0.2, 3.1, 14),
+        'Question.scl': showS(3.4, 0.35, 3.1, 1.5, 0.16),
+        'Question.rot': [k(0, [0, 0, 0]), k(0.6, [0, 0, 10]), k(1.2, [0, 0, -8]), k(1.8, [0, 0, 10]), k(2.4, [0, 0, -8]), k(3.0, [0, 0, 6]), k(3.4, [0, 0, 0])],
+        'AntennaBase.rot': [k(0, [0, 0, 0]), k(0.5, [0, 0, -12]), k(0.8, [0, 0, 6]), k(1.9, [0, 0, 10]), k(2.2, [0, 0, -5]), k(3.4, [0, 0, 0])],
+        'EyeL.scl': blinks(3.4, 1.7), 'EyeR.scl': blinks(3.4, 1.7),
+      },
+    },
+
+    // ---------- ANGRY: marah — alis turun tajam, tanda marah, kepalan di samping, hentak kaki ----------
+    Angry: {
+      dur: 2.4, loop: false,
+      keys: {
+        'Root.pos': hop([0.3, 0.48, 0.07], [0.7, 0.88, 0.07]),
+        'Root.scl': [k(0, S(1)), k(0.25, [1.04, 0.95, 1.04]), k(0.48, [1.05, 0.93, 1.05]), k(0.6, S(1)), k(0.88, [1.05, 0.93, 1.05]), k(1.0, S(1)), k(2.4, S(1))],
+        'Torso.rot': [k(0, [0, 0, 0]), k(0.25, [9, 0, 0]), k(2.0, [9, 0, 0]), k(2.4, [0, 0, 0])],
+        'Head.rot': [k(0, [0, 0, 0]), k(0.25, [6, 0, 0]), k(1.2, [6, -6, 0]), k(1.35, [6, 6, 0]), k(1.5, [6, -5, 0]), k(1.65, [6, 4, 0]), k(1.85, [6, 0, 0]), k(2.4, [0, 0, 0])],
+        'ShoulderR.rot': [k(0, RS), k(0.25, [6, 0, -10]), k(2.0, [6, 0, -10]), k(2.4, RS)],
+        'ElbowR.rot': [k(0, RE), k(0.25, [-24, 0, 0]), k(2.0, [-24, 0, 0]), k(2.4, RE)],
+        'LegR.rot': [k(0, [0, 0, 0]), k(0.32, [-14, 0, 0]), k(0.48, [0, 0, 0]), k(2.4, [0, 0, 0])],
+        'LegL.rot': [k(0, [0, 0, 0]), k(0.72, [-14, 0, 0]), k(0.88, [0, 0, 0]), k(2.4, [0, 0, 0])],
+        ...browKeys(2.4, 0.15, 2.2, -20),
+        'Anger.scl': [k(0, S(TINY)), k(0.25, S(TINY)), k(0.36, S(1.92)), k(0.5, S(1.44)), k(0.7, S(1.84)), k(0.9, S(1.44)), k(1.1, S(1.84)), k(1.3, S(1.44)), k(1.5, S(1.76)), k(1.7, S(1.52)), k(2.1, S(1.60)), k(2.25, S(TINY)), k(2.4, S(TINY))],
+        'AntennaBase.rot': [k(0, [0, 0, 0]), k(0.48, [0, 0, -14]), k(0.6, [0, 0, 10]), k(0.88, [0, 0, -14]), k(1.0, [0, 0, 10]), k(1.3, [0, 0, -4]), k(2.4, [0, 0, 0])],
+        'EyeL.scl': [k(0, S(1)), k(0.25, [1.05, 0.82, 1]), k(2.1, [1.05, 0.82, 1]), k(2.4, S(1))],
+        'EyeR.scl': [k(0, S(1)), k(0.25, [1.05, 0.82, 1]), k(2.1, [1.05, 0.82, 1]), k(2.4, S(1))],
+      },
+    },
+
+    // ---------- SURPRISED: kaget — mata "O O", kedua tangan ke pipi, garis "!" di kedua sisi ----------
+    Surprised: {
+      dur: 2.0, loop: false,
+      keys: {
+        'Root.pos': hop([0.06, 0.34, 0.18]),
+        'Root.scl': [k(0, S(1)), k(0.05, [1.06, 0.92, 1.06]), k(0.2, [0.95, 1.08, 0.95]), k(0.4, [1.05, 0.93, 1.05]), k(0.6, S(1)), k(2.0, S(1))],
+        'Torso.rot': [k(0, [0, 0, 0]), k(0.2, [-8, 0, 0]), k(1.6, [-4, 0, 0]), k(2.0, [0, 0, 0])],
+        'Head.rot': [k(0, [0, 0, 0]), k(0.2, [-10, 0, 0]), k(0.5, [-4, 0, 0]), k(1.6, [-4, 0, 0]), k(2.0, [0, 0, 0])],
+        'ShoulderR.rot': [k(0, RS), k(0.22, P.waveShoulder), k(1.6, P.waveShoulder), k(2.0, RS)],
+        'ElbowR.rot': [k(0, RE), k(0.22, add(P.waveElbow, [0, 0, 14])), k(1.6, add(P.waveElbow, [0, 0, 14])), k(2.0, RE)],
+        'HandR.rot': [k(0, [0, 0, 0]), k(0.22, [0, -30, 0]), k(1.6, [0, -30, 0]), k(2.0, [0, 0, 0])],
+        ...ringEyes(2.0, 0.06, 1.7),
+        'LinesA.scl': linesPulse(2.0, 0.1, 1.6, 0.24),
+        'LinesB.scl': linesPulse(2.0, 0.14, 1.6, 0.24),
+        'AntennaBase.rot': [k(0, [0, 0, 0]), k(0.1, [0, 0, 22]), k(0.3, [0, 0, -18]), k(0.5, [0, 0, 10]), k(0.7, [0, 0, -5]), k(1.0, [0, 0, 0]), k(2.0, [0, 0, 0])],
+      },
+    },
+
+    // ---------- RUN: berlari kecil di tempat — mata ^ ^, garis "!" ----------
+    Run: {
+      dur: 2.4, loop: false,
+      keys: {
+        'Root.pos': (t) => { if (t < 0.2 || t > 2.2) return [0, 0, 0]; const u = ((t - 0.2) % 0.3) / 0.3; return [0, 0.09 * Math.sin(Math.PI * u), 0]; },
+        'Root.rot': [k(0, [0, 0, 0]), k(0.2, [0, 0, 0]), k(0.35, [0, 0, 3]), k(0.65, [0, 0, -3]), k(0.95, [0, 0, 3]), k(1.25, [0, 0, -3]), k(1.55, [0, 0, 3]), k(1.85, [0, 0, -3]), k(2.2, [0, 0, 0]), k(2.4, [0, 0, 0])],
+        'Torso.rot': [k(0, [0, 0, 0]), k(0.25, [10, 0, 0]), k(2.15, [10, 0, 0]), k(2.4, [0, 0, 0])],
+        'Head.rot': [k(0, [0, 0, 0]), k(0.25, [-6, 0, 0]), k(2.15, [-6, 0, 0]), k(2.4, [0, 0, 0])],
+        'LegR.rot': [k(0, [0, 0, 0]), k(0.2, [0, 0, 0]), k(0.35, [-34, 0, 0]), k(0.5, [24, 0, 0]), k(0.65, [-34, 0, 0]), k(0.8, [24, 0, 0]), k(0.95, [-34, 0, 0]), k(1.1, [24, 0, 0]), k(1.25, [-34, 0, 0]), k(1.4, [24, 0, 0]), k(1.55, [-34, 0, 0]), k(1.7, [24, 0, 0]), k(1.85, [-34, 0, 0]), k(2.0, [24, 0, 0]), k(2.2, [0, 0, 0]), k(2.4, [0, 0, 0])],
+        'LegL.rot': [k(0, [0, 0, 0]), k(0.2, [0, 0, 0]), k(0.35, [24, 0, 0]), k(0.5, [-34, 0, 0]), k(0.65, [24, 0, 0]), k(0.8, [-34, 0, 0]), k(0.95, [24, 0, 0]), k(1.1, [-34, 0, 0]), k(1.25, [24, 0, 0]), k(1.4, [-34, 0, 0]), k(1.55, [24, 0, 0]), k(1.7, [-34, 0, 0]), k(1.85, [24, 0, 0]), k(2.0, [-34, 0, 0]), k(2.2, [0, 0, 0]), k(2.4, [0, 0, 0])],
+        'ShoulderR.rot': [k(0, RS), k(0.2, RS), k(0.35, [36, 0, -22]), k(0.5, [-40, 0, -22]), k(0.65, [36, 0, -22]), k(0.8, [-40, 0, -22]), k(0.95, [36, 0, -22]), k(1.1, [-40, 0, -22]), k(1.25, [36, 0, -22]), k(1.4, [-40, 0, -22]), k(1.55, [36, 0, -22]), k(1.7, [-40, 0, -22]), k(1.85, [36, 0, -22]), k(2.0, [-40, 0, -22]), k(2.2, RS), k(2.4, RS)],
+        'ShoulderL.rot': [k(0, [0, 0, 18]), k(0.2, [0, 0, 18]), k(0.35, [-40, 0, 22]), k(0.5, [36, 0, 22]), k(0.65, [-40, 0, 22]), k(0.8, [36, 0, 22]), k(0.95, [-40, 0, 22]), k(1.1, [36, 0, 22]), k(1.25, [-40, 0, 22]), k(1.4, [36, 0, 22]), k(1.55, [-40, 0, 22]), k(1.7, [36, 0, 22]), k(1.85, [-40, 0, 22]), k(2.0, [36, 0, 22]), k(2.2, [0, 0, 18]), k(2.4, [0, 0, 18])],
+        'ElbowR.rot': [k(0, RE), k(0.3, [-50, 0, 0]), k(2.1, [-50, 0, 0]), k(2.4, RE)],
+        'ElbowL.rot': [k(0, RE), k(0.3, [-50, 0, 0]), k(2.1, [-50, 0, 0]), k(2.4, RE)],
+        ...happyEyes(2.4, 0.15, 2.25),
+        'LinesB.scl': linesPulse(2.4, 0.3, 2.1, 0.3),
+        'AntennaBase.rot': [k(0, [0, 0, 0]), k(0.35, [-8, 0, -8]), k(0.65, [-8, 0, 8]), k(0.95, [-8, 0, -8]), k(1.25, [-8, 0, 8]), k(1.55, [-8, 0, -8]), k(1.85, [-8, 0, 8]), k(2.2, [0, 0, 0]), k(2.4, [0, 0, 0])],
+      },
+    },
   };
+  // ekspresi tambahan pada klip lama (sesuai lembar ekspresi desain)
+  Object.assign(defs.Giggle.keys, happyEyes(1.6, 0.1, 1.2));
+  Object.assign(defs.Pat.keys, happyEyes(1.7, 0.1, 1.35));
+  Object.assign(defs.Poke.keys, ringEyes(1.1, 0.04, 0.7), { 'LinesB.scl': linesPulse(1.1, 0.06, 0.8, 0.2) });
+  Object.assign(defs.Eureka.keys, { 'LinesA.scl': linesPulse(2.6, 0.5, 1.9, 0.26), 'LinesB.scl': linesPulse(2.6, 0.55, 1.9, 0.26) });
+  defs.Think.keys['Question.scl'] = showS(3.6, 1.0, 3.2, 1.1, 0.16);
+  defs.Think.keys['Question.rot'] = [k(0, [0, 0, 0]), k(1.4, [0, 0, 8]), k(2.2, [0, 0, -8]), k(3.0, [0, 0, 6]), k(3.6, [0, 0, 0])];
   // lengan/kaki kiri = cermin dari kanan bila tidak ditulis sendiri
   for (const def of Object.values(defs)) {
     if (Array.isArray(def.keys['Root.scl']) && !def.keys['Head.scl']) def.keys['Head.scl'] = headComp(def.keys['Root.scl']);
@@ -826,12 +1105,19 @@ export function buildClips(defs = makeClipDefs(), fps = 30) {
 //   giggle    → Giggle sekali    : badan disentuh (geli)
 //   pat       → Pat sekali       : kepala dielus
 //   happy     → IdleBounce sekali: senang (mis. user bilang terima kasih)
+//   shy       → Shy sekali       : malu (mis. dipuji / minta maaf)
+//   confused  → Confused sekali  : bingung (pertanyaan tidak dipahami)
+//   angry     → Angry sekali     : marah (diganggu berkali-kali)
+//   surprised → Surprised sekali : kaget
+//   run       → Run sekali       : lari kecil (selingan)
+//   salute    → Salute sekali    : "Hai!" tangan di samping kepala
 export const STATE_TO_CLIP = {
   idle: 'Idle', hello: 'Wave', listening: 'Listen', thinking: 'Think',
-  answer: 'Eureka', talking: 'Talk', poke: 'Poke', giggle: 'Giggle', pat: 'Pat', happy: 'IdleBounce',
+  answer: 'Eureka', talking: 'Talk', poke: 'Poke', giggle: 'Giggle', pat: 'Pat', happy: 'HappyJump',
+  shy: 'Shy', confused: 'Confused', angry: 'Angry', surprised: 'Surprised', run: 'Run', salute: 'Salute',
 };
 // gerakan selingan yang diputar acak saat idle supaya maskot terasa hidup
-export const IDLE_FIDGETS = ['IdleLook', 'IdleTilt', 'IdleBounce', 'IdleLook', 'IdleTilt', 'IdleBounce', 'IdleStretch'];
+export const IDLE_FIDGETS = ['IdleLook', 'IdleTilt', 'IdleBounce', 'Salute', 'IdleLook', 'IdleTilt', 'Run', 'IdleStretch', 'IdleBounce', 'Salute'];
 
 export class MascotController extends THREE.EventDispatcher {
   constructor(mascot, clips) {

@@ -4,7 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../features/praktikan/praktikan_store.dart';
-import 'file_upload_service.dart';
+import 'answer_keys.dart';
+import 'nilai_sync_service.dart';
 import 'notification_sync_service.dart';
 import 'praktikum_sync_service.dart';
 import 'supabase_service.dart';
@@ -216,13 +217,21 @@ class PraktikumExamRecord {
     'allow_project_links': allowProjectLinks,
     'questions_json': [
       for (final q in questions)
-        {'text': q.text, 'options': q.options, 'answer': q.answer},
+        {
+          'text': q.text,
+          'options': q.options,
+          if (q.hasKey) 'answer': q.answer,
+        },
     ],
     'created_by': createdBy,
     'updated_at': updatedAt.toUtc().toIso8601String(),
   };
 
-  factory PraktikumExamRecord.fromJson(Map<String, dynamic> json) {
+  factory PraktikumExamRecord.fromJson(
+    Map<String, dynamic> json, {
+    AnswerKeys keys = AnswerKeys.empty,
+  }) {
+    final examId = (json['id'] ?? '').toString();
     final rawExts = json['allowed_extensions'];
     final exts = <String>[];
     if (rawExts is List) {
@@ -234,7 +243,7 @@ class PraktikumExamRecord {
     final rawQs = json['questions_json'];
     final qs = <PrakQuestion>[];
     if (rawQs is List) {
-      for (final item in rawQs) {
+      for (final (i, item) in rawQs.indexed) {
         if (item is Map) {
           final opts = <String>[];
           final rawOpts = item['options'];
@@ -247,7 +256,8 @@ class PraktikumExamRecord {
             opts.add('');
           }
           final text = (item['text'] ?? '').toString();
-          final ans = ((item['answer'] as num?)?.toInt() ?? 0).clamp(0, 3);
+          final ans =
+              (item['answer'] as num?)?.toInt() ?? keys.exam(examId, i) ?? -1;
           if (text.isNotEmpty) {
             qs.add(PrakQuestion(text, opts.take(4).toList(), ans));
           }
@@ -308,6 +318,8 @@ class ExamSubmissionRecord {
   final int correctCount;
   final int wrongCount;
   final int durationSeconds;
+  final int violationCount;
+  final bool autoSubmittedByViolation;
 
   // Project
   final String projectName;
@@ -317,8 +329,7 @@ class ExamSubmissionRecord {
   final String projectUrl;
   final String note;
 
-  // Status & Penilaian
-  /// 'submitted' | 'graded'
+  /// Status: 'submitted' | 'graded'.
   final String status;
   final int? score;
   final String? feedback;
@@ -336,6 +347,8 @@ class ExamSubmissionRecord {
     this.correctCount = 0,
     this.wrongCount = 0,
     this.durationSeconds = 0,
+    this.violationCount = 0,
+    this.autoSubmittedByViolation = false,
     this.projectName = '',
     this.files = const [],
     this.githubUrl = '',
@@ -377,7 +390,6 @@ class ExamSubmissionRecord {
       if (f is Map) {
         final name = (f['name'] ?? 'Berkas Project').toString();
         final path = f['path']?.toString();
-        FileUploadService.instance.registerRemote(name, path);
         files.add(
           PrakFile(
             name,
@@ -389,6 +401,19 @@ class ExamSubmissionRecord {
     }
 
     final now = DateTime.now();
+    final noteStr = (json['note'] ?? '').toString();
+    final parsedViolation = (json['violation_count'] as num?)?.toInt() ??
+        int.tryParse(
+          RegExp(r'keluar aplikasi (\d+)x', caseSensitive: false)
+                  .firstMatch(noteStr)
+                  ?.group(1) ??
+              '',
+        ) ??
+        0;
+    final parsedAuto = (json['auto_submitted_by_violation'] as bool?) ??
+        (parsedViolation > 0 &&
+            noteStr.toLowerCase().contains('otomatis'));
+
     return ExamSubmissionRecord(
       examId: (json['exam_id'] ?? '').toString(),
       courseId: (json['course_id'] ?? 'pemob').toString(),
@@ -400,12 +425,14 @@ class ExamSubmissionRecord {
       correctCount: (json['correct_count'] as num?)?.toInt() ?? 0,
       wrongCount: (json['wrong_count'] as num?)?.toInt() ?? 0,
       durationSeconds: (json['duration_seconds'] as num?)?.toInt() ?? 0,
+      violationCount: parsedViolation,
+      autoSubmittedByViolation: parsedAuto,
       projectName: (json['project_name'] ?? '').toString(),
       files: files,
       githubUrl: (json['github_url'] ?? '').toString(),
       figmaUrl: (json['figma_url'] ?? '').toString(),
       projectUrl: (json['project_url'] ?? '').toString(),
-      note: (json['note'] ?? '').toString(),
+      note: noteStr,
       status: (json['status'] ?? 'submitted').toString(),
       score: (json['score'] as num?)?.toInt(),
       feedback: json['feedback'] as String?,
@@ -496,9 +523,14 @@ class ExamSyncService extends ChangeNotifier {
           .select()
           .order('updated_at', ascending: false);
 
+      final keys = await AnswerKeys.load(client);
+
       _exams.clear();
       for (final r in examRows) {
-        final rec = PraktikumExamRecord.fromJson(Map<String, dynamic>.from(r));
+        final rec = PraktikumExamRecord.fromJson(
+          Map<String, dynamic>.from(r),
+          keys: keys,
+        );
         _exams[rec.id] = rec;
       }
 
@@ -552,8 +584,16 @@ class ExamSyncService extends ChangeNotifier {
         s.contains('does not exist');
   }
 
-  /// Simpan atau perbarui UTS / UAS oleh Asisten Lab.
-  /// Mengembalikan `true` jika tersinkron ke Supabase, `false` jika fallback lokal.
+  /// Cek apakah error berasal dari kolom opsional yang belum dimigrasi di DB.
+  bool _isMissingColumnError(Object e) {
+    final s = e.toString().toLowerCase();
+    return s.contains('42703') ||
+        s.contains('pgrst204') ||
+        (s.contains('column') && s.contains('does not exist')) ||
+        s.contains('could not find the');
+  }
+
+  /// Simpan UTS/UAS dari Aslab; `true` bila tersinkron, `false` bila hanya lokal.
   Future<bool> saveExamFromAslab(PraktikumExamRecord exam) async {
     final isEdit = _exams.containsKey(exam.id);
     var synced = false;
@@ -623,6 +663,8 @@ class ExamSyncService extends ChangeNotifier {
     required String userName,
     required Map<int, int> answers,
     required int durationSeconds,
+    int violationCount = 0,
+    bool autoSubmittedByViolation = false,
   }) async {
     final now = DateTime.now();
     final total = exam.questions.length;
@@ -636,8 +678,13 @@ class ExamSyncService extends ChangeNotifier {
     final answersJson = <String, int>{
       for (final e in answers.entries) '${e.key}': e.value,
     };
+    final guardNote = violationCount > 0
+        ? (autoSubmittedByViolation
+            ? 'Pengamanan ujian: keluar aplikasi ${violationCount}x (dikumpulkan otomatis)'
+            : 'Pengamanan ujian: keluar aplikasi ${violationCount}x')
+        : '';
 
-    final payload = {
+    final basePayload = <String, dynamic>{
       'exam_id': exam.id,
       'course_id': exam.courseId,
       'exam_kind': exam.kind.code,
@@ -648,45 +695,85 @@ class ExamSyncService extends ChangeNotifier {
       'correct_count': correct,
       'wrong_count': wrong,
       'duration_seconds': durationSeconds,
+      if (guardNote.isNotEmpty) 'note': guardNote,
       'status': 'graded',
       'score': score,
       'submitted_at': now.toUtc().toIso8601String(),
       'updated_at': now.toUtc().toIso8601String(),
     };
+    final extendedPayload = <String, dynamic>{
+      ...basePayload,
+      'violation_count': violationCount,
+      'auto_submitted_by_violation': autoSubmittedByViolation,
+    };
 
+    ExamSubmissionRecord? saved;
     final client = SupabaseService.instance.client;
     if (client != null) {
       try {
-        await client
-            .from('exam_submissions')
-            .upsert(payload, onConflict: 'exam_id,user_identifier');
+        // Nilai yang dipakai adalah hasil hitungan server.
+        saved = ExamSubmissionRecord.fromJson(
+          await client
+              .from('exam_submissions')
+              .upsert(extendedPayload, onConflict: 'exam_id,user_identifier')
+              .select()
+              .single(),
+        );
         _backendAvailable = true;
       } catch (e) {
-        debugPrint('[ExamSync] submitPilganExam error: $e');
-        if (!_isMissingTableError(e)) {
-          throw StateError(
-            'Jawaban ${exam.kind.shortLabel} gagal disimpan ke server. Coba lagi.',
-          );
+        if (_isMissingColumnError(e)) {
+          try {
+            saved = ExamSubmissionRecord.fromJson(
+              await client
+                  .from('exam_submissions')
+                  .upsert(basePayload, onConflict: 'exam_id,user_identifier')
+                  .select()
+                  .single(),
+            );
+            _backendAvailable = true;
+          } catch (e2) {
+            debugPrint('[ExamSync] submitPilganExam fallback error: $e2');
+            if (!_isMissingTableError(e2)) {
+              throw StateError(
+                'Jawaban ${exam.kind.shortLabel} gagal disimpan ke server. Coba lagi.',
+              );
+            }
+          }
+        } else {
+          debugPrint('[ExamSync] submitPilganExam error: $e');
+          if (!_isMissingTableError(e)) {
+            throw StateError(
+              'Jawaban ${exam.kind.shortLabel} gagal disimpan ke server. Coba lagi.',
+            );
+          }
         }
       }
     }
 
-    final rec = ExamSubmissionRecord(
-      examId: exam.id,
-      courseId: exam.courseId,
-      kind: exam.kind,
-      type: ExamType.pilgan,
-      userIdentifier: userIdentifier,
-      userName: userName,
-      answers: Map<int, int>.from(answers),
-      correctCount: correct,
-      wrongCount: wrong,
-      durationSeconds: durationSeconds,
-      status: 'graded',
-      score: score,
-      submittedAt: now,
-      updatedAt: now,
-    );
+    // Kunci untuk pembahasan baru dibuka setelah jawaban tersimpan.
+    if (saved != null) await refreshFromBackend();
+
+    final rec =
+        saved ??
+        ExamSubmissionRecord(
+          examId: exam.id,
+          courseId: exam.courseId,
+          kind: exam.kind,
+          type: ExamType.pilgan,
+          userIdentifier: userIdentifier,
+          userName: userName,
+          answers: Map<int, int>.from(answers),
+          correctCount: correct,
+          wrongCount: wrong,
+          durationSeconds: durationSeconds,
+          violationCount: violationCount,
+          autoSubmittedByViolation: autoSubmittedByViolation,
+          note: guardNote,
+          status: 'graded',
+          score: score,
+          submittedAt: now,
+          updatedAt: now,
+        );
 
     _submissions[_subKey(exam.id, userIdentifier)] = rec;
     notifyListeners();
@@ -694,12 +781,17 @@ class ExamSyncService extends ChangeNotifier {
     final cName = PraktikumSyncService.instance.courseById(exam.courseId).name;
     NotificationSyncService.instance.push(
       role: 'aslab',
-      icon: 'trophy',
-      title: '${exam.kind.shortLabel} Dikerjakan ($cName)',
-      body: '$userName menyelesaikan ${exam.title} dengan skor $score / 100',
+      icon: autoSubmittedByViolation ? 'triangle_alert' : 'trophy',
+      title: autoSubmittedByViolation
+          ? 'Peringatan ${exam.kind.shortLabel} ($cName)'
+          : '${exam.kind.shortLabel} Dikerjakan ($cName)',
+      body: autoSubmittedByViolation
+          ? '$userName keluar aplikasi ${violationCount}x; ${exam.title} dikumpulkan otomatis (skor ${rec.score ?? 0} / 100)'
+          : '$userName menyelesaikan ${exam.title} dengan skor ${rec.score ?? 0} / 100',
       targetKey: 'hasilKuis',
       courseId: exam.courseId,
       courseName: cName,
+      important: autoSubmittedByViolation,
     );
 
     return rec;
@@ -811,6 +903,11 @@ class ExamSyncService extends ChangeNotifier {
     required int score,
     required String feedback,
   }) async {
+    if (NilaiSyncService.instance.isCourseValidated(exam.courseId)) {
+      throw StateError(
+        'Nilai kelas ini sudah divalidasi dosen dan tidak dapat diubah',
+      );
+    }
     final now = DateTime.now();
     final key = _subKey(exam.id, userIdentifier);
     final old = _submissions[key];

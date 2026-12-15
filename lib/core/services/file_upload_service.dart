@@ -14,6 +14,10 @@ class UploadedDeviceFile {
   final int sizeBytes;
   final String mimeType;
   final String? remoteUrl;
+
+  /// Lokasi persis di bucket. Simpan ini (bukan nama berkas) untuk membuka
+  /// kembali berkas, karena banyak pengguna memakai nama yang sama.
+  final String? remotePath;
   final bool uploadedToCloud;
 
   const UploadedDeviceFile({
@@ -22,6 +26,7 @@ class UploadedDeviceFile {
     required this.sizeBytes,
     required this.mimeType,
     this.remoteUrl,
+    this.remotePath,
     this.uploadedToCloud = false,
   });
 
@@ -62,20 +67,14 @@ class FileUploadService {
   String? localPathForName(String name) => _localPathByName[name];
   String? remotePathForName(String name) => _remotePathByName[name];
 
-  /// Daftarkan path Storage untuk nama berkas yang dibaca dari database
-  void registerRemote(String name, String? objectPath) {
-    if (objectPath == null || objectPath.trim().isEmpty) return;
-    _remotePathByName[name] = objectPath.trim();
-  }
-
-  /// Cari objek Storage untuk [name] di salah satu [folders]. Berkas unggahan
+  /// Cari berkas terbaru bernama [name] di [folders], berurutan.
+  ///
+  /// Folder kedua dan seterusnya adalah folder bersama lama: hanya dipakai bila
+  /// isinya tepat satu berkas bernama itu, supaya tidak membuka milik orang lain.
   Future<String?> findRemote(String name, List<String> folders) async {
-    final known = _remotePathByName[name];
-    if (known != null) return known;
     final client = SupabaseService.instance.client;
     if (client == null || folders.isEmpty) return null;
-    final safe = name.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
-    for (final folder in folders) {
+    for (final (i, folder) in folders.indexed) {
       try {
         final items = await client.storage.from(bucketName).list(
               path: folder,
@@ -84,18 +83,32 @@ class FileUploadService {
                 sortBy: SortBy(column: 'created_at', order: 'desc'),
               ),
             );
-        for (final it in items) {
-          if (it.name == safe || it.name.endsWith('_$safe')) {
-            final objectPath = '$folder/${it.name}';
-            _remotePathByName[name] = objectPath;
-            return objectPath;
-          }
-        }
+        final match = pickObjectName(
+          [for (final it in items) it.name],
+          name,
+          onlyIfSingle: i > 0,
+        );
+        if (match != null) return '$folder/$match';
       } catch (e) {
         debugPrint('[FileUpload] Gagal mencari $name di $folder: $e');
       }
     }
     return null;
+  }
+
+  /// Pilih objek untuk [name] dari [objectNames] (terbaru dulu). Nama objek
+  /// berbentuk `<milidetik>_<nama>`; awalan lain berarti berkas yang berbeda.
+  @visibleForTesting
+  static String? pickObjectName(
+    List<String> objectNames,
+    String name, {
+    bool onlyIfSingle = false,
+  }) {
+    final safe = name.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
+    final pattern = RegExp('^(\\d+_)?${RegExp.escape(safe)}\$');
+    final matches = objectNames.where(pattern.hasMatch).toList();
+    if (matches.isEmpty || (onlyIfSingle && matches.length > 1)) return null;
+    return matches.first;
   }
 
   /// Membuka pemilih berkas/galeri asli perangkat lalu langsung mengunggahnya
@@ -158,6 +171,7 @@ class FileUploadService {
     }
 
     String? remoteUrl;
+    String? remotePath;
     bool uploaded = false;
 
     final client = SupabaseService.instance.client;
@@ -180,6 +194,7 @@ class FileUploadService {
               );
           remoteUrl = client.storage.from(bucketName).getPublicUrl(objectPath);
           _remotePathByName[name] = objectPath;
+          remotePath = objectPath;
           uploaded = true;
           debugPrint('[FileUpload] Berhasil unggah ke Supabase Storage: $objectPath');
         }
@@ -197,6 +212,7 @@ class FileUploadService {
       sizeBytes: size,
       mimeType: mimeType,
       remoteUrl: remoteUrl,
+      remotePath: remotePath,
       uploadedToCloud: uploaded,
     );
   }
@@ -263,6 +279,7 @@ class FileUploadService {
     final mimeType = _mimeFromExt(ext);
 
     String? remoteUrl;
+    String? remotePath;
     bool uploaded = false;
 
     final client = SupabaseService.instance.client;
@@ -278,6 +295,7 @@ class FileUploadService {
             );
         remoteUrl = client.storage.from(bucketName).getPublicUrl(objectPath);
         _remotePathByName[name] = objectPath;
+        remotePath = objectPath;
         uploaded = true;
         debugPrint('[FileUpload] Web upload sukses: $objectPath');
       } catch (e) {
@@ -294,6 +312,7 @@ class FileUploadService {
       sizeBytes: size,
       mimeType: mimeType,
       remoteUrl: remoteUrl,
+      remotePath: remotePath,
       uploadedToCloud: uploaded,
     );
   }
